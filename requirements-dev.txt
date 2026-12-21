@@ -5,6 +5,7 @@ pytest-asyncio>=0.24
 pytest-cov>=5
 fakeredis[lua]>=2.26
 ruff>=0.6
+pyyaml>=6.0  # tools/gen_observability.py
 mypy>=1.11
 argon2-cffi>=23.1
 grpcio-tools==1.86.1  # pinned: generated stubs are checked in CI (tools/gen_proto.sh)

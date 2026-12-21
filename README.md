@@ -55,6 +55,18 @@ UI strings are written once as `t('key', 'English default')`. `npm run i18n:extr
 hi, kn, te and ta with IndicTrans2. The translations stay marked review pending until a native speaker signs
 each language off (RC-020).
 
+## Observability (AGN-DOC-19)
+
+`docker compose --profile observability up` adds Prometheus (:9090), Grafana (:3000, folder *AgroNova*) and cAdvisor.
+Alert rules and dashboards are generated from one specification, so edit `tools/gen_observability.py` and not the YAML or JSON it writes:
+
+- the 14 §10 alerts go to `infrastructure/prometheus/alert_rules.yml` and, routed by Grafana, to e-mail in Mailpit (:8025);
+- the six §11 dashboards go to `infrastructure/grafana/dashboards/`;
+- `promtool test rules infrastructure/prometheus/alert_rules.test.yml` replays the burn-rate findings;
+- every alert links to a runbook in [docs/runbooks.md](docs/runbooks.md).
+
+Health endpoints: `/health/live`, `/health/ready` and `/health/startup`. Metrics: `/metrics`, with §9.2 names.
+
 ## Test
 ```bash
 .venv/bin/pytest libs                                   # shared library

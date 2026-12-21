@@ -1,0 +1,116 @@
+# promtool test rules infrastructure/prometheus/alert_rules.test.yml
+# Replays the AGN-DOC-19 §13 burn-rate findings and checks the other §10.2 alerts fire on their conditions only.
+rule_files: [alert_rules.yml]
+evaluation_interval: 1m
+tests:
+  # 10% errors: the acute 5-minute rule pages after 3 minutes (§13: "10% for 20 min: page after 3 min")
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_total{service="market-data-service",route="/api/v1/prices",method="GET",status="200"}'
+        values: '0+900x30'
+      - series: 'http_server_requests_total{service="market-data-service",route="/api/v1/prices",method="GET",status="500"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ApiErrorBudgetBurn5m
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ApiErrorBudgetBurn5m
+        exp_alerts:
+          - exp_labels: {severity: page, service: market-data-service}
+            exp_annotations:
+              summary: market-data-service is burning its error budget 10.0× too fast
+              runbook: RB-01
+              runbook_url: docs/runbooks.md#rb-01
+  # 0.1% errors, an ordinary day: no burn alert at all
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_total{service="identity-service",route="/api/v1/auth/login",method="POST",status="200"}'
+        values: '0+999x120'
+      - series: 'http_server_requests_total{service="identity-service",route="/api/v1/auth/login",method="POST",status="500"}'
+        values: '0+1x120'
+    alert_rule_test:
+      - {eval_time: 2h, alertname: ApiErrorBudgetBurn5m, exp_alerts: []}
+      - {eval_time: 2h, alertname: ApiErrorBudgetBurn1h, exp_alerts: []}
+      - {eval_time: 2h, alertname: ApiErrorBudgetBurn6h, exp_alerts: []}
+  # health endpoints and scrape failures
+  - interval: 1m
+    input_series:
+      - series: 'health_ready{service="disease-service"}'
+        values: '1 1 0 0 0 0 0'
+      - series: 'up{job="agronova",service="media-service"}'
+        values: '1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ServiceNotReady
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: ServiceNotReady
+        exp_alerts:
+          - exp_labels: {severity: page, service: disease-service}
+            exp_annotations: {summary: disease-service not ready, runbook: RB-07, runbook_url: docs/runbooks.md#rb-07}
+  # breaker, outbox, model fallback
+  - interval: 1m
+    input_series:
+      - series: 'resilience_breaker_state{service="disease-service",dependency="knowledge-service",method="Search"}'
+        values: '0 0 2 2 2 2'
+      - series: 'outbox_oldest_pending_seconds{service="profile-service"}'
+        values: '0 30 90 150 210 270'
+      - series: 'model_requests_total{service="speech-language-service",model="parler",version="1",outcome="ok"}'
+        values: '0+70x30'
+      - series: 'model_fallback_total{service="speech-language-service",model="parler"}'
+        values: '0+30x30'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: CircuitBreakerOpen
+        exp_alerts:
+          - exp_labels: {severity: ticket, service: disease-service, dependency: knowledge-service}
+            exp_annotations: {summary: "disease-service → knowledge-service breaker open", runbook: RB-03,
+                              runbook_url: docs/runbooks.md#rb-03}
+      - eval_time: 4m
+        alertname: OutboxStuck
+        exp_alerts:
+          - exp_labels: {severity: page, service: profile-service}
+            exp_annotations: {summary: "Outbox of profile-service not draining (AGN-DOC-18 §6.3)", runbook: RB-05,
+                              runbook_url: docs/runbooks.md#rb-05}
+      - eval_time: 30m
+        alertname: ModelFallbackRateHigh
+        exp_alerts:
+          - exp_labels: {severity: ticket, service: speech-language-service, model: parler}
+            exp_annotations: {summary: "More than 20% of parler requests fall back (NFR-PLT-OBS-004)",
+                              runbook: RB-08, runbook_url: docs/runbooks.md#rb-08}
+  # ingestion stops: ticket after 26 hours, not before
+  - interval: 1h
+    input_series:
+      - series: 'market_ingestion_last_success_timestamp_seconds'
+        values: '0x30'
+    alert_rule_test:
+      - {eval_time: 25h, alertname: MarketIngestionMissed, exp_alerts: []}
+      - eval_time: 27h
+        alertname: MarketIngestionMissed
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: No successful market ingestion for 26 hours, runbook: RB-09,
+                              runbook_url: docs/runbooks.md#rb-09}
+  # the assistant's streamed routes are outside the ordinary-latency SLO
+  - interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_bucket{service="assistant-service",route="/api/v1/assistant/sessions/{session_id}/turns",method="POST",le="0.2"}'
+        values: '0x30'
+      - series: 'http_server_request_duration_seconds_bucket{service="assistant-service",route="/api/v1/assistant/sessions/{session_id}/turns",method="POST",le="1"}'
+        values: '0+60x30'
+      - series: 'http_server_request_duration_seconds_bucket{service="assistant-service",route="/api/v1/assistant/sessions/{session_id}/turns",method="POST",le="+Inf"}'
+        values: '0+60x30'
+      - series: 'http_server_request_duration_seconds_bucket{service="profile-service",route="/api/v1/profiles/me",method="GET",le="0.2"}'
+        values: '0+10x30'
+      - series: 'http_server_request_duration_seconds_bucket{service="profile-service",route="/api/v1/profiles/me",method="GET",le="1"}'
+        values: '0+60x30'
+      - series: 'http_server_request_duration_seconds_bucket{service="profile-service",route="/api/v1/profiles/me",method="GET",le="+Inf"}'
+        values: '0+60x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ApiLatencyHigh
+        exp_alerts:
+          - exp_labels: {severity: ticket, service: profile-service}
+            exp_annotations: {summary: "p95 of ordinary requests to profile-service above 200 ms (NFR-PLT-PERF-001)",
+                              runbook: RB-02, runbook_url: docs/runbooks.md#rb-02}

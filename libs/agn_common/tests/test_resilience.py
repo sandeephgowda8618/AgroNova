@@ -305,3 +305,12 @@ def test_model_call_counts_outcomes_and_fallbacks():
     assert _sample("model_requests_total", lab | {"outcome": "error"}) == 1
     assert _sample("model_fallback_total", {"service": "t", "model": "m"}) == 1
     assert _sample("model_latency_seconds_count", lab) == 2
+
+
+def test_no_service_exports_state_it_does_not_own():
+    """A label-less gauge reads 0 in every process; for the ingestion timestamp that meant 1970 and a false
+    MarketIngestionMissed from every service. Every §9.2 metric must be labelled."""
+    from agn_common import metrics
+    from prometheus_client.metrics import MetricWrapperBase
+    unlabelled = [m._name for m in vars(metrics).values() if isinstance(m, MetricWrapperBase) and not m._labelnames]
+    assert unlabelled == []

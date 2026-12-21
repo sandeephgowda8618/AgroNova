@@ -30,6 +30,12 @@ jobs:
         run: |
           python tools/export_schema.py && python tools/export_contracts.py && python tools/gen_kong.py && python tools/export_disease_classes.py && python tools/export_assistant_catalogue.py && tools/gen_proto.sh
           git diff --exit-code -- services/*/migrations/sql contracts infrastructure/kong libs/agn_common/src/agn_proto
+      - name: Alert rules and dashboards (AGN-DOC-19 §10, §11)
+        run: |
+          python tools/gen_observability.py --check
+          curl -sSL https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz | tar xz -C /tmp
+          /tmp/prometheus-2.55.1.linux-amd64/promtool check config infrastructure/prometheus/prometheus.yml
+          /tmp/prometheus-2.55.1.linux-amd64/promtool test rules infrastructure/prometheus/alert_rules.test.yml
       - run: ruff check .
       - run: pytest libs
       - name: Service tests

@@ -1,7 +1,9 @@
 apiVersion: 1
 datasources:
   - name: Prometheus
+    uid: prometheus            # dashboards and alert rules refer to this uid (tools/gen_observability.py)
     type: prometheus
     access: proxy
     url: http://prometheus:9090
     isDefault: true
+    jsonData: {timeInterval: 15s}

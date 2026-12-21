@@ -41,7 +41,9 @@ HEALTH_READY = Gauge("health_ready", "1 when the service is ready", ["service"])
 # Product dashboards
 DIAGNOSES = Counter("diagnoses", "Diagnoses by outcome", ["outcome", "crop"])
 ASSISTANT_ANSWERS = Counter("assistant_answers", "Assistant turns by outcome", ["outcome", "language"])
-INGESTION_LAST_SUCCESS = Gauge("market_ingestion_last_success_timestamp_seconds", "Last successful ingestion run")
+# Labelled so that only market-data-service exports it: a label-less gauge would read 0 (1970) in every service.
+INGESTION_LAST_SUCCESS = Gauge("market_ingestion_last_success_timestamp_seconds", "Last successful ingestion run",
+                               ["service"])
 
 
 def split_model(model_version: str) -> tuple[str, str]:

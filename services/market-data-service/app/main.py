@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 from app.api import router
 from app.grpc_api import MarketServicer
-from app.ingest import IST, Ingestor, today_ist
+from app.ingest import IST, SERVICE, Ingestor, today_ist
 from app.service import MarketService
 from app.settings import MarketSettings
 from app.source import DataGovSource
@@ -30,7 +30,7 @@ async def ingestion_gauge(state) -> None:
             "SELECT extract(epoch FROM max(finished_at)) FROM ingestion_runs "
             "WHERE status IN ('SUCCEEDED', 'PARTIAL')"))).scalar()
     if ts is not None:
-        metrics.INGESTION_LAST_SUCCESS.set(float(ts))
+        metrics.INGESTION_LAST_SUCCESS.labels(SERVICE).set(float(ts))
 
 
 async def startup(app: FastAPI) -> None:

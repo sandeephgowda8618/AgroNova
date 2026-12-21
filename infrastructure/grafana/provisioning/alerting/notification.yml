@@ -1,0 +1,27 @@
+# AGN-DOC-19 §10.2: Grafana routes alerts to the developer by e-mail (Mailpit in development, which also shows
+# desktop notifications for new mail). "page" means act now, "ticket" means act within a working day.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: developer
+    receivers:
+      - uid: agn-developer-email
+        type: email
+        settings:
+          addresses: ${AGN_ALERT_EMAIL}
+          singleEmail: true
+policies:
+  - orgId: 1
+    receiver: developer
+    group_by: [alertname, service]
+    routes:
+      - receiver: developer
+        object_matchers: [[severity, "=", page]]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 1h
+      - receiver: developer
+        object_matchers: [[severity, "=", ticket]]
+        group_wait: 5m
+        group_interval: 30m
+        repeat_interval: 24h
