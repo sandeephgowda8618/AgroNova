@@ -1,27 +1,18 @@
-import os
 import pathlib
-import subprocess
-import uuid
 
 import fakeredis.aioredis
 import psycopg
 import pytest
-from agn_common.migrate import upgrade
+from agn_common.testing import async_url, migrated_database
 from fastapi.testclient import TestClient
 
 SERVICE_DIR = pathlib.Path(__file__).resolve().parents[1]
-PG_ADMIN = os.environ.get("AGN_TEST_PG", "postgresql://localhost/postgres")
 
 
 @pytest.fixture
 def db_url():
-    name = f"agn_idn_{uuid.uuid4().hex[:8]}"
-    base = PG_ADMIN.rsplit("/", 1)[0]
-    subprocess.run(["psql", PG_ADMIN, "-qc", f"CREATE DATABASE {name}"], check=True)
-    url = f"{base}/{name}"
-    upgrade(SERVICE_DIR, url.replace("postgresql://", "postgresql+asyncpg://"))
-    yield url
-    subprocess.run(["psql", PG_ADMIN, "-qc", f"DROP DATABASE {name} WITH (FORCE)"], check=True)
+    with migrated_database(SERVICE_DIR, "agn_idn") as url:
+        yield url
 
 
 @pytest.fixture
@@ -37,9 +28,8 @@ def client(db_url, tmp_path):
     from app.settings import IdentitySettings
 
     settings = IdentitySettings(
-        database_url=db_url.replace("postgresql://", "postgresql+asyncpg://"), signing_key_dir=str(tmp_path / "keys"),
-        kafka_enabled=False, log_json=False, bootstrap_admin_email="admin@agronova.local",
-        bootstrap_admin_password="Krishi-control-2026")
+        database_url=async_url(db_url), signing_key_dir=str(tmp_path / "keys"), kafka_enabled=False, log_json=False,
+        bootstrap_admin_email="admin@agronova.local", bootstrap_admin_password="Krishi-control-2026")
     app = build(settings)
     app.state.redis = app.state.redis_rl = fakeredis.aioredis.FakeRedis()
 

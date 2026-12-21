@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-PG_ADMIN = os.environ.get("AGN_TEST_PG", "postgresql://localhost/postgres")
+PG_ADMIN = os.environ.get("AGN_TEST_PG", "postgresql://localhost:5434/postgres")
 
 
 @pytest.fixture
