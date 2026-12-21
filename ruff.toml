@@ -1,0 +1,7 @@
+line-length = 130
+target-version = "py312"
+extend-exclude = ["docs/reference/generator"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+ignore = ["B008", "UP046", "UP047", "ASYNC230"]  # FastAPI Depends() defaults; pydantic generics; tiny JWKS file read

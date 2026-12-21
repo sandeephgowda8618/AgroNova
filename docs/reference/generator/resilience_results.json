@@ -1,0 +1,92 @@
+[
+ {
+  "test": "Breaker opens after 5 consecutive failures; while open, calls fail fast",
+  "ref": "NFR-PLT-REL-003; AGN-DOC-05 \u00a76.1",
+  "ok": true,
+  "detail": "12 calls, 5 reached the dependency; state OPEN"
+ },
+ {
+  "test": "Breaker opens at 50% failures over a 20-call window",
+  "ref": "AGN-DOC-05 \u00a76.1",
+  "ok": true,
+  "detail": "alternating success and failure: open at call 20"
+ },
+ {
+  "test": "Half-open after 30 s: one trial; failure reopens, success closes",
+  "ref": "AGN-DOC-05 \u00a76.1",
+  "ok": true,
+  "detail": "OPEN \u2192 HALF_OPEN \u2192 OPEN \u2192 HALF_OPEN \u2192 CLOSED"
+ },
+ {
+  "test": "Retries only for UNAVAILABLE and DEADLINE_EXCEEDED on idempotent calls",
+  "ref": "NFR-PLT-REL-002; AGN-DOC-05 \u00a76.1",
+  "ok": true,
+  "detail": "transient: success on attempt 3; INVALID_ARGUMENT: 1 attempt; non-idempotent (Generate): 1 attempt"
+ },
+ {
+  "test": "Retries share the caller's deadline: total time never exceeds the request budget",
+  "ref": "AGN-DOC-19 \u00a74",
+  "ok": true,
+  "detail": "disease \u2192 knowledge Search, 1.5 s budget, every attempt hangs: 1 attempt, 1.50 s, fallback used (PLT_TIMEOUT)"
+ },
+ {
+  "test": "Bulkhead: calls beyond the concurrency limit are refused at once",
+  "ref": "AGN-DOC-19 \u00a74",
+  "ok": true,
+  "detail": "limit 4 in use, 6 more calls \u2192 6 refused in 0 s with PLT_SERVICE_UNAVAILABLE"
+ },
+ {
+  "test": "Full jitter spreads retries: lower peak load on a recovering dependency",
+  "ref": "NFR-PLT-REL-002",
+  "ok": true,
+  "detail": "300 clients, dependency down 5 s: peak retries per 100 ms from 2 s on: 151 with fixed backoff vs 76 with full jitter; at recovery 151 vs 55"
+ },
+ {
+  "test": "Call-table audit: naive retry worst cases vs request budgets; propagation bounds them all",
+  "ref": "AGN-DOC-05 \u00a76.1; AGN-DOC-19 \u00a74",
+  "ok": true,
+  "detail": "5 of 15 calls could exceed their caller's budget if retries ignored the deadline; with propagation all 12 user-facing calls stay within budget"
+ },
+ {
+  "test": "One trace spans HTTP, gRPC and Kafka hops",
+  "ref": "NFR-PLT-OBS-001",
+  "ok": true,
+  "detail": "5 spans, 1 trace id; traceparent carried in gRPC metadata and Kafka headers"
+ },
+ {
+  "test": "JSON log line has the required fields, the trace id, and no personal data or secrets",
+  "ref": "NFR-PLT-OBS-002; AGN-DOC-20",
+  "ok": true,
+  "detail": "diagnosis for farmer [mobile] email [email] token=[redacted] otp=[redacted]"
+ },
+ {
+  "test": "Route label uses the template, not the raw path",
+  "ref": "NFR-PLT-OBS-003",
+  "ok": true,
+  "detail": "2,000 requests: 2000 series with raw paths vs 1 with the template"
+ },
+ {
+  "test": "Standard 1 h / 6 h burn-rate rules miss a 20-minute outage at 10% errors",
+  "ref": "AGN-DOC-19 \u00a79 (finding)",
+  "ok": true,
+  "detail": "pages during or just after the outage: 0"
+ },
+ {
+  "test": "With the acute 5-minute rule: quiet at 0.1%, page within minutes at 10%, ticket on a slow 2% burn",
+  "ref": "NFR-PLT-OBS-003; AGN-DOC-19 \u00a79",
+  "ok": true,
+  "detail": "baseline week: 0 alerts; 10% for 20 min: page after 3 min; 2% for 2 days: ticket after 13.1 h"
+ },
+ {
+  "test": "Readiness fails only on required dependencies; liveness never checks them",
+  "ref": "NFR-PLT-REL-006",
+  "ok": true,
+  "detail": "PostgreSQL up, Redis down \u2192 200 degraded ['redis']; PostgreSQL down \u2192 503; liveness 200"
+ },
+ {
+  "test": "Alert rules are complete: expression, duration, severity and runbook",
+  "ref": "NFR-PLT-OBS-003 to 005",
+  "ok": true,
+  "detail": "14 rules written to proto/alert_rules.yml"
+ }
+]

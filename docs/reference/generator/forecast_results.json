@@ -1,0 +1,74 @@
+[
+ {
+  "test": "Invalid records quarantined with the failed check",
+  "ref": "BR-MKT-001; FR-MKT-003",
+  "ok": true,
+  "detail": "151 rows \u2192 146 valid, 5 quarantined: FUTURE_DATE, KEY_MISSING, MIN_MODAL_MAX_ORDER, OUTLIER_HIGH, OUTLIER_LOW"
+ },
+ {
+  "test": "Daily value is the arrivals-weighted modal across varieties and grades",
+  "ref": "OQ-SQL-02; FR-MKT-006",
+  "ok": true,
+  "detail": "one row per day; weighted 1,689 vs plain mean 1,672 Rs/q"
+ },
+ {
+  "test": "Weekly aggregation: ISO weeks, arrivals summed, unreported week is missing not zero",
+  "ref": "FR-MKT-006",
+  "ok": true,
+  "detail": "14 weeks; 0 unreported"
+ },
+ {
+  "test": "Short gaps interpolated and flagged; training restarts after a long gap",
+  "ref": "FR-MKT-002; BR-MKT-005",
+  "ok": true,
+  "detail": "2-week gap filled; 6-week gap \u2192 training segment starts at week 206 (210 weeks \u2265 104)"
+ },
+ {
+  "test": "Intermittent arrival series detected by the 30% zero-or-missing rule",
+  "ref": "BR-MKT-006; FR-MKT-011",
+  "ok": true,
+  "detail": "intermittent: zero share 0.53 (intermittent); regular: 0.0 (smooth)"
+ },
+ {
+  "test": "Rolling-origin backtest (8 folds \u00d7 8 weeks) selects a model per series by MASE",
+  "ref": "FR-MKT-010; BR-MKT-005",
+  "ok": true,
+  "detail": "Tomato \u00b7 Kolar: sarimax_fourier 0.48; Onion \u00b7 Lasalgaon: lightgbm 0.27; Paddy \u00b7 Raichur: lightgbm 0.36; Maize \u00b7 Davangere: holt_winters 0.63"
+ },
+ {
+  "test": "Seasonal-naive baseline is beaten (MASE < 1) on most series",
+  "ref": "NFR-MKT-AIQ-001",
+  "ok": true,
+  "detail": "4 of 4 series"
+ },
+ {
+  "test": "Intermittent arrivals: Croston-family compared with seasonal naive",
+  "ref": "FR-MKT-011; BR-MKT-006",
+  "ok": true,
+  "detail": "seasonal_naive 1.15, croston 0.85, sba 0.85, tsb 0.81 \u2192 tsb"
+ },
+ {
+  "test": "Backtest-calibrated 80% intervals cover 75\u201385% of later actuals",
+  "ref": "NFR-MKT-AIQ-002; FR-MKT-009",
+  "ok": true,
+  "detail": "80%: 81% (per series 70%, 91%, 83%, 80%); 95%: 91%"
+ },
+ {
+  "test": "Drift retraining when 4-week MAPE exceeds backtest MAPE by 50%",
+  "ref": "BR-MKT-007; FR-MKT-013",
+  "ok": true,
+  "detail": "MAPE 0.088 vs 0.05 \u2192 retrain; MAPE 0.02 \u2192 no retrain"
+ },
+ {
+  "test": "Plain-language explanation carries model, training date, accuracy and value",
+  "ref": "FR-MKT-012",
+  "ok": true,
+  "detail": "Onion, Lasalgaon: forecast by LightGBM, trained on 20 Dec 2026. In past tests its errors were about 73% smaller than the usual error of repeating last year's price. Expected in 4 weeks: 2,134 Rs/quintal."
+ },
+ {
+  "test": "Weekly training run time for 96 series fits the Sunday window",
+  "ref": "BR-MKT-007",
+  "ok": true,
+  "detail": "8.9 s per price series for 5 models \u00d7 8 folds on 2 vCPU \u2192 \u2248 14 min for 96 series"
+ }
+]

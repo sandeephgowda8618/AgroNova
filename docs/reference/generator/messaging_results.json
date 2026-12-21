@@ -1,0 +1,68 @@
+[
+ {
+  "test": "Message sent on replica A reaches recipient on replica B",
+  "ref": "FR-MSG-004, ADR-009",
+  "ok": true,
+  "detail": "seq 1, 11.9 ms end to end"
+ },
+ {
+  "test": "End-to-end delivery under 1 s",
+  "ref": "NFR-MSG-PERF-001",
+  "ok": true,
+  "detail": "11.9 ms"
+ },
+ {
+  "test": "Retry with the same client_message_id returns the original ack, stores once",
+  "ref": "FR-MSG-006",
+  "ok": true,
+  "detail": "rows=1, replayed=True"
+ },
+ {
+  "test": "Read receipt from B reaches A across replicas",
+  "ref": "FR-MSG-005",
+  "ok": true,
+  "detail": "{'state': 'read', 'up_to_seq': 1}"
+ },
+ {
+  "test": "A lower receipt is ignored; watermarks never move backwards",
+  "ref": "BR-MSG-005",
+  "ok": true,
+  "detail": "watermarks (1, 1)"
+ },
+ {
+  "test": "Offline recipient is listed in messaging.message.sent.v1 for notification",
+  "ref": "FR-MSG-013, AGN-DOC-06 \u00a78.2",
+  "ok": true,
+  "detail": "offline_recipient_ids contains B"
+ },
+ {
+  "test": "Reconnect with hello replays missed messages in order",
+  "ref": "FR-MSG-004, SD-07",
+  "ok": true,
+  "detail": "replayed seq [2, 3, 4]"
+ },
+ {
+  "test": "40 concurrent sends over both replicas get unique, increasing sequence numbers",
+  "ref": "BR-MSG-005, Q-MSG-003",
+  "ok": true,
+  "detail": "44 rows, 44 distinct seq, 193 msg/s"
+ },
+ {
+  "test": "Blocked sender is refused with a neutral code",
+  "ref": "BR-MSG-006",
+  "ok": true,
+  "detail": "MSG_NOT_PERMITTED"
+ },
+ {
+  "test": "A non-participant cannot post into a conversation",
+  "ref": "BR-MSG-001",
+  "ok": true,
+  "detail": "PLT_FORBIDDEN"
+ },
+ {
+  "test": "20 concurrent message notifications collapse into one unread row with count 20",
+  "ref": "BR-MSG-007",
+  "ok": true,
+  "detail": "rows=1, count=20"
+ }
+]

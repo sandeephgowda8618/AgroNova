@@ -1,0 +1,68 @@
+[
+ {
+  "test": "Location and camera metadata stripped on storage",
+  "ref": "BR-DIS-001",
+  "ok": true,
+  "detail": "upload had EXIF incl. GPS; stored copy has none (1200\u00d7900)"
+ },
+ {
+  "test": "GIF refused",
+  "ref": "BR-DIS-001",
+  "ok": true,
+  "detail": "DIS_UNSUPPORTED_IMAGE"
+ },
+ {
+  "test": "Quality checks return the specific retake reason",
+  "ref": "BR-DIS-002; FR-DIS-002",
+  "ok": true,
+  "detail": "sharp: pass (lap 11194.8, bright 112.1); blurred: BLURRED (lap 123.6, bright 112.0); dark: TOO_DARK (lap 11091.5, bright 27.6); overexposed: TOO_BRIGHT (lap 1660.8, bright 249.5); small: TOO_SMALL (lap 2748.6, bright 112.2)"
+ },
+ {
+  "test": "Blur score measured at a fixed 512 px is stable across camera resolutions",
+  "ref": "BR-DIS-002 (tuning)",
+  "ok": true,
+  "detail": "raw variance spread 55.8\u00d7 across 640/1600/4000 px; normalised spread 1.33\u00d7"
+ },
+ {
+  "test": "Augmented and re-uploaded copies grouped; no group crosses splits",
+  "ref": "AGN-DOC-02 \u00a74.2 (splits)",
+  "ok": true,
+  "detail": "120 images \u2192 30 groups (30 originals); 1188 hash candidates, 90 confirmed by keypoints; same-origin images across splits: none"
+ },
+ {
+  "test": "Data audit flags classes below 800 licence-cleared images",
+  "ref": "AGN-DOC-02 \u00a74.2; BR-DIS-005",
+  "ok": true,
+  "detail": "15 of 22 classes meet the minimum; below: TOMATO__MOSAIC_VIRUS, POTATO__HEALTHY, MAIZE__GRAY_LEAF_SPOT, RICE__HEALTHY, WHEAT__BROWN_RUST, WHEAT__YELLOW_RUST, WHEAT__HEALTHY; crops left without a healthy class: POTATO, RICE"
+ },
+ {
+  "test": "Temperature scaling brings expected calibration error to \u2264 0.05",
+  "ref": "NFR-DIS-AIQ-004; BR-DIS-003",
+  "ok": true,
+  "detail": "T = 3.05; ECE 0.301 \u2192 0.040 on held-out half"
+ },
+ {
+  "test": "Decision states follow BR-DIS-003 and ST-05",
+  "ref": "BR-DIS-003; FR-DIS-004, 005",
+  "ok": true,
+  "detail": "clear \u2192 DIAGNOSED; tomato/potato late blight 0.48/0.40 \u2192 UNSURE; healthy rice \u2192 HEALTHY; leaf score 0.3 \u2192 REJECTED"
+ },
+ {
+  "test": "Crop hint restricts to that crop and can resolve cross-crop confusion",
+  "ref": "FR-DIS-001",
+  "ok": true,
+  "detail": "with hint TOMATO \u2192 DIAGNOSED TOMATO__LATE_BLIGHT 0.927"
+ },
+ {
+  "test": "Small margin gives Unsure even when top-1 passes",
+  "ref": "BR-DIS-003",
+  "ok": true,
+  "detail": "top-1 0.544, margin 0.088 \u2192 UNSURE"
+ },
+ {
+  "test": "Threshold tuning finds the widest coverage at \u2265 95% accepted accuracy",
+  "ref": "BR-DIS-003 (tuning)",
+  "ok": true,
+  "detail": "top-1 \u2265 0.9, margin \u2265 0.0: accepted accuracy 0.952, coverage 0.156 (synthetic logits)"
+ }
+]

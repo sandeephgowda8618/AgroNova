@@ -1,0 +1,128 @@
+[
+ {
+  "test": "WebM/Opus accepted and normalised to 16 kHz mono",
+  "ref": "FR-VOX-008; BR-VOX-001",
+  "ok": true,
+  "detail": "9.01 s in, 6.39 s after silence trim, 16000 Hz, 1 ch"
+ },
+ {
+  "test": "WAV accepted and normalised to 16 kHz mono",
+  "ref": "FR-VOX-008; BR-VOX-001",
+  "ok": true,
+  "detail": "9.0 s in, 6.39 s after silence trim, 16000 Hz, 1 ch"
+ },
+ {
+  "test": "M4A accepted and normalised to 16 kHz mono",
+  "ref": "FR-VOX-008; BR-VOX-001",
+  "ok": true,
+  "detail": "9.0 s in, 6.39 s after silence trim, 16000 Hz, 1 ch"
+ },
+ {
+  "test": "MP3 refused",
+  "ref": "BR-VOX-001",
+  "ok": true,
+  "detail": "VOX_AUDIO_INVALID (unsupported_format)"
+ },
+ {
+  "test": "Audio over 60 s refused",
+  "ref": "BR-VOX-001",
+  "ok": true,
+  "detail": "VOX_AUDIO_INVALID (too_long)"
+ },
+ {
+  "test": "Under 1 s of speech refused (after trimming silence)",
+  "ref": "BR-VOX-001",
+  "ok": true,
+  "detail": "VOX_AUDIO_INVALID (too_short)"
+ },
+ {
+  "test": "WebM container with a non-Opus codec refused",
+  "ref": "BR-VOX-001",
+  "ok": true,
+  "detail": "VOX_AUDIO_INVALID (unsupported_format)"
+ },
+ {
+  "test": "File over 5 MB refused",
+  "ref": "BR-VOX-001",
+  "ok": true,
+  "detail": "VOX_AUDIO_INVALID (too_large)"
+ },
+ {
+  "test": "Corrupt file refused",
+  "ref": "BR-VOX-001",
+  "ok": true,
+  "detail": "VOX_AUDIO_INVALID (unreadable)"
+ },
+ {
+  "test": "Language chosen by detection, hint, then preferred language",
+  "ref": "BR-VOX-003; FR-VOX-002",
+  "ok": true,
+  "detail": "kn 0.93 → kn (detected); kn 0.55 → te (hint); ml 0.85 → ta (preferred_fallback); hi 0.62 → hi (preferred_fallback)"
+ },
+ {
+  "test": "English to Whisper, Indic languages to IndicConformer",
+  "ref": "AGN-DOC-13 MDL-04/04E",
+  "ok": true,
+  "detail": "en→MDL-04E; hi, kn, te, ta→MDL-04"
+ },
+ {
+  "test": "CTC confidence: clear audio passes, noisy audio asks for confirmation",
+  "ref": "BR-VOX-002; FR-VOX-006",
+  "ok": true,
+  "detail": "clear 0.95, noisy 0.5, threshold 0.7"
+ },
+ {
+  "test": "Whisper confidence weights segments and penalises likely non-speech",
+  "ref": "BR-VOX-002",
+  "ok": true,
+  "detail": "0.682"
+ },
+ {
+  "test": "Glossary terms masked and restored with the approved translation",
+  "ref": "FR-VOX-005",
+  "ok": true,
+  "detail": "both terms replaced from glossary version 2026.12.1"
+ },
+ {
+  "test": "Mask dropped by the model: retranslated unmasked and flagged",
+  "ref": "FR-VOX-005",
+  "ok": true,
+  "detail": "mask_lost, glossary_unverified:mancozeb,late blight"
+ },
+ {
+  "test": "Indic to Indic pivots through English",
+  "ref": "FR-VOX-003",
+  "ok": true,
+  "detail": "calls [('kn', 'en'), ('en', 'ta')]"
+ },
+ {
+  "test": "Sentence splitting handles the danda and Latin punctuation",
+  "ref": "AGN-DOC-14 §8",
+  "ok": true,
+  "detail": "4 sentences"
+ },
+ {
+  "test": "Speech text drops citations, expands units and spells numbers (en)",
+  "ref": "FR-VOX-004",
+  "ok": true,
+  "detail": "Spray two point five grams per litre. Modal price two thousand, four hundred and fifty rupees per quintal."
+ },
+ {
+  "test": "Number spelling available for kn and te; hi and ta need a reviewed speller",
+  "ref": "FR-VOX-004; OQ-VOX-02",
+  "ok": true,
+  "detail": "kn: spelled, te: spelled, hi: digits kept, ta: digits kept"
+ },
+ {
+  "test": "TTS model loads once for concurrent requests and unloads after 10 min idle",
+  "ref": "AGN-DOC-13 §7; MDL-06",
+  "ok": true,
+  "detail": "8 concurrent → 1 load; unloaded at 601 s; reload on next use"
+ },
+ {
+  "test": "Scoring tools run (WER, CER, chrF++ on Indic script)",
+  "ref": "NFR-VOX-AIQ-001",
+  "ok": true,
+  "detail": "WER 0.20, CER 0.12, chrF 71.0"
+ }
+]

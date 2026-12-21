@@ -1,0 +1,185 @@
+name: ci
+on:
+  pull_request:
+    branches:
+    - main
+  merge_group: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  commits:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Check pull request title is a Conventional Commit
+      env:
+        TITLE: ${{ github.event.pull_request.title }}
+      run: python tools/release/check_commit.py "$TITLE"
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      services: ${{ steps.f.outputs.changes }}
+    steps:
+    - uses: actions/checkout@v4
+    - id: f
+      uses: dorny/paths-filter@v3
+      with:
+        filters: 'api-gateway: [''services/api-gateway/**'', ''libs/**'', ''contracts/**'']
+
+          identity-service: [''services/identity-service/**'', ''libs/**'', ''contracts/**'']
+
+          profile-service: [''services/profile-service/**'', ''libs/**'', ''contracts/**'']
+
+          assistant-service: [''services/assistant-service/**'', ''libs/**'', ''contracts/**'']
+
+          knowledge-service: [''services/knowledge-service/**'', ''libs/**'', ''contracts/**'']
+
+          llm-inference-service: [''services/llm-inference-service/**'', ''libs/**'', ''contracts/**'']
+
+          speech-language-service: [''services/speech-language-service/**'', ''libs/**'', ''contracts/**'']
+
+          disease-service: [''services/disease-service/**'', ''libs/**'', ''contracts/**'']
+
+          market-data-service: [''services/market-data-service/**'', ''libs/**'', ''contracts/**'']
+
+          forecasting-service: [''services/forecasting-service/**'', ''libs/**'', ''contracts/**'']
+
+          community-service: [''services/community-service/**'', ''libs/**'', ''contracts/**'']
+
+          dealer-service: [''services/dealer-service/**'', ''libs/**'', ''contracts/**'']
+
+          messaging-service: [''services/messaging-service/**'', ''libs/**'', ''contracts/**'']
+
+          notification-service: [''services/notification-service/**'', ''libs/**'', ''contracts/**'']
+
+          media-service: [''services/media-service/**'', ''libs/**'', ''contracts/**'']'
+  service:
+    needs: changes
+    if: ${{ needs.changes.outputs.services != '[]' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+        - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: astral-sh/setup-uv@v5
+    - name: Install
+      run: uv sync --frozen
+    - name: Lint and format
+      run: uv run ruff check . && uv run ruff format --check .
+    - name: Type check
+      run: uv run mypy --strict src
+    - name: Template conformance
+      run: uv run python ../../tools/ci/check_template.py .
+    - name: Unit tests with coverage
+      run: uv run pytest tests/unit --cov=src --cov-fail-under=85
+    - name: Migrations up, down, up
+      env:
+        DATABASE_URL: postgresql+psycopg://postgres:ci@localhost:5432/postgres
+      run: uv run python ../../tools/ci/migration_roundtrip.py
+    - name: Migration lint
+      run: uv run python ../../tools/release/lint_migrations.py migrations/versions
+    - name: Static security analysis
+      run: uv run bandit -q -r src
+    - name: Dependency audit
+      run: uv run pip-audit --strict
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Protobuf compatibility against main
+      run: python tools/release/proto_compat.py --against origin/main contracts/proto
+    - name: Event schema compatibility against main
+      run: python tools/release/schema_compat.py --against origin/main contracts/events
+    - name: OpenAPI compatibility against main
+      run: oasdiff breaking --fail-on ERR <(git show origin/main:contracts/openapi/agronova.yaml) contracts/openapi/agronova.yaml
+    - name: Contract tests (authorization matrix, payload examples)
+      run: pytest tests/contract
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+    - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: pnpm
+        cache-dependency-path: frontend/pnpm-lock.yaml
+    - run: pnpm install --frozen-lockfile
+    - run: pnpm lint && pnpm typecheck
+    - run: pnpm test -- --coverage
+    - run: pnpm build
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: gitleaks/gitleaks-action@v2
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Filesystem vulnerability scan
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        scan-type: fs
+        severity: CRITICAL,HIGH
+        exit-code: '1'
+    - name: Licence check (dependencies and model manifest)
+      run: python tools/ci/licence_check.py
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - run: pip install reportlab
+    - name: Reference documents build and are consistent
+      run: cd docs/_generator && python build_all.py && python check_refs.py ../pdf
+  images:
+    needs:
+    - changes
+    - service
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: docker/setup-buildx-action@v3
+    - uses: docker/build-push-action@v6
+      with:
+        context: services/${{ matrix.service }}
+        push: false
+        load: true
+        tags: agronova/${{ matrix.service }}:pr-${{ github.event.pull_request.number }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+    - name: Image vulnerability scan
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        image-ref: agronova/${{ matrix.service }}:pr-${{ github.event.pull_request.number }}
+        severity: CRITICAL,HIGH
+        exit-code: '1'

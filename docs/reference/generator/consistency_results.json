@@ -1,0 +1,68 @@
+[
+ {
+  "test": "State change and its event commit or roll back together",
+  "ref": "ADR-005",
+  "ok": true,
+  "detail": "after a failure before commit: status ACTIVE, outbox rows 0"
+ },
+ {
+  "test": "Outbox ordered by created_at publishes a lock-waiting transaction's event too early",
+  "ref": "ADR-005 (finding)",
+  "ok": true,
+  "detail": "commit order A then B (final state B); ORDER BY created_at gives ['B', 'A']"
+ },
+ {
+  "test": "Outbox ordered by an insert-time identity column follows commit order per entity",
+  "ref": "ADR-005; Q-PLT-001 (revised)",
+  "ok": true,
+  "detail": "ORDER BY seq gives ['A', 'B']"
+ },
+ {
+  "test": "One relay holds the advisory lock; on its crash another takes over; per-key order kept",
+  "ref": "ADR-005; NFR-PLT-REL-005",
+  "ok": true,
+  "detail": "200 events published in order: True; publishers ['relay-1', 'relay-2'] (relay-1 crashed at 0.4 s)"
+ },
+ {
+  "test": "Re-published and concurrently redelivered events take effect once",
+  "ref": "ADR-005; Q-PLT-002; NFR-PLT-REL-001",
+  "ok": true,
+  "detail": "11 deliveries (3 sequential, 8 concurrent) \u2192 1 effect"
+ },
+ {
+  "test": "One shared event-time guard loses updates when two producers' events interleave",
+  "ref": "ADR-015 (finding)",
+  "ok": true,
+  "detail": "60 of 120 delivery orders end in a wrong replica state"
+ },
+ {
+  "test": "A version per source with full snapshots converges for every delivery order",
+  "ref": "ADR-015 (revised)",
+  "ok": true,
+  "detail": "0 of 120 orders wrong"
+ },
+ {
+  "test": "A tombstone stops late events from re-creating a deleted user; a hard delete does not",
+  "ref": "BR-IDN-007; ADR-015",
+  "ok": true,
+  "detail": "tombstone: status DELETED, district None; hard delete then late event: row re-created (1)"
+ },
+ {
+  "test": "Concurrent edits with the same row_version: one wins, the other gets PLT_CONFLICT",
+  "ref": "AGN-DOC-06 (If-Match); PLT_CONFLICT",
+  "ok": true,
+  "detail": "rows updated [0, 1] \u2192 second request answered 409 PLT_CONFLICT"
+ },
+ {
+  "test": "Ten concurrent ingestions crossing one alert produce one notification event",
+  "ref": "BR-MKT-004; Q-MKT-006",
+  "ok": true,
+  "detail": "1 trigger, 1 outbox event"
+ },
+ {
+  "test": "identity.user.deleted.v1 delivered three times erases once in each of the 8 consumers",
+  "ref": "BR-IDN-007; identity.user.deleted.v1",
+  "ok": true,
+  "detail": "8 services, each exactly once"
+ }
+]

@@ -1,0 +1,643 @@
+{
+ "Q-IDN-001": {
+  "status": "ok",
+  "used": [
+   "uq_users_email",
+   "uq_users_mobile_e164"
+  ],
+  "seq": [],
+  "ms": 0.98,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-002": {
+  "status": "ok",
+  "used": [
+   "pk_users"
+  ],
+  "seq": [],
+  "ms": 2.74,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-003": {
+  "status": "ok",
+  "used": [
+   "uq_refresh_tokens_token_hash"
+  ],
+  "seq": [],
+  "ms": 0.99,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-004": {
+  "status": "ok",
+  "used": [
+   "ix_refresh_tokens_family"
+  ],
+  "seq": [],
+  "ms": 0.19,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-005": {
+  "status": "ok",
+  "used": [
+   "uq_role_assignments_1"
+  ],
+  "seq": [],
+  "ms": 0.23,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-006": {
+  "status": "ok",
+  "used": [
+   "ix_verification_applications_queue"
+  ],
+  "seq": [],
+  "ms": 0.27,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-007": {
+  "status": "ok",
+  "used": [
+   "audit_log_default_actor_id_occurred_at_idx"
+  ],
+  "seq": [],
+  "ms": 0.26,
+  "ok": true,
+  "missing": []
+ },
+ "Q-IDN-008": {
+  "status": "ok",
+  "used": [
+   "pk_profiles"
+  ],
+  "seq": [
+   "expert_expertise"
+  ],
+  "ms": 4.98,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-001": {
+  "status": "ok",
+  "used": [
+   "uq_turns_1"
+  ],
+  "seq": [],
+  "ms": 0.41,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-002": {
+  "status": "ok",
+  "used": [
+   "uq_turns_1"
+  ],
+  "seq": [],
+  "ms": 0.97,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-003": {
+  "status": "ok",
+  "used": [
+   "ix_ratings_low",
+   "pk_turns"
+  ],
+  "seq": [],
+  "ms": 4.48,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-004": {
+  "status": "ok",
+  "used": [
+   "ix_sessions_age"
+  ],
+  "seq": [],
+  "ms": 219.78,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-005": {
+  "status": "ok",
+  "used": [
+   "ix_chunks_embedding"
+  ],
+  "seq": [],
+  "ms": 49.84,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-006": {
+  "status": "ok",
+  "used": [
+   "ix_chunks_tsv"
+  ],
+  "seq": [],
+  "ms": 0.74,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-007": {
+  "status": "ok",
+  "used": [
+   "ix_chunks_embedding",
+   "ix_chunks_tsv"
+  ],
+  "seq": [],
+  "ms": 2.37,
+  "ok": true,
+  "missing": []
+ },
+ "Q-AST-008": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "chunks",
+   "documents"
+  ],
+  "ms": 37.18,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DIS-001": {
+  "status": "ok",
+  "used": [
+   "ix_diagnoses_user_recent"
+  ],
+  "seq": [],
+  "ms": 0.93,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DIS-002": {
+  "status": "ok",
+  "used": [
+   "ix_diagnoses_pending"
+  ],
+  "seq": [],
+  "ms": 5.79,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DIS-003": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "model_versions"
+  ],
+  "ms": 0.06,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DIS-004": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "model_versions"
+  ],
+  "ms": 1.36,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DIS-005": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "diagnoses",
+   "labels",
+   "training_consents"
+  ],
+  "ms": 16.72,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-001": {
+  "status": "ok",
+  "used": [
+   "price_observations_2026_commodity_id_market_id_trade_date_idx",
+   "uq_price_observations_1"
+  ],
+  "seq": [],
+  "ms": 2.71,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-002": {
+  "status": "ok",
+  "used": [
+   "price_observations_2026_trade_date_market_id_commodity_id_v_key",
+   "price_observations_2027_commodity_id_market_id_trade_date_idx",
+   "price_observations_default_commodity_id_market_id_trade_dat_idx"
+  ],
+  "seq": [],
+  "ms": 0.42,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-003": {
+  "status": "ok",
+  "used": [
+   "price_observations_2025_commodity_id_market_id_trade_date_idx",
+   "price_observations_2026_commodity_id_market_id_trade_date_idx"
+  ],
+  "seq": [],
+  "ms": 6.01,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-004": {
+  "status": "ok",
+  "used": [
+   "price_observations_2026_trade_date_market_id_commodity_id_v_key"
+  ],
+  "seq": [
+   "markets",
+   "price_observations_2027",
+   "price_observations_default"
+  ],
+  "ms": 0.3,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-005": {
+  "status": "not run (needs PostGIS)",
+  "used": [],
+  "ms": null,
+  "ok": null
+ },
+ "Q-MKT-006": {
+  "status": "ok",
+  "used": [
+   "ix_alerts_armed"
+  ],
+  "seq": [],
+  "ms": 3.22,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-007": {
+  "status": "ok",
+  "used": [
+   "ix_alerts_armed"
+  ],
+  "seq": [],
+  "ms": 0.17,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-008": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "market_holidays",
+   "series"
+  ],
+  "ms": 1.32,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-009": {
+  "status": "ok",
+  "used": [
+   "ix_quarantine_open"
+  ],
+  "seq": [],
+  "ms": 0.14,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-010": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "forecasts_read"
+  ],
+  "ms": 0.08,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-011": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "forecasts"
+  ],
+  "ms": 2.07,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-012": {
+  "status": "ok",
+  "used": [
+   "pk_demand_signals"
+  ],
+  "seq": [],
+  "ms": 0.75,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MKT-013": {
+  "status": "ok",
+  "used": [
+   "pk_demand_signals"
+  ],
+  "seq": [],
+  "ms": 0.15,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-001": {
+  "status": "ok",
+  "used": [
+   "ix_posts_feed_new"
+  ],
+  "seq": [],
+  "ms": 0.26,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-002": {
+  "status": "ok",
+  "used": [
+   "ix_posts_feed_top"
+  ],
+  "seq": [],
+  "ms": 3.52,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-003": {
+  "status": "ok",
+  "used": [
+   "ix_posts_tsv"
+  ],
+  "seq": [],
+  "ms": 18.28,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-004": {
+  "status": "ok",
+  "used": [
+   "ix_votes_target",
+   "pk_posts",
+   "pk_votes"
+  ],
+  "seq": [],
+  "ms": 3.34,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-005": {
+  "status": "ok",
+  "used": [
+   "ix_reports_target"
+  ],
+  "seq": [],
+  "ms": 0.1,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-006": {
+  "status": "ok",
+  "used": [
+   "ix_posts_held",
+   "ix_reports_queue"
+  ],
+  "seq": [],
+  "ms": 0.35,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-007": {
+  "status": "ok",
+  "used": [
+   "ix_moderation_actions_author_recent"
+  ],
+  "seq": [],
+  "ms": 0.05,
+  "ok": true,
+  "missing": []
+ },
+ "Q-COM-008": {
+  "status": "ok",
+  "used": [
+   "pk_comments",
+   "pk_posts"
+  ],
+  "seq": [],
+  "ms": 1.36,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DLR-001": {
+  "status": "not run (needs PostGIS)",
+  "used": [],
+  "ms": null,
+  "ok": null
+ },
+ "Q-DLR-002": {
+  "status": "ok",
+  "used": [],
+  "seq": [
+   "district_centroids"
+  ],
+  "ms": 0.08,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DLR-003": {
+  "status": "ok",
+  "used": [
+   "pk_dealers"
+  ],
+  "seq": [],
+  "ms": 2.29,
+  "ok": true,
+  "missing": []
+ },
+ "Q-DLR-004": {
+  "status": "ok",
+  "used": [
+   "ix_reviews_dealer_recent"
+  ],
+  "seq": [],
+  "ms": 0.27,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-001": {
+  "status": "ok",
+  "used": [
+   "uq_conversations_direct_key"
+  ],
+  "seq": [],
+  "ms": 1.14,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-002": {
+  "status": "ok",
+  "used": [
+   "uq_messages_2"
+  ],
+  "seq": [],
+  "ms": 0.14,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-003": {
+  "status": "ok",
+  "used": [
+   "pk_conversations",
+   "pk_participants",
+   "uq_messages_2"
+  ],
+  "seq": [],
+  "ms": 3.68,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-004": {
+  "status": "ok",
+  "used": [
+   "uq_messages_1"
+  ],
+  "seq": [],
+  "ms": 1.63,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-005": {
+  "status": "ok",
+  "used": [
+   "uq_messages_1"
+  ],
+  "seq": [],
+  "ms": 0.29,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-006": {
+  "status": "ok",
+  "used": [
+   "ix_participants_user",
+   "pk_conversations"
+  ],
+  "seq": [],
+  "ms": 0.09,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-007": {
+  "status": "ok",
+  "used": [
+   "pk_participants"
+  ],
+  "seq": [],
+  "ms": 1.13,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-008": {
+  "status": "ok",
+  "used": [
+   "pk_user_directory"
+  ],
+  "seq": [
+   "blocks"
+  ],
+  "ms": 0.09,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-009": {
+  "status": "ok",
+  "used": [
+   "uq_conversations_direct_key",
+   "uq_messages_2"
+  ],
+  "seq": [],
+  "ms": 0.19,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-010": {
+  "status": "ok",
+  "used": [
+   "uq_notifications_1"
+  ],
+  "seq": [],
+  "ms": 0.48,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-011": {
+  "status": "ok",
+  "used": [
+   "ix_notifications_unread"
+  ],
+  "seq": [],
+  "ms": 0.08,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-012": {
+  "status": "ok",
+  "used": [
+   "ix_notifications_user_recent"
+  ],
+  "seq": [],
+  "ms": 0.32,
+  "ok": true,
+  "missing": []
+ },
+ "Q-MSG-013": {
+  "status": "ok",
+  "used": [
+   "ix_participants_user",
+   "uq_messages_1",
+   "uq_messages_2"
+  ],
+  "seq": [],
+  "ms": 3.08,
+  "ok": true,
+  "missing": []
+ },
+ "Q-PLT-001": {
+  "status": "ok",
+  "used": [
+   "ix_outbox_events_pending"
+  ],
+  "seq": [],
+  "ms": 0.73,
+  "ok": true,
+  "missing": []
+ },
+ "Q-PLT-002": {
+  "status": "ok",
+  "used": [
+   "pk_processed_events"
+  ],
+  "seq": [],
+  "ms": 0.15,
+  "ok": true,
+  "missing": []
+ },
+ "Q-PLT-003": {
+  "status": "ok",
+  "used": [
+   "ix_media_objects_owner"
+  ],
+  "seq": [],
+  "ms": 0.04,
+  "ok": true,
+  "missing": []
+ }
+}

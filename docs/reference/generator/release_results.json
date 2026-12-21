@@ -1,0 +1,62 @@
+[
+ {
+  "test": "Per-service versions computed from Conventional Commits since each service's last tag",
+  "ref": "NFR-PLT-MNT-005",
+  "ok": true,
+  "detail": "market-data 1.2.0 \u2192 1.3.0 (minor); disease 1.2.0 \u2192 1.2.1 (patch); messaging 1.2.0 \u2192 2.0.0 (major); identity 1.2.0 \u2192 1.2.0 (no release)"
+ },
+ {
+  "test": "Changelog generated with breaking changes first",
+  "ref": "NFR-PLT-MNT-005",
+  "ok": true,
+  "detail": "## messaging-service 2.0.0 (2027-01-08) | ### \u26a0 Breaking changes | - per-producer replica versions (c7262df)"
+ },
+ {
+  "test": "Shared library changes release the services that depend on them",
+  "ref": "AGN-DOC-21 \u00a74",
+  "ok": true,
+  "detail": "libs/resilience fix included in disease-service 1.2.1 (declared dependency)"
+ },
+ {
+  "test": "Commit message check rejects non-conventional subjects",
+  "ref": "AGN-DOC-21 \u00a73",
+  "ok": true,
+  "detail": "rejected: ['update stuff', 'Fix: thing']"
+ },
+ {
+  "test": "Event schema check: only additive optional changes stay in .vN; others need .v(N+1)",
+  "ref": "NFR-PLT-MNT-003; AGN-DOC-06 \u00a72.1",
+  "ok": true,
+  "detail": "25 payloads self-compatible; optional field added (reason_code?): compatible; required field added (actor_id): breaking; field removed (until): breaking; type changed (suspended \u2192 string): breaking; optional became required (until): breaking"
+ },
+ {
+  "test": "Protobuf check on compiled descriptors: breaking changes need package .v2",
+  "ref": "NFR-PLT-MNT-003; AGN-DOC-06 \u00a72.1",
+  "ok": true,
+  "detail": "add field and rpc: compatible; remove field, number reserved: compatible; remove field without reserving: breaking; change field type: breaking; rename field: warning; make stream unary: breaking"
+ },
+ {
+  "test": "Migration linter: expand-only by default, contract steps only after an expand release",
+  "ref": "NFR-PLT-MNT-004; AGN-DOC-09 \u00a7Migrations",
+  "ok": true,
+  "detail": "good: 0 findings; bad: ML-01, ML-02, ML-03, ML-04, ML-06; drop after the replacement shipped: 0 findings; DROP INDEX CONCURRENTLY in a transaction (caught by the round-trip run, rule added): ML-07"
+ },
+ {
+  "test": "Alembic upgrade \u2192 downgrade \u2192 upgrade on a copy of a real service database",
+  "ref": "NFR-PLT-MNT-004",
+  "ok": true,
+  "detail": "after upgrade 2 new columns, after downgrade 0, after re-upgrade 2; head 20270106_0900; concurrent index built outside the transaction"
+ },
+ {
+  "test": "Platform release manifest: every consumed event version is still produced",
+  "ref": "AGN-DOC-06 \u00a72.1; AGN-DOC-21 \u00a76",
+  "ok": true,
+  "detail": "consistent manifest: 0 problems; producer switching identity.user.deleted to .v2 without dual publishing: 8 consumers left without their event"
+ },
+ {
+  "test": "GitHub Actions workflows generated and validated by actionlint",
+  "ref": "AGN-DOC-21 \u00a75",
+  "ok": true,
+  "detail": "4 workflows, 12 jobs, 15 service path filters; actionlint: no findings"
+ }
+]

@@ -1,0 +1,72 @@
+{
+ "release-type": "python",
+ "include-component-in-tag": true,
+ "tag-separator": "/",
+ "separate-pull-requests": false,
+ "packages": {
+  "services/api-gateway": {
+   "component": "api-gateway",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/identity-service": {
+   "component": "identity-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/profile-service": {
+   "component": "profile-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/assistant-service": {
+   "component": "assistant-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/knowledge-service": {
+   "component": "knowledge-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/llm-inference-service": {
+   "component": "llm-inference-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/speech-language-service": {
+   "component": "speech-language-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/disease-service": {
+   "component": "disease-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/market-data-service": {
+   "component": "market-data-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/forecasting-service": {
+   "component": "forecasting-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/community-service": {
+   "component": "community-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/dealer-service": {
+   "component": "dealer-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/messaging-service": {
+   "component": "messaging-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/notification-service": {
+   "component": "notification-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "services/media-service": {
+   "component": "media-service",
+   "changelog-path": "CHANGELOG.md"
+  },
+  "frontend": {
+   "component": "frontend",
+   "release-type": "node"
+  }
+ }
+}

@@ -1,0 +1,120 @@
+groups:
+- name: agronova
+  rules:
+  - alert: ApiErrorBudgetBurn5m
+    for: 2m
+    labels:
+      severity: page
+    expr: (sum by (service) (rate(http_server_requests_total{status=~"5.."}[5m])) / sum by (service) (rate(http_server_requests_total[5m])) > 10.0 * 0.005) and (sum by (service) (rate(http_server_requests_total{status=~"5.."}[1m]))
+      / sum by (service) (rate(http_server_requests_total[1m])) > 10.0 * 0.005)
+    annotations:
+      summary: "{{ $labels.service }} is burning its error budget 10.0\xD7 too fast"
+      runbook: RB-01
+  - alert: ApiErrorBudgetBurn1h
+    for: 2m
+    labels:
+      severity: page
+    expr: (sum by (service) (rate(http_server_requests_total{status=~"5.."}[1h])) / sum by (service) (rate(http_server_requests_total[1h])) > 14.4 * 0.005) and (sum by (service) (rate(http_server_requests_total{status=~"5.."}[5m]))
+      / sum by (service) (rate(http_server_requests_total[5m])) > 14.4 * 0.005)
+    annotations:
+      summary: "{{ $labels.service }} is burning its error budget 14.4\xD7 too fast"
+      runbook: RB-01
+  - alert: ApiErrorBudgetBurn6h
+    for: 2m
+    labels:
+      severity: page
+    expr: (sum by (service) (rate(http_server_requests_total{status=~"5.."}[6h])) / sum by (service) (rate(http_server_requests_total[6h])) > 6.0 * 0.005) and (sum by (service) (rate(http_server_requests_total{status=~"5.."}[30m]))
+      / sum by (service) (rate(http_server_requests_total[30m])) > 6.0 * 0.005)
+    annotations:
+      summary: "{{ $labels.service }} is burning its error budget 6.0\xD7 too fast"
+      runbook: RB-01
+  - alert: ApiErrorBudgetBurn1d
+    for: 2m
+    labels:
+      severity: ticket
+    expr: (sum by (service) (rate(http_server_requests_total{status=~"5.."}[1d])) / sum by (service) (rate(http_server_requests_total[1d])) > 3.0 * 0.005) and (sum by (service) (rate(http_server_requests_total{status=~"5.."}[2h]))
+      / sum by (service) (rate(http_server_requests_total[2h])) > 3.0 * 0.005)
+    annotations:
+      summary: "{{ $labels.service }} is burning its error budget 3.0\xD7 too fast"
+      runbook: RB-01
+  - alert: ApiErrorBudgetBurn3d
+    for: 2m
+    labels:
+      severity: ticket
+    expr: (sum by (service) (rate(http_server_requests_total{status=~"5.."}[3d])) / sum by (service) (rate(http_server_requests_total[3d])) > 1.0 * 0.005) and (sum by (service) (rate(http_server_requests_total{status=~"5.."}[6h]))
+      / sum by (service) (rate(http_server_requests_total[6h])) > 1.0 * 0.005)
+    annotations:
+      summary: "{{ $labels.service }} is burning its error budget 1.0\xD7 too fast"
+      runbook: RB-01
+  - alert: ApiLatencyHigh
+    for: 10m
+    labels:
+      severity: ticket
+    expr: histogram_quantile(0.95, sum by (le, service) (rate(http_server_request_duration_seconds_bucket{route!~"/v1/assistant/.*|/v1/diagnoses.*"}[10m]))) > 0.2
+    annotations:
+      summary: p95 of ordinary requests above 200 ms (NFR-PLT-PERF-001)
+      runbook: RB-02
+  - alert: CircuitBreakerOpen
+    for: 1m
+    labels:
+      severity: ticket
+    expr: max by (service, dependency) (resilience_breaker_state) == 2
+    annotations:
+      summary: "{{ $labels.service }} \u2192 {{ $labels.dependency }} breaker open"
+      runbook: RB-03
+  - alert: KafkaConsumerLag
+    for: 5m
+    labels:
+      severity: ticket
+    expr: max by (group, topic) (kafka_consumergroup_lag_seconds) > 30
+    annotations:
+      summary: Consumer group {{ $labels.group }} more than 30 s behind (NFR-PLT-OBS-005)
+      runbook: RB-04
+  - alert: OutboxStuck
+    for: 1m
+    labels:
+      severity: page
+    expr: max by (service) (outbox_oldest_pending_seconds) > 60
+    annotations:
+      summary: "Outbox of {{ $labels.service }} not draining (AGN-DOC-18 \xA76.3)"
+      runbook: RB-05
+  - alert: DeadLetterRecords
+    for: 0m
+    labels:
+      severity: ticket
+    expr: increase(kafka_dlt_records_total[15m]) > 0
+    annotations:
+      summary: Records moved to a dead-letter topic
+      runbook: RB-06
+  - alert: ServiceNotReady
+    for: 2m
+    labels:
+      severity: page
+    expr: min by (service) (up{job="agronova"}) == 0 or min by (service) (health_ready) == 0
+    annotations:
+      summary: '{{ $labels.service }} not ready'
+      runbook: RB-07
+  - alert: ModelFallbackRateHigh
+    for: 15m
+    labels:
+      severity: ticket
+    expr: sum by (service, model) (rate(model_fallback_total[15m])) / sum by (service, model) (rate(model_requests_total[15m])) > 0.2
+    annotations:
+      summary: More than 20% of {{ $labels.model }} requests fall back (NFR-PLT-OBS-004)
+      runbook: RB-08
+  - alert: MarketIngestionMissed
+    for: 0m
+    labels:
+      severity: ticket
+    expr: time() - max(market_ingestion_last_success_timestamp_seconds) > 26 * 3600
+    annotations:
+      summary: No successful market ingestion for 26 hours
+      runbook: RB-09
+  - alert: HostMemoryPressure
+    for: 10m
+    labels:
+      severity: ticket
+    expr: sum(container_memory_working_set_bytes) / 24e9 > 0.92
+    annotations:
+      summary: Containers use more than 92% of the 24 GB budget (AGN-DOC-13)
+      runbook: RB-10

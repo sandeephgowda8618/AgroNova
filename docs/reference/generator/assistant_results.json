@@ -1,0 +1,130 @@
+[
+ {
+  "test": "Grounded English question is answered with citations",
+  "ref": "FR-AST-003; BR-AST-002",
+  "ok": true,
+  "outcome": "ANSWERED",
+  "calls": [
+   "knowledge.Search",
+   "llm.Generate"
+  ],
+  "detail": "events ['meta', 'token', 'citation', 'token', 'citation', 'done']"
+ },
+ {
+  "test": "Kannada question: translated in and out, answer in Kannada",
+  "ref": "FR-AST-001; SD-01",
+  "ok": true,
+  "outcome": "ANSWERED",
+  "calls": [
+   "speech.Translate(in)",
+   "knowledge.Search",
+   "llm.Generate",
+   "speech.Translate(out)",
+   "speech.Translate(out)"
+  ],
+  "detail": "2 sentences translated"
+ },
+ {
+  "test": "Out-of-corpus question falls back without calling the LLM",
+  "ref": "BR-AST-001; FR-AST-004",
+  "ok": true,
+  "outcome": "FALLBACK_LOW_RELEVANCE",
+  "calls": [
+   "knowledge.Search"
+  ],
+  "detail": "best rerank 0.14"
+ },
+ {
+  "test": "Restricted pesticide request gets the safety response, no retrieval or LLM",
+  "ref": "BR-AST-003; FR-AST-007",
+  "ok": true,
+  "outcome": "FALLBACK_SAFETY",
+  "calls": [],
+  "detail": "short-circuited at route"
+ },
+ {
+  "test": "An unsupported sentence is removed; supported ones remain",
+  "ref": "BR-AST-002",
+  "ok": true,
+  "outcome": "ANSWERED",
+  "calls": [
+   "knowledge.Search",
+   "llm.Generate"
+  ],
+  "detail": "1 of 3 sentences removed"
+ },
+ {
+  "test": "All sentences unsupported: regenerate once, then fall back",
+  "ref": "BR-AST-002; BR-AST-001",
+  "ok": true,
+  "outcome": "FALLBACK_LOW_RELEVANCE",
+  "calls": [
+   "knowledge.Search",
+   "llm.Generate",
+   "llm.Generate"
+  ],
+  "detail": "2 generation attempts"
+ },
+ {
+  "test": "LLM unavailable: cited sources returned instead of an answer",
+  "ref": "NFR-PLT-REL-004; SD-02",
+  "ok": true,
+  "outcome": "FALLBACK_LLM_UNAVAILABLE",
+  "calls": [
+   "knowledge.Search",
+   "llm.Generate"
+  ],
+  "detail": "3 sources"
+ },
+ {
+  "test": "Low-confidence voice transcript stops for confirmation before any search",
+  "ref": "BR-VOX-002; UC-AST-02",
+  "ok": true,
+  "outcome": "NEEDS_CONFIRMATION",
+  "calls": [],
+  "detail": "no downstream calls"
+ },
+ {
+  "test": "Price question uses the market tool and states date and staleness",
+  "ref": "FR-AST-008; BR-MKT-003",
+  "ok": true,
+  "outcome": "ANSWERED",
+  "calls": [
+   "market.GetLatestPrice"
+  ],
+  "detail": "tool path"
+ },
+ {
+  "test": "Follow-up question is rewritten using session history",
+  "ref": "FR-AST-005; BR-AST-004",
+  "ok": true,
+  "outcome": "ANSWERED",
+  "calls": [
+   "llm.Generate(rewrite)",
+   "knowledge.Search",
+   "llm.Generate"
+  ],
+  "detail": "rewritten to 'how to control late blight in potato'"
+ },
+ {
+  "test": "Knowledge service down: request fails cleanly with an error event",
+  "ref": "AGN-DOC-05 §6.1",
+  "ok": true,
+  "outcome": "FAILED",
+  "calls": [
+   "knowledge.Search"
+  ],
+  "detail": "error event emitted"
+ },
+ {
+  "test": "At most five citations per answer",
+  "ref": "BR-AST-002",
+  "ok": true,
+  "outcome": "ANSWERED",
+  "calls": [
+   "knowledge.Search",
+   "llm.Generate"
+  ],
+  "detail": "3 distinct citations"
+ }
+]

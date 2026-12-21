@@ -1,0 +1,58 @@
+name: Model quality issue
+description: Wrong diagnosis, ungrounded answer, bad translation or transcription,
+  poor forecast
+title: '[Model] '
+labels:
+- type:model-quality
+- status:new
+body:
+- type: dropdown
+  id: model
+  attributes:
+    label: Model
+    options:
+    - MDL-01 assistant LLM
+    - MDL-02/03 retrieval
+    - MDL-04/04E speech-to-text
+    - MDL-05 translation
+    - MDL-06 text-to-speech
+    - MDL-07/08 disease
+    - MDL-09 forecasting
+  validations:
+    required: true
+- type: input
+  id: model_version
+  attributes:
+    label: Model version
+  validations:
+    required: true
+- type: dropdown
+  id: category
+  attributes:
+    label: Category
+    options:
+    - Wrong result
+    - Unsupported or uncited claim
+    - Unsafe advice
+    - Wrong language
+    - Glossary term wrong
+    - Too slow
+    - Other
+- type: textarea
+  id: input
+  attributes:
+    label: Input (question, image id, audio id or series)
+  validations:
+    required: true
+- type: textarea
+  id: output
+  attributes:
+    label: Output and what it should have been
+  validations:
+    required: true
+- type: checkboxes
+  id: golden
+  attributes:
+    label: Evaluation
+    options:
+    - label: Add this example to the golden set once confirmed

@@ -1,0 +1,74 @@
+{
+ "Tomato \u00b7 Kolar (price)": {
+  "published": "sarimax_fourier",
+  "best": "sarimax_fourier",
+  "mase": {
+   "seasonal_naive": 0.679,
+   "arima": 0.495,
+   "sarimax_fourier": 0.482,
+   "holt_winters": 0.546,
+   "lightgbm": 0.606
+  },
+  "fit_s": {
+   "seasonal_naive": 0.0,
+   "arima": 0.288,
+   "sarimax_fourier": 0.211,
+   "holt_winters": 0.132,
+   "lightgbm": 0.525
+  }
+ },
+ "Onion \u00b7 Lasalgaon (price)": {
+  "published": "lightgbm",
+  "best": "lightgbm",
+  "mase": {
+   "seasonal_naive": 0.617,
+   "arima": 0.491,
+   "sarimax_fourier": 0.479,
+   "holt_winters": 0.411,
+   "lightgbm": 0.27
+  },
+  "fit_s": {
+   "seasonal_naive": 0.0,
+   "arima": 0.172,
+   "sarimax_fourier": 0.286,
+   "holt_winters": 0.136,
+   "lightgbm": 0.561
+  }
+ },
+ "Paddy \u00b7 Raichur (price)": {
+  "published": "lightgbm",
+  "best": "lightgbm",
+  "mase": {
+   "seasonal_naive": 1.239,
+   "arima": 0.398,
+   "sarimax_fourier": 0.378,
+   "holt_winters": 0.464,
+   "lightgbm": 0.359
+  },
+  "fit_s": {
+   "seasonal_naive": 0.0,
+   "arima": 0.16,
+   "sarimax_fourier": 0.362,
+   "holt_winters": 0.092,
+   "lightgbm": 0.488
+  }
+ },
+ "Maize \u00b7 Davangere (price)": {
+  "published": "holt_winters",
+  "best": "holt_winters",
+  "mase": {
+   "seasonal_naive": 2.053,
+   "arima": 0.726,
+   "sarimax_fourier": 0.856,
+   "holt_winters": 0.627,
+   "lightgbm": 0.843
+  },
+  "fit_s": {
+   "seasonal_naive": 0.0,
+   "arima": 0.164,
+   "sarimax_fourier": 0.33,
+   "holt_winters": 0.119,
+   "lightgbm": 0.412
+  }
+ }
+}

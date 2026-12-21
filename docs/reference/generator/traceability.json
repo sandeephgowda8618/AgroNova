@@ -1,0 +1,1738 @@
+{
+"suites": {
+"TS-01": "Unit tests (domain logic and business rules)",
+"TS-02": "Component tests (service with real PostgreSQL and Redis)",
+"TS-03": "Contract tests (OpenAPI, protobuf, event schemas, authorization matrix)",
+"TS-04": "Integration tests (several services, real Kafka; infra profile)",
+"TS-05": "End-to-end tests (browser, Playwright)",
+"TS-06": "AI evaluation (golden sets and promotion gates)",
+"TS-07": "Performance and load tests (k6)",
+"TS-08": "Resilience and failure-injection tests",
+"TS-09": "Security tests",
+"TS-10": "Database tests (migrations, query plans)",
+"TS-11": "Usability and accessibility tests",
+"TS-12": "Observability tests",
+"TS-13": "CI quality gates"
+},
+"trace": {
+"FR-AST-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-02"
+]
+},
+"FR-AST-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-03"
+]
+},
+"FR-AST-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-01"
+]
+},
+"FR-AST-010": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-04"
+]
+},
+"FR-AST-011": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-05"
+]
+},
+"FR-AST-012": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-06"
+]
+},
+"FR-COM-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-01"
+]
+},
+"FR-COM-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-02"
+]
+},
+"FR-COM-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-03"
+]
+},
+"FR-COM-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-04"
+]
+},
+"FR-COM-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-04"
+]
+},
+"FR-COM-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-05"
+]
+},
+"FR-COM-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-06",
+"UC-COM-07"
+]
+},
+"FR-COM-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-01"
+]
+},
+"FR-COM-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-02",
+"UC-COM-05"
+]
+},
+"FR-COM-010": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-01"
+]
+},
+"FR-COM-011": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-08"
+]
+},
+"FR-DIS-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-02"
+]
+},
+"FR-DIS-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-03"
+]
+},
+"FR-DIS-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-04"
+]
+},
+"FR-DIS-010": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-01"
+]
+},
+"FR-DIS-011": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-DIS-05"
+]
+},
+"FR-DLR-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-01"
+]
+},
+"FR-DLR-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-04",
+"UC-IDN-05"
+]
+},
+"FR-DLR-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-02"
+]
+},
+"FR-DLR-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-02"
+]
+},
+"FR-DLR-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-02"
+]
+},
+"FR-DLR-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-03"
+]
+},
+"FR-DLR-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-04"
+]
+},
+"FR-DLR-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-06"
+]
+},
+"FR-DLR-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05"
+],
+"use_cases": [
+"UC-DLR-03"
+]
+},
+"FR-IDN-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-01"
+]
+},
+"FR-IDN-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-02"
+]
+},
+"FR-IDN-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-04",
+"UC-IDN-05"
+]
+},
+"FR-IDN-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-01",
+"UC-IDN-03"
+]
+},
+"FR-IDN-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-01",
+"UC-IDN-03"
+]
+},
+"FR-IDN-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-07"
+]
+},
+"FR-IDN-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-06"
+]
+},
+"FR-IDN-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-08"
+]
+},
+"FR-IDN-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-02",
+"UC-IDN-07"
+]
+},
+"FR-IDN-010": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-IDN-07"
+]
+},
+"FR-MKT-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-01"
+]
+},
+"FR-MKT-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-02"
+]
+},
+"FR-MKT-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-01"
+]
+},
+"FR-MKT-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-01"
+]
+},
+"FR-MKT-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-03"
+]
+},
+"FR-MKT-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-03"
+]
+},
+"FR-MKT-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-04"
+]
+},
+"FR-MKT-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-05",
+"UC-MKT-06"
+]
+},
+"FR-MKT-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-07",
+"UC-MKT-08"
+]
+},
+"FR-MKT-010": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-07"
+]
+},
+"FR-MKT-011": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-07",
+"UC-MKT-08"
+]
+},
+"FR-MKT-012": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-07",
+"UC-MKT-08"
+]
+},
+"FR-MKT-013": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-07"
+]
+},
+"FR-MKT-014": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-01",
+"UC-MKT-03"
+]
+},
+"FR-MKT-015": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-02"
+]
+},
+"FR-MKT-016": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-MKT-07"
+]
+},
+"FR-MSG-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-01"
+]
+},
+"FR-MSG-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-04"
+]
+},
+"FR-MSG-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-DIS-03",
+"UC-MSG-02"
+]
+},
+"FR-MSG-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-02",
+"UC-MSG-03"
+]
+},
+"FR-MSG-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-03"
+]
+},
+"FR-MSG-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-02"
+]
+},
+"FR-MSG-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-03"
+]
+},
+"FR-MSG-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-03"
+]
+},
+"FR-MSG-009": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-05"
+]
+},
+"FR-MSG-010": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-06"
+]
+},
+"FR-MSG-011": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-02"
+]
+},
+"FR-MSG-012": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-COM-06"
+]
+},
+"FR-MSG-013": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MKT-06",
+"UC-MSG-07"
+]
+},
+"FR-MSG-014": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-07"
+]
+},
+"FR-MSG-015": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-04",
+"TS-05"
+],
+"use_cases": [
+"UC-MSG-03",
+"UC-MSG-07"
+]
+},
+"FR-VOX-001": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-02",
+"UC-VOX-01"
+]
+},
+"FR-VOX-002": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-02",
+"UC-VOX-01"
+]
+},
+"FR-VOX-003": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-COM-08",
+"UC-VOX-02"
+]
+},
+"FR-VOX-004": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-02",
+"UC-VOX-03"
+]
+},
+"FR-VOX-005": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-VOX-02"
+]
+},
+"FR-VOX-006": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-02",
+"UC-VOX-01"
+]
+},
+"FR-VOX-007": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-AST-02",
+"UC-VOX-03"
+]
+},
+"FR-VOX-008": {
+"suites": [
+"TS-02",
+"TS-03",
+"TS-05",
+"TS-06"
+],
+"use_cases": [
+"UC-VOX-01"
+]
+},
+"NFR-AST-AIQ-001": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-AST-AIQ-002": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-AST-AIQ-003": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-AST-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-AST-PERF-002": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-DIS-AIQ-001": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-DIS-AIQ-002": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-DIS-AIQ-003": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-DIS-AIQ-004": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-DIS-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-DLR-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-MKT-AIQ-001": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-MKT-AIQ-002": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-MKT-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-MKT-REL-001": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-MSG-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-PLT-AIQ-001": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-PLT-MNT-001": {
+"suites": [
+"TS-13",
+"TS-10"
+],
+"use_cases": []
+},
+"NFR-PLT-MNT-002": {
+"suites": [
+"TS-13",
+"TS-10"
+],
+"use_cases": []
+},
+"NFR-PLT-MNT-003": {
+"suites": [
+"TS-13",
+"TS-10"
+],
+"use_cases": []
+},
+"NFR-PLT-MNT-004": {
+"suites": [
+"TS-13",
+"TS-10"
+],
+"use_cases": []
+},
+"NFR-PLT-MNT-005": {
+"suites": [
+"TS-13",
+"TS-10"
+],
+"use_cases": []
+},
+"NFR-PLT-MNT-006": {
+"suites": [
+"TS-13",
+"TS-10"
+],
+"use_cases": []
+},
+"NFR-PLT-OBS-001": {
+"suites": [
+"TS-12"
+],
+"use_cases": []
+},
+"NFR-PLT-OBS-002": {
+"suites": [
+"TS-12"
+],
+"use_cases": []
+},
+"NFR-PLT-OBS-003": {
+"suites": [
+"TS-12"
+],
+"use_cases": []
+},
+"NFR-PLT-OBS-004": {
+"suites": [
+"TS-12"
+],
+"use_cases": []
+},
+"NFR-PLT-OBS-005": {
+"suites": [
+"TS-12"
+],
+"use_cases": []
+},
+"NFR-PLT-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-PLT-PERF-002": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-PLT-REL-001": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-PLT-REL-002": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-PLT-REL-003": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-PLT-REL-004": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-PLT-REL-005": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-PLT-REL-006": {
+"suites": [
+"TS-08",
+"TS-04"
+],
+"use_cases": []
+},
+"NFR-PLT-SCAL-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-PLT-SCAL-002": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-PLT-SCAL-003": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-001": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-002": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-003": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-004": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-005": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-006": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-007": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-SEC-008": {
+"suites": [
+"TS-09"
+],
+"use_cases": []
+},
+"NFR-PLT-USE-001": {
+"suites": [
+"TS-11",
+"TS-05"
+],
+"use_cases": []
+},
+"NFR-PLT-USE-002": {
+"suites": [
+"TS-11",
+"TS-05"
+],
+"use_cases": []
+},
+"NFR-PLT-USE-003": {
+"suites": [
+"TS-11",
+"TS-05"
+],
+"use_cases": []
+},
+"NFR-PLT-USE-004": {
+"suites": [
+"TS-11",
+"TS-05"
+],
+"use_cases": []
+},
+"NFR-PLT-USE-005": {
+"suites": [
+"TS-11",
+"TS-05"
+],
+"use_cases": []
+},
+"NFR-VOX-AIQ-001": {
+"suites": [
+"TS-06"
+],
+"use_cases": []
+},
+"NFR-VOX-PERF-001": {
+"suites": [
+"TS-07"
+],
+"use_cases": []
+},
+"BR-IDN-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-IDN-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-IDN-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-IDN-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-IDN-005": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-IDN-006": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-IDN-007": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-AST-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-AST-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-AST-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-AST-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-AST-005": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-AST-006": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DIS-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DIS-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DIS-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DIS-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DIS-005": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-005": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-006": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MKT-007": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-COM-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-COM-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-COM-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-COM-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-COM-005": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-COM-006": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DLR-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DLR-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DLR-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-DLR-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-004": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-005": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-006": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-007": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-MSG-008": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-VOX-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-VOX-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-VOX-003": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-PLT-001": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+},
+"BR-PLT-002": {
+"suites": [
+"TS-01",
+"TS-02"
+],
+"use_cases": []
+}
+}
+}

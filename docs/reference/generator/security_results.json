@@ -1,0 +1,62 @@
+[
+ {
+  "test": "Passwords hashed with Argon2id (64 MiB, 3 passes); weaker hashes upgraded at next login",
+  "ref": "NFR-PLT-SEC-006",
+  "ok": true,
+  "detail": "hash in 95 ms on 2 vCPU; wrong password rejected; old-parameter hash flagged for rehash"
+ },
+ {
+  "test": "Password rule rejects short, letter-only, breached and identifier-based passwords",
+  "ref": "BR-IDN-002",
+  "ok": true,
+  "detail": "short1: length; onlyletterslong: letter_and_digit; password123: breached; ravi9845012345: contains_identifier; monsoon-kharif-2026: accepted"
+ },
+ {
+  "test": "Access tokens: EdDSA-signed, verified against JWKS; tampering, alg confusion, expiry, audience and unknown keys rejected",
+  "ref": "NFR-PLT-SEC-001; BR-IDN-003",
+  "ok": true,
+  "detail": "valid under both current keys (rotation); rejected: roles changed in payload, alg none, HS256 with public key as secret, expired, wrong audience, unknown key id"
+ },
+ {
+  "test": "Suspension and logout reject still-valid access tokens at once (revocation keys checked by the gateway)",
+  "ref": "FR-IDN-009; FR-IDN-002",
+  "ok": true,
+  "detail": "same token before 200, after suspension 401; key expires with the token (900 s); logged-out session 401; check costs 0.25 ms incl. signature"
+ },
+ {
+  "test": "Refresh tokens are single-use; a replayed token revokes the whole family",
+  "ref": "BR-IDN-003; Q-IDN-003, 004",
+  "ok": true,
+  "detail": "two concurrent refreshes with one token \u2192 1 new token; replay \u2192 family revoked; the legitimate holder's newer token then also fails (REUSE), forcing re-login; 0 live tokens"
+ },
+ {
+  "test": "Every endpoint has an explicit role rule; matrix of 109 endpoints \u00d7 6 roles generated for the contract tests",
+  "ref": "NFR-PLT-SEC-002",
+  "ok": true,
+  "detail": "654 role-endpoint cases; 8 public endpoints, all sign-in or reference reads; 20 admin-only"
+ },
+ {
+  "test": "Object-level checks: role allows the endpoint, ownership or an explicit share allows the record",
+  "ref": "NFR-PLT-SEC-003 (A01)",
+  "ok": true,
+  "detail": "farmer B \u2192 farmer A's diagnosis: 404; expert without a share: 404; expert after A shares it in a conversation: 200"
+ },
+ {
+  "test": "Service tokens: only calls in the AGN-DOC-05 call table are accepted; audience-bound, signed per service",
+  "ref": "OQ-API-02; AGN-DOC-05 \u00a76.1",
+  "ok": true,
+  "detail": "15 allowed caller\u2192callee pairs; unlisted call, token replayed to another service, and forged signature all refused"
+ },
+ {
+  "test": "Uploads checked by content signature and pixel count before decoding",
+  "ref": "NFR-PLT-SEC-005; BR-DIS-001",
+  "ok": true,
+  "detail": "real JPEG: OK; HTML renamed .jpg: UNSUPPORTED; SVG with script: UNSUPPORTED; PNG declared as JPEG: UNSUPPORTED; 50,000 \u00d7 50,000 PNG bomb: TOO_LARGE"
+ },
+ {
+  "test": "Secret scan of the project files finds nothing; a planted token is detected",
+  "ref": "NFR-PLT-SEC-006",
+  "ok": true,
+  "detail": "58 files scanned, 0 findings"
+ }
+]

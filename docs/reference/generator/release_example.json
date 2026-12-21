@@ -1,0 +1,206 @@
+{
+ "platform": "2027.01.0",
+ "services": {
+  "identity-service": {
+   "version": "1.0.0",
+   "produces": [
+    "identity.user.registered.v1",
+    "identity.role.changed.v1",
+    "identity.verification.decided.v1",
+    "identity.user.suspended.v1",
+    "identity.user.deleted.v1",
+    "platform.audit.recorded.v1"
+   ],
+   "consumes": [
+    "platform.audit.recorded.v1",
+    "community.content.moderated.v1"
+   ],
+   "db": "agn_identity",
+   "schema_head": "20270105_0900"
+  },
+  "profile-service": {
+   "version": "1.0.0",
+   "produces": [
+    "profile.profile.updated.v1"
+   ],
+   "consumes": [
+    "identity.user.registered.v1",
+    "identity.role.changed.v1",
+    "identity.verification.decided.v1",
+    "identity.user.deleted.v1"
+   ],
+   "db": "agn_profile",
+   "schema_head": "20270105_0900"
+  },
+  "messaging-service": {
+   "version": "1.0.0",
+   "produces": [
+    "messaging.message.sent.v1",
+    "messaging.message.transcribed.v1"
+   ],
+   "consumes": [
+    "identity.user.registered.v1",
+    "identity.role.changed.v1",
+    "identity.user.suspended.v1",
+    "identity.user.deleted.v1",
+    "profile.profile.updated.v1",
+    "messaging.message.sent.v1",
+    "messaging.message.transcribed.v1",
+    "notification.notification.created.v1"
+   ],
+   "db": "agn_messaging",
+   "schema_head": "20270105_0900"
+  },
+  "community-service": {
+   "version": "1.0.0",
+   "produces": [
+    "community.comment.created.v1",
+    "community.answer.verified.v1",
+    "community.content.moderated.v1"
+   ],
+   "consumes": [
+    "identity.role.changed.v1",
+    "identity.user.suspended.v1",
+    "identity.user.deleted.v1"
+   ],
+   "db": "agn_community",
+   "schema_head": "20270105_0900"
+  },
+  "dealer-service": {
+   "version": "1.0.0",
+   "produces": [
+    "dealer.inquiry.recorded.v1",
+    "dealer.review.created.v1"
+   ],
+   "consumes": [
+    "identity.role.changed.v1",
+    "identity.verification.decided.v1",
+    "identity.user.deleted.v1"
+   ],
+   "db": "agn_dealer",
+   "schema_head": "20270105_0900"
+  },
+  "notification-service": {
+   "version": "1.0.0",
+   "produces": [
+    "notification.notification.created.v1"
+   ],
+   "consumes": [
+    "identity.verification.decided.v1",
+    "identity.user.deleted.v1",
+    "profile.profile.updated.v1",
+    "disease.diagnosis.completed.v1",
+    "market.alert.triggered.v1",
+    "community.comment.created.v1",
+    "community.answer.verified.v1",
+    "community.content.moderated.v1",
+    "dealer.review.created.v1",
+    "messaging.message.sent.v1"
+   ],
+   "db": "agn_notification",
+   "schema_head": "20270105_0900"
+  },
+  "assistant-service": {
+   "version": "1.0.0",
+   "produces": [],
+   "consumes": [
+    "identity.user.deleted.v1",
+    "profile.profile.updated.v1",
+    "knowledge.document.indexed.v1",
+    "knowledge.document.retired.v1"
+   ],
+   "db": "agn_assistant",
+   "schema_head": "20270105_0900"
+  },
+  "disease-service": {
+   "version": "1.0.0",
+   "produces": [
+    "disease.diagnosis.requested.v1",
+    "disease.diagnosis.completed.v1",
+    "disease.model.promoted.v1"
+   ],
+   "consumes": [
+    "identity.user.deleted.v1",
+    "disease.diagnosis.requested.v1",
+    "disease.model.promoted.v1"
+   ],
+   "db": "agn_disease",
+   "schema_head": "20270105_0900"
+  },
+  "media-service": {
+   "version": "1.0.0",
+   "produces": [],
+   "consumes": [
+    "identity.user.deleted.v1"
+   ],
+   "db": "agn_media",
+   "schema_head": "20270105_0900"
+  },
+  "api-gateway": {
+   "version": "1.0.0",
+   "produces": [],
+   "consumes": [],
+   "db": null,
+   "schema_head": null
+  },
+  "knowledge-service": {
+   "version": "1.0.0",
+   "produces": [
+    "knowledge.document.added.v1",
+    "knowledge.document.indexed.v1",
+    "knowledge.document.retired.v1"
+   ],
+   "consumes": [
+    "knowledge.document.added.v1"
+   ],
+   "db": "agn_knowledge",
+   "schema_head": "20270105_0900"
+  },
+  "llm-inference-service": {
+   "version": "1.0.0",
+   "produces": [],
+   "consumes": [],
+   "db": null,
+   "schema_head": null
+  },
+  "speech-language-service": {
+   "version": "1.0.0",
+   "produces": [],
+   "consumes": [],
+   "db": null,
+   "schema_head": null
+  },
+  "market-data-service": {
+   "version": "1.0.0",
+   "produces": [
+    "market.price.ingested.v1",
+    "market.ingestion.completed.v1",
+    "market.alert.triggered.v1"
+   ],
+   "consumes": [
+    "market.price.ingested.v1",
+    "forecast.forecast.published.v1"
+   ],
+   "db": "agn_market_data",
+   "schema_head": "20270105_0900"
+  },
+  "forecasting-service": {
+   "version": "1.0.0",
+   "produces": [
+    "forecast.forecast.published.v1"
+   ],
+   "consumes": [
+    "market.price.ingested.v1",
+    "market.ingestion.completed.v1",
+    "dealer.inquiry.recorded.v1"
+   ],
+   "db": "agn_forecasting",
+   "schema_head": "20270105_0900"
+  }
+ },
+ "models": {
+  "leaf-classifier": "1.0.0",
+  "qwen3-1.7b-q4km": "1.0.0",
+  "chronos-bolt-small": "1.0.0"
+ }
+}

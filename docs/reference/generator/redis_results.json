@@ -1,0 +1,56 @@
+[
+ {
+  "test": "Rate limit allows 30, rejects the 31st",
+  "ref": "BR-AST-006",
+  "ok": true,
+  "detail": "ttl=3600 s"
+ },
+ {
+  "test": "Leader lock is exclusive; a non-owner can neither renew nor release it",
+  "ref": "ADR-013",
+  "ok": true,
+  "detail": "owner A held, B refused"
+ },
+ {
+  "test": "20 concurrent contenders: exactly one acquires",
+  "ref": "ADR-013",
+  "ok": true,
+  "detail": "winner=[0]"
+ },
+ {
+  "test": "Idempotency-Key: replay returns first response; different body is a mismatch",
+  "ref": "AGN-DOC-06 \u00a73",
+  "ok": true,
+  "detail": "stored, replay, mismatch"
+ },
+ {
+  "test": "Cache-aside TTLs are jittered within \u00b110% and delete invalidates",
+  "ref": "AGN-DOC-11 \u00a73",
+  "ok": true,
+  "detail": "ttl range 543\u2013659 s"
+ },
+ {
+  "test": "Single-flight: 25 concurrent misses cause one load",
+  "ref": "AGN-DOC-11 \u00a73",
+  "ok": true,
+  "detail": "loads=1"
+ },
+ {
+  "test": "Presence key expires when heartbeats stop",
+  "ref": "FR-MSG-004",
+  "ok": true,
+  "detail": "1 s TTL in test (60 s in design)"
+ },
+ {
+  "test": "Pub/sub delivers a frame to both hub replicas",
+  "ref": "ADR-009",
+  "ok": true,
+  "detail": "2 subscribers"
+ },
+ {
+  "test": "Eviction policy is volatile-lru",
+  "ref": "AGN-DOC-11 \u00a72",
+  "ok": true,
+  "detail": "volatile-lru"
+ }
+]

@@ -1,0 +1,31 @@
+name: platform-release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Platform release (YYYY.MM.N)
+        required: true
+permissions:
+  contents: write
+jobs:
+  platform:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Assemble manifest from latest service tags, schema heads and model registry
+      env:
+        VERSION: ${{ inputs.version }}
+      run: python tools/release/platform_manifest.py --version "$VERSION" > platform-manifest.json
+    - name: Compatibility check
+      run: python tools/release/check_manifest.py platform-manifest.json
+    - name: Full system test on the exact images
+      run: docker compose -f infrastructure/compose.yaml --profile test up --abort-on-container-exit --exit-code-from system-tests
+    - name: Tag and publish
+      env:
+        VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: 'git tag "platform/v$VERSION" && git push origin "platform/v$VERSION"
+
+        gh release create "platform/v$VERSION" platform-manifest.json --title "AgroNova $VERSION" --notes-file docs/release-notes/$VERSION.md'

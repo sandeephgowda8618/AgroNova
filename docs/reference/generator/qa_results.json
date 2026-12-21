@@ -1,0 +1,26 @@
+[
+ {
+  "test": "Test-case catalogue generated: every requirement and rule has at least one case",
+  "ref": "AGN-DOC-22 \u00a75",
+  "ok": true,
+  "detail": "325 cases for 194 items; Acceptance 92, Boundary (at) 84, Boundary (below) 14, Boundary (over) 70, Measurement 54, Rule 11"
+ },
+ {
+  "test": "Boundary cases executed against the prototype implementations",
+  "ref": "TS-01",
+  "ok": true,
+  "detail": "24 cases over 9 rules, 24 pass"
+ },
+ {
+  "test": "Defect lifecycle enforces its rules; release gate blocks on open S1 or S2",
+  "ref": "AGN-DOC-23 \u00a78\u2013\u00a710",
+  "ok": true,
+  "detail": "lifecycle NEW \u2192 TRIAGED \u2192 IN_PROGRESS \u2192 IN_REVIEW \u2192 FIXED \u2192 VERIFIED \u2192 CLOSED; refused: 4 invalid moves (no regression test, self-verification, S2 without root cause, NEW \u2192 FIXED); gate: clean set passes, a FIXED-but-unverified S1 blocks"
+ },
+ {
+  "test": "GitHub issue forms for bugs and model-quality issues are well-formed",
+  "ref": "AGN-DOC-23 \u00a77",
+  "ok": true,
+  "detail": "2 forms; required severity, component, version and privacy confirmation"
+ }
+]

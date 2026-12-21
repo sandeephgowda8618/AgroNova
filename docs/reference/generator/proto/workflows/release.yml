@@ -1,0 +1,59 @@
+name: release
+on:
+  push:
+    branches:
+    - main
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+  id-token: write
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    outputs:
+      releases: ${{ steps.rp.outputs.paths_released }}
+    steps:
+    - id: rp
+      uses: googleapis/release-please-action@v4
+      with:
+        config-file: release-please-config.json
+        manifest-file: .release-please-manifest.json
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.releases != '[]' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.releases) }}
+    steps:
+    - uses: actions/checkout@v4
+    - id: meta
+      name: Read version
+      run: 'echo "version=$(jq -r --arg p "${{ matrix.path }}" ''.[$p]'' .release-please-manifest.json)" >> "$GITHUB_OUTPUT"
+
+        echo "name=$(basename "${{ matrix.path }}")" >> "$GITHUB_OUTPUT"'
+    - uses: docker/setup-buildx-action@v3
+    - uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - id: build
+      uses: docker/build-push-action@v6
+      with:
+        context: ${{ matrix.path }}
+        push: true
+        provenance: mode=max
+        sbom: true
+        tags: ghcr.io/${{ github.repository_owner }}/${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.version }}
+        labels: 'org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+
+          org.opencontainers.image.revision=${{ github.sha }}'
+    - uses: sigstore/cosign-installer@v3
+    - name: Sign image (keyless)
+      run: cosign sign --yes "ghcr.io/${{ github.repository_owner }}/${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}"
+    - uses: anchore/sbom-action@v0
+      with:
+        image: ghcr.io/${{ github.repository_owner }}/${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.version }}
+        format: spdx-json

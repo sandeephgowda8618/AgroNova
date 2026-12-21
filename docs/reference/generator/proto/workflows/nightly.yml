@@ -1,0 +1,21 @@
+name: nightly
+on:
+  schedule:
+  - cron: 30 20 * * *
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  system:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v4
+    - name: Integration and failure-injection tests (infra profile, real Kafka)
+      run: docker compose -f infrastructure/compose.yaml --profile infra --profile test up --abort-on-container-exit --exit-code-from system-tests
+    - name: AI golden sets (assistant, disease, voice, forecasting)
+      run: python tools/eval/run_golden.py --fail-on-regression
+    - uses: actions/upload-artifact@v4
+      with:
+        name: nightly-reports
+        path: reports/

@@ -1,0 +1,186 @@
+[
+ {
+  "rule": "BR-DIS-002",
+  "case": "223 px side",
+  "expected": [
+   "TOO_SMALL"
+  ],
+  "actual": [
+   "TOO_SMALL"
+  ],
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-002",
+  "case": "224 px side",
+  "expected": [],
+  "actual": [],
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-002",
+  "case": "brightness 39",
+  "expected": [
+   "TOO_DARK"
+  ],
+  "actual": [
+   "TOO_DARK"
+  ],
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-002",
+  "case": "brightness 40, textured",
+  "expected": true,
+  "actual": true,
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-003",
+  "case": "top-1 0.59, margin 0.30",
+  "expected": "UNSURE",
+  "actual": "UNSURE",
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-003",
+  "case": "top-1 0.60, margin 0.15",
+  "expected": "DIAGNOSED",
+  "actual": "DIAGNOSED",
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-003",
+  "case": "top-1 0.70, margin 0.14",
+  "expected": "UNSURE",
+  "actual": "UNSURE",
+  "pass": true
+ },
+ {
+  "rule": "BR-DIS-003",
+  "case": "leaf score 0.49",
+  "expected": "REJECTED",
+  "actual": "REJECTED",
+  "pass": true
+ },
+ {
+  "rule": "BR-VOX-001",
+  "case": "60.0 s audio",
+  "expected": "accepted",
+  "actual": "accepted",
+  "pass": true
+ },
+ {
+  "rule": "BR-VOX-001",
+  "case": "61 s audio",
+  "expected": "too_long",
+  "actual": "too_long",
+  "pass": true
+ },
+ {
+  "rule": "BR-VOX-002",
+  "case": "confidence 0.69",
+  "expected": true,
+  "actual": true,
+  "pass": true
+ },
+ {
+  "rule": "BR-VOX-002",
+  "case": "confidence 0.70",
+  "expected": false,
+  "actual": false,
+  "pass": true
+ },
+ {
+  "rule": "BR-VOX-003",
+  "case": "detection 0.79, hint absent",
+  "expected": "preferred_fallback",
+  "actual": "preferred_fallback",
+  "pass": true
+ },
+ {
+  "rule": "BR-VOX-003",
+  "case": "detection 0.80",
+  "expected": "detected",
+  "actual": "detected",
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-001",
+  "case": "modal 0.19 \u00d7 30-day median",
+  "expected": [
+   "OUTLIER_LOW"
+  ],
+  "actual": [
+   "OUTLIER_LOW"
+  ],
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-001",
+  "case": "modal 0.20 \u00d7 median",
+  "expected": [],
+  "actual": [],
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-001",
+  "case": "modal 5.0 \u00d7 median",
+  "expected": [],
+  "actual": [],
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-001",
+  "case": "modal 5.01 \u00d7 median",
+  "expected": [
+   "OUTLIER_HIGH"
+  ],
+  "actual": [
+   "OUTLIER_HIGH"
+  ],
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-006",
+  "case": "31 of 104 weeks zero (29.8%)",
+  "expected": false,
+  "actual": false,
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-006",
+  "case": "32 of 104 weeks zero (30.8%)",
+  "expected": true,
+  "actual": true,
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-007",
+  "case": "4-week MAPE 1.50 \u00d7 backtest",
+  "expected": false,
+  "actual": false,
+  "pass": true
+ },
+ {
+  "rule": "BR-MKT-007",
+  "case": "4-week MAPE 1.51 \u00d7 backtest",
+  "expected": true,
+  "actual": true,
+  "pass": true
+ },
+ {
+  "rule": "BR-AST-001",
+  "case": "best rerank 0.34",
+  "expected": "FALLBACK_LOW_RELEVANCE",
+  "actual": "FALLBACK_LOW_RELEVANCE",
+  "pass": true
+ },
+ {
+  "rule": "BR-AST-001",
+  "case": "best rerank 0.35",
+  "expected": "ANSWERED",
+  "actual": "ANSWERED",
+  "pass": true
+ }
+]

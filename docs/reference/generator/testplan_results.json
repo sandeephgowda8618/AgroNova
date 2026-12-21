@@ -1,0 +1,32 @@
+[
+ {
+  "test": "Every FR, NFR and business rule is assigned to at least one test suite",
+  "ref": "AGN-DOC-02 \u00a71; NFR-PLT-MNT-001",
+  "ok": true,
+  "detail": "92 FR, 54 NFR, 48 BR \u2192 194 items, 0 unmapped; every FR reached by a use case (92 FR)"
+ },
+ {
+  "test": "Evidence from earlier prototypes collected in one place",
+  "ref": "AGN-DOC-22 \u00a711",
+  "ok": true,
+  "detail": "12 result sets, 186 of 186 checks pass; assistant 12/12, consistency 11/11, disease 11/11, forecast 12/12, messaging 11/11, qa 4/4, query 60/60, redis 9/9, release 10/10, resilience 15/15, security 10/10, voice 21/21"
+ },
+ {
+  "test": "Property-based tests (400 generated cases each) on core logic from earlier documents",
+  "ref": "TS-01",
+  "ok": true,
+  "detail": "6 properties, 6 hold"
+ },
+ {
+  "test": "Injected faults (mutants) are caught by the properties",
+  "ref": "TS-01",
+  "ok": true,
+  "detail": "SBA correction sign flipped: caught; mobile-number redaction removed: caught; crop hint ignored: caught"
+ },
+ {
+  "test": "k6 load-test scripts for each performance target parse cleanly",
+  "ref": "TS-07; NFR-*-PERF",
+  "ok": true,
+  "detail": "5 scripts with thresholds equal to the NFR targets"
+ }
+]

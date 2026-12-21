@@ -1,0 +1,26 @@
+{
+ "BR-DIS-003 decision rule": {
+  "ok": true,
+  "counterexample": null
+ },
+ "Croston, SBA, TSB forecasts": {
+  "ok": true,
+  "counterexample": null
+ },
+ "Semantic version bumps": {
+  "ok": true,
+  "counterexample": null
+ },
+ "Event schema compatibility": {
+  "ok": true,
+  "counterexample": null
+ },
+ "Circuit breaker state machine": {
+  "ok": true,
+  "counterexample": null
+ },
+ "Log redaction": {
+  "ok": true,
+  "counterexample": null
+ }
+}
