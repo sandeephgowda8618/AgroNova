@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
+from agn_common.model_integrity import verify_model
 
 DIM = 1024
 
@@ -40,6 +41,7 @@ class _Onnx:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
+        verify_model(path)  # AGN-DOC-20 §10: refuse files that do not match the install's SHA-256 values
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads  # AGN-DOC-13 §6: 2 intra-op threads
         self.session = ort.InferenceSession(str(path / "model.onnx"), opts, providers=["CPUExecutionProvider"])

@@ -11,6 +11,7 @@ import httpx
 from agn_common import metrics
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger
+from agn_common.model_integrity import verify_model
 from prometheus_client import Counter, Gauge, Histogram
 
 from app.settings import LlmSettings
@@ -53,7 +54,8 @@ class ModelInfo:
 def load_model_info(s: LlmSettings) -> ModelInfo:
     manifest = Path(s.model_store) / s.model_id / "current" / "MANIFEST.json"
     if manifest.exists():
-        m = json.loads(manifest.read_text())
+        # AGN-DOC-20 §10: llama-server loads this GGUF from the same store, so a mismatch stops the service at startup
+        m = verify_model(manifest.parent)
         return ModelInfo(m["model_id"], m["version"], m["source"]["revision"], m["quantisation"], s.context_length)
     return ModelInfo(s.model_id, "0.0.0", "unknown", "unknown", s.context_length)
 

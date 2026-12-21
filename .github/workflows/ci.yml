@@ -67,6 +67,38 @@ jobs:
             echo "no base commit to compare with"
           fi
 
+  security:  # AGN-DOC-20 §9–§10, AGN-DOC-21 §6 (NFR-PLT-SEC-006, NFR-PLT-SEC-007)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # gitleaks scans the whole history
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements-dev.txt bandit pip-audit semgrep
+      - name: Secrets (gitleaks, whole history)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar xz -C /tmp gitleaks
+          /tmp/gitleaks git . --no-banner --redact --config .gitleaks.toml
+      - name: Static security, no high findings (bandit)
+        run: bandit -q -r services/*/app libs/agn_common/src --severity-level high
+      # avoid-sqlalchemy-text flags every text() built with an f-string; each such site interpolates only constants
+      # chosen in code (table names, date_trunc units, fixed SET clauses) and binds every value (reviewed, RC-029).
+      - name: Static security, no error findings (semgrep)
+        run: >
+          semgrep scan --metrics=off --error --severity ERROR --config p/python --config p/typescript --config p/secrets
+          --exclude-rule python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
+          services libs tools frontend/src
+      - name: Python dependencies (pip-audit)
+        run: |
+          for d in services/*/; do pip install -q -e "$d" || exit 1; done
+          pip install -q -r services/speech-language-service/requirements-models.txt
+          pip-audit --skip-editable $(grep -oE '^PYSEC-[0-9-]+|^GHSA-[a-z0-9-]+|^CVE-[0-9-]+' security/pip-audit-ignore.txt | sed 's/^/--ignore-vuln /')
+      - name: Configuration and lock files (Trivy)
+        run: |
+          curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.68.1/trivy_0.68.1_Linux-64bit.tar.gz | tar xz -C /tmp trivy
+          /tmp/trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 --ignorefile security/trivyignore \
+            --skip-dirs docs/reference .
+
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -77,6 +109,7 @@ jobs:
         with: {node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json}
       - run: npm ci
       - run: npx oxlint
+      - run: npm audit --omit=dev --audit-level=high   # NFR-PLT-SEC-007
       - run: npm run test:coverage          # lib coverage gate: 85 % of lines
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e                    # builds (fails on untranslated strings), 360 px + desktop, axe WCAG 2.1 AA

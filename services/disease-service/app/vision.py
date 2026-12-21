@@ -7,6 +7,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from agn_common.model_integrity import verify_file, verify_model
 from PIL import Image, ImageOps
 
 NORM_SIDE = 512
@@ -81,6 +82,7 @@ class LeafGate:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
+        verify_model(path)  # AGN-DOC-20 §10
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads
         self.image = ort.InferenceSession(str(path / "image_encoder.onnx"), opts, providers=["CPUExecutionProvider"])
@@ -124,11 +126,13 @@ class Classifier:
     def __init__(self, path: Path, threads: int = 2) -> None:
         import onnxruntime as ort
 
+        card = load_card(path)
+        verify_file(path / "model.onnx", card.checksum)  # the checksum training recorded (AGN-DOC-20 §10)
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads
         self.session = ort.InferenceSession(str(path / "model.onnx"), opts, providers=["CPUExecutionProvider"])
         self.input = self.session.get_inputs()[0].name
-        self.card = load_card(path)
+        self.card = card
 
     def probabilities(self, im: Image.Image) -> np.ndarray:
         x = (_resize_crop(im, 256, 224, Image.BILINEAR) - IMAGENET_MEAN) / IMAGENET_STD

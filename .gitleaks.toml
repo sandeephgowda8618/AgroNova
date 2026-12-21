@@ -1,0 +1,16 @@
+# Secret scan (AGN-DOC-20 §8, NFR-PLT-SEC-006). Default rules, with two reviewed false positives allowed narrowly:
+# SHA-256 values of model files whose names contain "token" (tokenizer.json …) in the model manifests, and the
+# `private_key: Ed25519PrivateKey` type annotation in the shared gRPC library.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 file hashes in model manifests"
+paths = ['''^ml/manifests/[a-z0-9.-]+\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"[^"]+":\s*"[0-9a-f]{64}",?\s*$''']
+
+[[allowlists]]
+description = "Type annotation, not a key"
+regexTarget = "line"
+regexes = ['''^\s*private_key:\s*Ed25519PrivateKey\s*$''']

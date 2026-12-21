@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 from agn_common.logging import get_logger
+from agn_common.model_integrity import ModelIntegrityError, verify_model
 
 log = get_logger(__name__)
 LID_LANGS = ("en", "hi", "kn", "te", "ta", "mr", "ur", "ml")  # supported plus common confusions (AGN-DOC-15 §4)
@@ -30,6 +31,14 @@ def model_dir(store: str, model_id: str) -> Path:
     their module name from the directory, so two models must never share the name `current`."""
     link = Path(store) / model_id / "current"
     return link.resolve() if link.exists() else link
+
+
+def verified(path: Path) -> None:
+    """AGN-DOC-20 §10: installed files match their SHA-256 values, or the engine reports itself unavailable."""
+    try:
+        verify_model(path)
+    except ModelIntegrityError as exc:
+        raise Unavailable(str(exc)) from exc
 
 
 def model_version(path: Path, fallback: str) -> str:
@@ -80,6 +89,7 @@ class Whisper:
     def _load(self):
         if not self.available:
             raise Unavailable("whisper-small-ct2 not installed")
+        verified(self.path)
         from faster_whisper import WhisperModel
         return WhisperModel(str(self.path), device="cpu", compute_type="int8", cpu_threads=self.threads)
 
@@ -139,6 +149,7 @@ class IndicConformer:
     def _load(self):
         if not self.available:
             raise Unavailable("indic-conformer-600m not installed (gated: accept terms and run download_models.py --gated)")
+        verified(self.path)
         # The checkpoint's own from_pretrained always calls snapshot_download (network). Build the model class from the
         # pinned model_onnx.py in the installed directory instead, pointing it at the local assets.
         import importlib.util
@@ -180,6 +191,7 @@ class IndicTrans2:
         path = self.paths[direction]
         if not (path / "config.json").exists():
             raise Unavailable(f"indictrans2 {direction} not installed (gated)")
+        verified(path)  # before trust_remote_code imports the model's own Python
         import torch
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
         torch.set_num_threads(self.threads)
@@ -231,12 +243,15 @@ class ParlerTTS:
     def _load(self):
         if not self.available:
             raise Unavailable("indic-parler-tts not installed (gated)")
+        verified(self.path)
         from parler_tts import ParlerTTSForConditionalGeneration
         from transformers import AutoTokenizer
         model = ParlerTTSForConditionalGeneration.from_pretrained(str(self.path)).eval()
         tok = AutoTokenizer.from_pretrained(str(self.path))
-        local = self.path / "description_tokenizer"  # installed with the model; the config's Hub id needs network
-        desc_tok = AutoTokenizer.from_pretrained(str(local) if local.exists() else model.config.text_encoder._name_or_path)
+        local = self.path / "description_tokenizer"  # pinned in ml/models.yaml and installed with the model
+        if not local.exists():  # never fall back to the config's Hub id: runtime downloads are unpinned (AGN-DOC-20 §10)
+            raise Unavailable("indic-parler-tts description tokenizer not installed")
+        desc_tok = AutoTokenizer.from_pretrained(str(local))
         return model, tok, desc_tok
 
     async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:

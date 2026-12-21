@@ -23,7 +23,8 @@ RUN if [ -f /app/service/requirements-models.txt ]; then pip install -r /app/ser
          pip install --no-deps -r /app/service/requirements-models-nodeps.txt; fi
 COPY contracts /app/contracts
 
-ENV AGN_CONTRACTS_DIR=/app/contracts/events SERVICE_DIR=/app/service
+# Models are installed at pinned revisions by tools/download_models.py; services never download (AGN-DOC-20 §10)
+ENV AGN_CONTRACTS_DIR=/app/contracts/events SERVICE_DIR=/app/service HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 EXPOSE 8100-8115 9100-9115
 USER agn
 # Apply migrations (if any), then serve. PORT is set per service in Compose.

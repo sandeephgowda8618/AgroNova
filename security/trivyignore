@@ -1,0 +1,4 @@
+# Trivy exceptions (reviewed, RC-029).
+# DS-0002 infrastructure/postgres/Dockerfile: the upstream postgis entrypoint starts as root only to prepare the data
+# directory, then runs the server as the postgres user (gosu).
+DS-0002

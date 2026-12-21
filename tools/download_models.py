@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
+from agn_common import model_integrity
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = Path(os.environ.get("AGN_MODEL_STORE", ROOT / "ml" / "models"))
@@ -275,9 +276,10 @@ def install(spec: dict) -> None:
     result = smoke(spec, out)
 
     installed = {str(p.relative_to(out)): p.stat().st_size for p in sorted(out.rglob("*")) if p.is_file()}
+    installed_sha256 = model_integrity.record(out)  # checked by every service before loading (AGN-DOC-20 §10)
     manifest = {"model_id": spec["id"], "version": spec["version"],
                 "source": {"repo": spec["repo"], "revision": spec["revision"], "files": sorted(files)},
-                "sha256": files, "installed": installed,
+                "sha256": files, "installed": installed, "installed_sha256": installed_sha256,
                 "licence": spec["licence"], "training_data_terms": "see model card", "gated": spec["gated"],
                 "format": spec["format"], "quantisation": spec["quantisation"], "service": spec["service"],
                 **({"extras": extras} if extras else {}), "smoke": result,
@@ -285,7 +287,8 @@ def install(spec: dict) -> None:
     (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=2))
     MANIFESTS.mkdir(parents=True, exist_ok=True)
     if not recorded or recorded["source"]["revision"] != spec["revision"]:
-        manifest_path.write_text(json.dumps({k: v for k, v in manifest.items() if k != "downloaded_at"}, indent=2) + "\n")
+        manifest_path.write_text(json.dumps({k: v for k, v in manifest.items()
+                                             if k not in ("downloaded_at", "installed_sha256")}, indent=2) + "\n")
     dest.parent.mkdir(parents=True, exist_ok=True)
     out.rename(dest)  # never overwrites an existing revision
     shutil.rmtree(staging, ignore_errors=True)
@@ -322,6 +325,8 @@ def _record_extras(spec: dict, dest: Path, extras: list[dict]) -> None:
         known = {e["into"]: e for e in m.get("extras", [])}
         known.update({e["into"]: e for e in extras})
         m["extras"] = list(known.values())
+        if path.parent == dest:  # the install gained files
+            m["installed_sha256"] = model_integrity.record(dest)
         path.write_text(json.dumps(m, indent=2) + ("\n" if path.parent == MANIFESTS else ""))
 
 
@@ -342,8 +347,22 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--gated", action="store_true")
+    ap.add_argument("--record-hashes", action="store_true",
+                    help="write installed_sha256 into the MANIFEST.json of installs made before it was recorded")
     args = ap.parse_args()
     specs = yaml.safe_load((ROOT / "ml" / "models.yaml").read_text())["models"]
+    if args.record_hashes:
+        for spec in specs:
+            dest = STORE / spec["id"] / "current"
+            if (args.ids and spec["id"] not in args.ids) or not (dest / "MANIFEST.json").exists():
+                continue
+            m = json.loads((dest / "MANIFEST.json").read_text())
+            if m.get("installed_sha256"):
+                continue
+            m["installed_sha256"] = model_integrity.record(dest.resolve())
+            (dest / "MANIFEST.json").write_text(json.dumps(m, indent=2))
+            log(f"{spec['id']}: recorded SHA-256 of {len(m['installed_sha256'])} installed files")
+        return
     chosen = [s for s in specs if (s["id"] in args.ids if args.ids else (args.gated or not s["gated"]))]
     failed = []
     for spec in chosen:

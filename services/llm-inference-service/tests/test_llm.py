@@ -5,6 +5,7 @@ import json
 import httpx
 import pytest
 from agn_common.errors import AgnError
+from agn_common.model_integrity import record
 from app.engine import Completion, LlamaEngine, Token
 from app.settings import LlmSettings
 from fastapi.testclient import TestClient
@@ -35,8 +36,10 @@ def settings(tmp_path, **kw):
 def manifest(tmp_path):
     d = tmp_path / "qwen3-1.7b-q4km" / "90862c4"
     d.mkdir(parents=True)
+    (d / "model.gguf").write_bytes(b"GGUF")
     (d / "MANIFEST.json").write_text(json.dumps({"model_id": "qwen3-1.7b-q4km", "version": "1.0.0", "quantisation": "Q4_K_M",
-                                                 "source": {"revision": "90862c4b9d27"}}))
+                                                 "source": {"revision": "90862c4b9d27"},
+                                                 "installed_sha256": record(d)}))
     (tmp_path / "qwen3-1.7b-q4km" / "current").symlink_to("90862c4")
 
 
@@ -128,3 +131,12 @@ async def test_grpc_generate_and_call_table(tmp_path):
         await client.close()
     finally:
         await server.stop(0)
+
+
+def test_tampered_model_stops_startup(tmp_path):  # AGN-DOC-20 §10
+    from agn_common.model_integrity import ModelIntegrityError
+    from app.engine import load_model_info
+    manifest(tmp_path)
+    (tmp_path / "qwen3-1.7b-q4km" / "90862c4" / "model.gguf").write_bytes(b"EVIL")
+    with pytest.raises(ModelIntegrityError, match="changed model.gguf"):
+        load_model_info(settings(tmp_path))

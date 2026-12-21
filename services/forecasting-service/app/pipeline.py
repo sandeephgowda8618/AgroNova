@@ -207,7 +207,9 @@ class Chronos:
 
     def __init__(self, path: str) -> None:
         import torch
+        from agn_common.model_integrity import verify_model
         from chronos import BaseChronosPipeline
+        verify_model(path)  # AGN-DOC-20 §10
         self.torch = torch
         self.pipe = BaseChronosPipeline.from_pretrained(path, device_map="cpu", torch_dtype=torch.float32)
 

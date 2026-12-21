@@ -1,0 +1,11 @@
+# pip-audit exceptions. Each line: advisory id, then why it does not apply. PENDING OWNER DECISION (RC-029).
+# transformers is pinned to 4.46.1 in the speech image because Parler-TTS 0.2.3 requires exactly that version; every
+# fix is in transformers 5.x. All of these need an attacker-supplied model repository, config, checkpoint or chat
+# template, or a code path AgroNova does not use. AgroNova loads only pinned, SHA-256-verified local files
+# (agn_common.model_integrity) with HF_HUB_OFFLINE=1 and a read-only model store.
+PYSEC-2025-217    # X-CLIP checkpoint conversion script: not used
+PYSEC-2026-2288   # Trainer._load_rng_state torch.load: Trainer not used at runtime
+PYSEC-2026-2289   # malicious config.json _attn_implementation_internal Hub id: configs are pinned and hashed, Hub offline
+PYSEC-2026-2290   # LightGlue loading path: model not used
+PYSEC-2026-3929   # save_pretrained chat_template path traversal: services never save tokenizers
+PYSEC-2026-4174   # load_custom_generate remote file write: not called, Hub offline
