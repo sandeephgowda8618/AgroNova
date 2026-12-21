@@ -1,10 +1,8 @@
-from collections.abc import Iterable as _Iterable
-from collections.abc import Mapping as _Mapping
-from typing import ClassVar as _ClassVar
-
+from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from google.protobuf.internal import containers as _containers
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -14,7 +12,7 @@ class ListDiagnosesRequest(_message.Message):
     LIMIT_FIELD_NUMBER: _ClassVar[int]
     user_id: str
     limit: int
-    def __init__(self, user_id: str | None = ..., limit: int | None = ...) -> None: ...
+    def __init__(self, user_id: _Optional[str] = ..., limit: _Optional[int] = ...) -> None: ...
 
 class Diagnosis(_message.Message):
     __slots__ = ("id", "crop", "top_class", "confidence", "outcome", "created_at", "user_id", "model_version")
@@ -34,16 +32,16 @@ class Diagnosis(_message.Message):
     created_at: str
     user_id: str
     model_version: str
-    def __init__(self, id: str | None = ..., crop: str | None = ..., top_class: str | None = ..., confidence: float | None = ..., outcome: str | None = ..., created_at: str | None = ..., user_id: str | None = ..., model_version: str | None = ...) -> None: ...
+    def __init__(self, id: _Optional[str] = ..., crop: _Optional[str] = ..., top_class: _Optional[str] = ..., confidence: _Optional[float] = ..., outcome: _Optional[str] = ..., created_at: _Optional[str] = ..., user_id: _Optional[str] = ..., model_version: _Optional[str] = ...) -> None: ...
 
 class ListDiagnosesResponse(_message.Message):
     __slots__ = ("diagnoses",)
     DIAGNOSES_FIELD_NUMBER: _ClassVar[int]
     diagnoses: _containers.RepeatedCompositeFieldContainer[Diagnosis]
-    def __init__(self, diagnoses: _Iterable[Diagnosis | _Mapping] | None = ...) -> None: ...
+    def __init__(self, diagnoses: _Optional[_Iterable[_Union[Diagnosis, _Mapping]]] = ...) -> None: ...
 
 class GetDiagnosisRequest(_message.Message):
     __slots__ = ("diagnosis_id",)
     DIAGNOSIS_ID_FIELD_NUMBER: _ClassVar[int]
     diagnosis_id: str
-    def __init__(self, diagnosis_id: str | None = ...) -> None: ...
+    def __init__(self, diagnosis_id: _Optional[str] = ...) -> None: ...

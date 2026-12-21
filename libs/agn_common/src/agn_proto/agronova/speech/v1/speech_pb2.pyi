@@ -1,7 +1,6 @@
-from typing import ClassVar as _ClassVar
-
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
+from typing import ClassVar as _ClassVar, Optional as _Optional
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -11,7 +10,7 @@ class TranscribeRequest(_message.Message):
     LANGUAGE_HINT_FIELD_NUMBER: _ClassVar[int]
     media_id: str
     language_hint: str
-    def __init__(self, media_id: str | None = ..., language_hint: str | None = ...) -> None: ...
+    def __init__(self, media_id: _Optional[str] = ..., language_hint: _Optional[str] = ...) -> None: ...
 
 class TranscribeResponse(_message.Message):
     __slots__ = ("text", "language", "language_probability", "confidence", "duration_s", "model_version")
@@ -27,13 +26,13 @@ class TranscribeResponse(_message.Message):
     confidence: float
     duration_s: float
     model_version: str
-    def __init__(self, text: str | None = ..., language: str | None = ..., language_probability: float | None = ..., confidence: float | None = ..., duration_s: float | None = ..., model_version: str | None = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ..., language: _Optional[str] = ..., language_probability: _Optional[float] = ..., confidence: _Optional[float] = ..., duration_s: _Optional[float] = ..., model_version: _Optional[str] = ...) -> None: ...
 
 class DetectLanguageRequest(_message.Message):
     __slots__ = ("text",)
     TEXT_FIELD_NUMBER: _ClassVar[int]
     text: str
-    def __init__(self, text: str | None = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ...) -> None: ...
 
 class DetectLanguageResponse(_message.Message):
     __slots__ = ("language", "probability")
@@ -41,7 +40,7 @@ class DetectLanguageResponse(_message.Message):
     PROBABILITY_FIELD_NUMBER: _ClassVar[int]
     language: str
     probability: float
-    def __init__(self, language: str | None = ..., probability: float | None = ...) -> None: ...
+    def __init__(self, language: _Optional[str] = ..., probability: _Optional[float] = ...) -> None: ...
 
 class TranslateRequest(_message.Message):
     __slots__ = ("text", "source_language", "target_language", "use_glossary")
@@ -53,7 +52,7 @@ class TranslateRequest(_message.Message):
     source_language: str
     target_language: str
     use_glossary: bool
-    def __init__(self, text: str | None = ..., source_language: str | None = ..., target_language: str | None = ..., use_glossary: bool | None = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ..., source_language: _Optional[str] = ..., target_language: _Optional[str] = ..., use_glossary: _Optional[bool] = ...) -> None: ...
 
 class TranslateResponse(_message.Message):
     __slots__ = ("text", "pivoted", "model_version")
@@ -63,7 +62,7 @@ class TranslateResponse(_message.Message):
     text: str
     pivoted: bool
     model_version: str
-    def __init__(self, text: str | None = ..., pivoted: bool | None = ..., model_version: str | None = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ..., pivoted: _Optional[bool] = ..., model_version: _Optional[str] = ...) -> None: ...
 
 class SynthesizeRequest(_message.Message):
     __slots__ = ("text", "language", "voice")
@@ -73,7 +72,7 @@ class SynthesizeRequest(_message.Message):
     text: str
     language: str
     voice: str
-    def __init__(self, text: str | None = ..., language: str | None = ..., voice: str | None = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ..., language: _Optional[str] = ..., voice: _Optional[str] = ...) -> None: ...
 
 class SynthesizeResponse(_message.Message):
     __slots__ = ("media_id", "duration_s", "model_version")
@@ -83,4 +82,4 @@ class SynthesizeResponse(_message.Message):
     media_id: str
     duration_s: float
     model_version: str
-    def __init__(self, media_id: str | None = ..., duration_s: float | None = ..., model_version: str | None = ...) -> None: ...
+    def __init__(self, media_id: _Optional[str] = ..., duration_s: _Optional[float] = ..., model_version: _Optional[str] = ...) -> None: ...

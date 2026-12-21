@@ -1,10 +1,8 @@
-from collections.abc import Iterable as _Iterable
-from collections.abc import Mapping as _Mapping
-from typing import ClassVar as _ClassVar
-
+from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from google.protobuf.internal import containers as _containers
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -14,7 +12,7 @@ class ChatMessage(_message.Message):
     CONTENT_FIELD_NUMBER: _ClassVar[int]
     role: str
     content: str
-    def __init__(self, role: str | None = ..., content: str | None = ...) -> None: ...
+    def __init__(self, role: _Optional[str] = ..., content: _Optional[str] = ...) -> None: ...
 
 class GenerateRequest(_message.Message):
     __slots__ = ("messages", "max_tokens", "temperature", "stop", "seed")
@@ -28,7 +26,7 @@ class GenerateRequest(_message.Message):
     temperature: float
     stop: _containers.RepeatedScalarFieldContainer[str]
     seed: int
-    def __init__(self, messages: _Iterable[ChatMessage | _Mapping] | None = ..., max_tokens: int | None = ..., temperature: float | None = ..., stop: _Iterable[str] | None = ..., seed: int | None = ...) -> None: ...
+    def __init__(self, messages: _Optional[_Iterable[_Union[ChatMessage, _Mapping]]] = ..., max_tokens: _Optional[int] = ..., temperature: _Optional[float] = ..., stop: _Optional[_Iterable[str]] = ..., seed: _Optional[int] = ...) -> None: ...
 
 class GenerateChunk(_message.Message):
     __slots__ = ("token", "completion")
@@ -36,7 +34,7 @@ class GenerateChunk(_message.Message):
     COMPLETION_FIELD_NUMBER: _ClassVar[int]
     token: Token
     completion: Completion
-    def __init__(self, token: Token | _Mapping | None = ..., completion: Completion | _Mapping | None = ...) -> None: ...
+    def __init__(self, token: _Optional[_Union[Token, _Mapping]] = ..., completion: _Optional[_Union[Completion, _Mapping]] = ...) -> None: ...
 
 class Token(_message.Message):
     __slots__ = ("text", "index")
@@ -44,7 +42,7 @@ class Token(_message.Message):
     INDEX_FIELD_NUMBER: _ClassVar[int]
     text: str
     index: int
-    def __init__(self, text: str | None = ..., index: int | None = ...) -> None: ...
+    def __init__(self, text: _Optional[str] = ..., index: _Optional[int] = ...) -> None: ...
 
 class Completion(_message.Message):
     __slots__ = ("finish_reason", "prompt_tokens", "completion_tokens", "model_version")
@@ -56,7 +54,7 @@ class Completion(_message.Message):
     prompt_tokens: int
     completion_tokens: int
     model_version: str
-    def __init__(self, finish_reason: str | None = ..., prompt_tokens: int | None = ..., completion_tokens: int | None = ..., model_version: str | None = ...) -> None: ...
+    def __init__(self, finish_reason: _Optional[str] = ..., prompt_tokens: _Optional[int] = ..., completion_tokens: _Optional[int] = ..., model_version: _Optional[str] = ...) -> None: ...
 
 class ModelInfoRequest(_message.Message):
     __slots__ = ()
@@ -72,4 +70,4 @@ class ModelInfoResponse(_message.Message):
     revision: str
     quantization: str
     context_length: int
-    def __init__(self, model_id: str | None = ..., revision: str | None = ..., quantization: str | None = ..., context_length: int | None = ...) -> None: ...
+    def __init__(self, model_id: _Optional[str] = ..., revision: _Optional[str] = ..., quantization: _Optional[str] = ..., context_length: _Optional[int] = ...) -> None: ...

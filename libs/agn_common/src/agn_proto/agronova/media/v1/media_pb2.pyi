@@ -1,7 +1,6 @@
-from typing import ClassVar as _ClassVar
-
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
+from typing import ClassVar as _ClassVar, Optional as _Optional
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -9,7 +8,7 @@ class GetObjectRequest(_message.Message):
     __slots__ = ("media_id",)
     MEDIA_ID_FIELD_NUMBER: _ClassVar[int]
     media_id: str
-    def __init__(self, media_id: str | None = ...) -> None: ...
+    def __init__(self, media_id: _Optional[str] = ...) -> None: ...
 
 class ObjectChunk(_message.Message):
     __slots__ = ("data", "content_type", "size")
@@ -19,7 +18,7 @@ class ObjectChunk(_message.Message):
     data: bytes
     content_type: str
     size: int
-    def __init__(self, data: bytes | None = ..., content_type: str | None = ..., size: int | None = ...) -> None: ...
+    def __init__(self, data: _Optional[bytes] = ..., content_type: _Optional[str] = ..., size: _Optional[int] = ...) -> None: ...
 
 class GetSignedUrlRequest(_message.Message):
     __slots__ = ("media_id", "ttl_s")
@@ -27,7 +26,7 @@ class GetSignedUrlRequest(_message.Message):
     TTL_S_FIELD_NUMBER: _ClassVar[int]
     media_id: str
     ttl_s: int
-    def __init__(self, media_id: str | None = ..., ttl_s: int | None = ...) -> None: ...
+    def __init__(self, media_id: _Optional[str] = ..., ttl_s: _Optional[int] = ...) -> None: ...
 
 class SignedUrl(_message.Message):
     __slots__ = ("url", "expires_at")
@@ -35,19 +34,19 @@ class SignedUrl(_message.Message):
     EXPIRES_AT_FIELD_NUMBER: _ClassVar[int]
     url: str
     expires_at: str
-    def __init__(self, url: str | None = ..., expires_at: str | None = ...) -> None: ...
+    def __init__(self, url: _Optional[str] = ..., expires_at: _Optional[str] = ...) -> None: ...
 
 class DeleteObjectRequest(_message.Message):
     __slots__ = ("media_id",)
     MEDIA_ID_FIELD_NUMBER: _ClassVar[int]
     media_id: str
-    def __init__(self, media_id: str | None = ...) -> None: ...
+    def __init__(self, media_id: _Optional[str] = ...) -> None: ...
 
 class DeleteObjectResponse(_message.Message):
     __slots__ = ("deleted",)
     DELETED_FIELD_NUMBER: _ClassVar[int]
     deleted: bool
-    def __init__(self, deleted: bool | None = ...) -> None: ...
+    def __init__(self, deleted: _Optional[bool] = ...) -> None: ...
 
 class PutObjectRequest(_message.Message):
     __slots__ = ("owner_id", "purpose", "content_type", "data")
@@ -59,7 +58,7 @@ class PutObjectRequest(_message.Message):
     purpose: str
     content_type: str
     data: bytes
-    def __init__(self, owner_id: str | None = ..., purpose: str | None = ..., content_type: str | None = ..., data: bytes | None = ...) -> None: ...
+    def __init__(self, owner_id: _Optional[str] = ..., purpose: _Optional[str] = ..., content_type: _Optional[str] = ..., data: _Optional[bytes] = ...) -> None: ...
 
 class PutObjectResponse(_message.Message):
     __slots__ = ("media_id", "size")
@@ -67,4 +66,4 @@ class PutObjectResponse(_message.Message):
     SIZE_FIELD_NUMBER: _ClassVar[int]
     media_id: str
     size: int
-    def __init__(self, media_id: str | None = ..., size: int | None = ...) -> None: ...
+    def __init__(self, media_id: _Optional[str] = ..., size: _Optional[int] = ...) -> None: ...

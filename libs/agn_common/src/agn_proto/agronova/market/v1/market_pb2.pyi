@@ -1,7 +1,6 @@
-from typing import ClassVar as _ClassVar
-
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
+from typing import ClassVar as _ClassVar, Optional as _Optional
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -13,7 +12,7 @@ class GetLatestPriceRequest(_message.Message):
     commodity_id: int
     market_id: str
     district_code: str
-    def __init__(self, commodity_id: int | None = ..., market_id: str | None = ..., district_code: str | None = ...) -> None: ...
+    def __init__(self, commodity_id: _Optional[int] = ..., market_id: _Optional[str] = ..., district_code: _Optional[str] = ...) -> None: ...
 
 class LatestPrice(_message.Message):
     __slots__ = ("modal", "min", "max", "unit", "arrivals_t", "trade_date", "stale", "source", "market_id")
@@ -35,7 +34,7 @@ class LatestPrice(_message.Message):
     stale: bool
     source: str
     market_id: str
-    def __init__(self, modal: float | None = ..., min: float | None = ..., max: float | None = ..., unit: str | None = ..., arrivals_t: float | None = ..., trade_date: str | None = ..., stale: bool | None = ..., source: str | None = ..., market_id: str | None = ...) -> None: ...
+    def __init__(self, modal: _Optional[float] = ..., min: _Optional[float] = ..., max: _Optional[float] = ..., unit: _Optional[str] = ..., arrivals_t: _Optional[float] = ..., trade_date: _Optional[str] = ..., stale: _Optional[bool] = ..., source: _Optional[str] = ..., market_id: _Optional[str] = ...) -> None: ...
 
 class GetSeriesRequest(_message.Message):
     __slots__ = ("series_id", "from_date", "to_date", "granularity", "measure")
@@ -49,7 +48,7 @@ class GetSeriesRequest(_message.Message):
     to_date: str
     granularity: str
     measure: str
-    def __init__(self, series_id: str | None = ..., from_date: str | None = ..., to_date: str | None = ..., granularity: str | None = ..., measure: str | None = ...) -> None: ...
+    def __init__(self, series_id: _Optional[str] = ..., from_date: _Optional[str] = ..., to_date: _Optional[str] = ..., granularity: _Optional[str] = ..., measure: _Optional[str] = ...) -> None: ...
 
 class Point(_message.Message):
     __slots__ = ("period", "value", "observed")
@@ -59,4 +58,4 @@ class Point(_message.Message):
     period: str
     value: float
     observed: bool
-    def __init__(self, period: str | None = ..., value: float | None = ..., observed: bool | None = ...) -> None: ...
+    def __init__(self, period: _Optional[str] = ..., value: _Optional[float] = ..., observed: _Optional[bool] = ...) -> None: ...
