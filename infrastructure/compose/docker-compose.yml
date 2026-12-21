@@ -169,6 +169,13 @@ services:
     environment: {SERVICE: dealer-service, PORT: "8112", AGN_SERVICE_NAME: dealer-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_dealer_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_dealer"}
 
+  messaging-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: messaging-service, PORT: "8113", AGN_SERVICE_NAME: messaging-service, AGN_GRPC_PORT: "9113",
+                  AGN_REPLICA_ID: messaging-1,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_messaging_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_messaging"}
+
 volumes:
   pgdata: {}
   kafkadata: {}
