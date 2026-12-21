@@ -157,6 +157,12 @@ services:
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_market_data_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_market_data",
                   AGN_DATAGOV_API_KEY: "${AGN_DATAGOV_API_KEY:-}"}
 
+  community-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: community-service, PORT: "8111", AGN_SERVICE_NAME: community-service,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_community_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_community"}
+
 volumes:
   pgdata: {}
   kafkadata: {}
