@@ -5,8 +5,8 @@ description = "SVC-07 speech-language-service: audio intake, language ID, speech
 requires-python = ">=3.12"
 dependencies = ["agn-common", "numpy>=2.0", "pyyaml>=6", "num2words>=0.5.13", "faster-whisper>=1.1"]
 
-[project.optional-dependencies]
-indic = ["torch>=2.4", "transformers>=4.46", "sentencepiece>=0.2", "torchaudio>=2.4"]
+# Indic model runtime: requirements-models.txt and requirements-models-nodeps.txt (pinned, RC-019);
+# locally, tools/speech-venv.sh builds .venv-speech.
 
 [build-system]
 requires = ["hatchling"]

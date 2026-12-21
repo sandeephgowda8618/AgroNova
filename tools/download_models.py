@@ -217,6 +217,16 @@ def smoke(spec: dict, out: Path) -> str:
         if not res.strip():
             raise RuntimeError("empty translation")
         return f"translated {len(res)} chars"
+    if kind == "indic-parler-tts":  # both tokenizers load offline and encode Indic text and an English description
+        from tokenizers import Tokenizer
+        prompt = Tokenizer.from_file(str(out / "tokenizer.json")).encode("शाम को खेत में पानी दें।")
+        desc_path = out / "description_tokenizer" / "tokenizer.json"
+        if not desc_path.exists():
+            raise RuntimeError("description_tokenizer missing")
+        desc = Tokenizer.from_file(str(desc_path)).encode("A clear, calm voice.")
+        if len(prompt.ids) < 3 or len(desc.ids) < 3:
+            raise RuntimeError("tokenizers produced no tokens")
+        return f"prompt {len(prompt.ids)} tokens, description {len(desc.ids)} tokens"
     if kind == "indic-conformer-600m":
         names = {p.name for p in out.iterdir()}
         if not names & {"model.onnx", "assets"} and not any(n.endswith(".onnx") for n in names):
@@ -232,7 +242,13 @@ def install(spec: dict) -> None:
     short = spec["revision"][:7]
     dest = STORE / spec["id"] / short
     if dest.exists():
-        log(f"{spec['id']}@{short} already installed")
+        missing = [e for e in spec.get("extras", []) if not (dest / e["into"]).exists()]
+        if missing:  # an extra added to the registry after this revision was installed
+            extras = _install_extras(spec, dest, missing)
+            _record_extras(spec, dest, extras)
+            log(f"{spec['id']}@{short}: added {[e['into'] for e in missing]} — smoke: {smoke(spec, dest)}")
+        else:
+            log(f"{spec['id']}@{short} already installed")
         _point_current(spec["id"], short)
         return
     staging = STORE / ".staging" / spec["id"]
@@ -254,15 +270,18 @@ def install(spec: dict) -> None:
     out.mkdir(parents=True)
     log(f"{spec['id']}: converting ({spec['convert']})")
     CONVERTERS[spec["convert"]](src, out, spec)
+    extras = _install_extras(spec, out, spec.get("extras", []))
     log(f"{spec['id']}: smoke test")
     result = smoke(spec, out)
 
+    installed = {str(p.relative_to(out)): p.stat().st_size for p in sorted(out.rglob("*")) if p.is_file()}
     manifest = {"model_id": spec["id"], "version": spec["version"],
                 "source": {"repo": spec["repo"], "revision": spec["revision"], "files": sorted(files)},
-                "sha256": files, "installed": {p.name: p.stat().st_size for p in sorted(out.rglob("*")) if p.is_file()},
+                "sha256": files, "installed": installed,
                 "licence": spec["licence"], "training_data_terms": "see model card", "gated": spec["gated"],
                 "format": spec["format"], "quantisation": spec["quantisation"], "service": spec["service"],
-                "smoke": result, "downloaded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+                **({"extras": extras} if extras else {}), "smoke": result,
+                "downloaded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
     (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=2))
     MANIFESTS.mkdir(parents=True, exist_ok=True)
     if not recorded or recorded["source"]["revision"] != spec["revision"]:
@@ -273,6 +292,37 @@ def install(spec: dict) -> None:
     _point_current(spec["id"], short)
     size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file()) / 1e9
     log(f"{spec['id']}@{short} installed ({size:.2f} GB) — smoke: {result}")
+
+
+def _install_extras(spec: dict, out: Path, extras: list[dict]) -> list[dict]:
+    """Pinned companion files (e.g. a tokenizer the model's config names by Hub id) copied into out/<into>."""
+    from huggingface_hub import snapshot_download
+    done = []
+    for e in extras:
+        log(f"{spec['id']}: fetching extra {e['repo']}@{e['revision'][:7]} into {e['into']}/")
+        tmp = STORE / ".staging" / f"{spec['id']}.{e['into']}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        src = Path(snapshot_download(e["repo"], revision=e["revision"], allow_patterns=e["allow"], local_dir=tmp))
+        target = out / e["into"]
+        target.mkdir(parents=True, exist_ok=True)
+        hashes = {}
+        for p in sorted(src.rglob("*")):
+            if p.is_file() and ".cache" not in p.parts:
+                shutil.copy2(p, target / p.name)
+                hashes[p.name] = sha256(p)
+        shutil.rmtree(tmp, ignore_errors=True)
+        done.append({"into": e["into"], "repo": e["repo"], "revision": e["revision"], "licence": e["licence"],
+                     "sha256": hashes})
+    return done
+
+
+def _record_extras(spec: dict, dest: Path, extras: list[dict]) -> None:
+    for path in (dest / "MANIFEST.json", MANIFESTS / f"{spec['id']}.json"):
+        m = json.loads(path.read_text())
+        known = {e["into"]: e for e in m.get("extras", [])}
+        known.update({e["into"]: e for e in extras})
+        m["extras"] = list(known.values())
+        path.write_text(json.dumps(m, indent=2) + ("\n" if path.parent == MANIFESTS else ""))
 
 
 def _point_current(model_id: str, short: str) -> None:

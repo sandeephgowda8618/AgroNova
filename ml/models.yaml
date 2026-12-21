@@ -119,6 +119,12 @@ models:
     repo: ai4bharat/indic-parler-tts
     revision: 660bc53c64ae83150613264111708a0465211237
     allow: [model.safetensors, "*.json", "*.model", README.md]
+    extras:                        # the description tokenizer is the text encoder's (flan-t5-large); fetched at install, never at runtime
+      - into: description_tokenizer
+        repo: google/flan-t5-large
+        revision: 0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a
+        allow: [spiece.model, tokenizer.json, tokenizer_config.json, special_tokens_map.json]
+        licence: Apache-2.0
     licence: Apache-2.0
     gated: true
     format: safetensors

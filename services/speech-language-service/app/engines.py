@@ -139,8 +139,13 @@ class IndicConformer:
     def _load(self):
         if not self.available:
             raise Unavailable("indic-conformer-600m not installed (gated: accept terms and run download_models.py --gated)")
-        from transformers import AutoModel
-        return AutoModel.from_pretrained(str(self.path), trust_remote_code=True)
+        # The checkpoint's own from_pretrained always calls snapshot_download (network). Build the model class from the
+        # pinned model_onnx.py in the installed directory instead, pointing it at the local assets.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("agn_indic_conformer_onnx", self.path / "model_onnx.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.IndicASRModel(mod.IndicASRConfig(ts_folder=str(self.path)))
 
     async def transcribe(self, samples: np.ndarray, language: str) -> tuple[str, float]:
         model = await self.slot.get()
@@ -148,15 +153,14 @@ class IndicConformer:
         def run():
             import torch
             wav = torch.from_numpy(samples).unsqueeze(0)
-            text = model(wav, language, "ctc")
-            conf = None
-            if hasattr(model, "ctc_posteriors"):  # exposed by newer revisions of the remote code
-                post, blank = model.ctc_posteriors(wav, language)
-                conf = ctc_confidence(np.asarray(post), blank)
-            return text, conf
+            enc, lengths = model.encode(wav)
+            text = model._ctc_decode(enc, lengths, language)
+            # Frame posteriors from the same CTC head and language mask the decoder uses (BR-VOX-002 confidence).
+            logits = model.models["ctc_decoder"].run(["logprobs"], {"encoder_output": enc})[0]
+            post = torch.from_numpy(logits[:, :, model.language_masks[language]]).log_softmax(dim=-1)[0].exp().numpy()
+            return text, ctc_confidence(post, model.config.BLANK_ID)
         text, conf = await asyncio.to_thread(run)
-        # Without frame posteriors the transcript is always offered for confirmation (BR-VOX-002 errs on safety).
-        return unicodedata.normalize("NFC", str(text).strip()), conf if conf is not None else 0.0
+        return unicodedata.normalize("NFC", str(text).strip()), conf
 
 
 # ------------------------------------------------------------------ MDL-05 IndicTrans2 distilled 200M (two directions)
@@ -231,7 +235,8 @@ class ParlerTTS:
         from transformers import AutoTokenizer
         model = ParlerTTSForConditionalGeneration.from_pretrained(str(self.path)).eval()
         tok = AutoTokenizer.from_pretrained(str(self.path))
-        desc_tok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+        local = self.path / "description_tokenizer"  # installed with the model; the config's Hub id needs network
+        desc_tok = AutoTokenizer.from_pretrained(str(local) if local.exists() else model.config.text_encoder._name_or_path)
         return model, tok, desc_tok
 
     async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:

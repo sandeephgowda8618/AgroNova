@@ -16,6 +16,11 @@ ARG SERVICE
 COPY services/${SERVICE}/pyproject.toml /app/service/pyproject.toml
 COPY services/${SERVICE} /app/service
 RUN pip install /app/service
+# Optional pinned model runtime (speech-language-service, RC-019): a normal requirements file plus one installed
+# without dependencies, for packages whose metadata pins conflict with verified working versions.
+RUN if [ -f /app/service/requirements-models.txt ]; then pip install -r /app/service/requirements-models.txt; fi \
+    && if [ -f /app/service/requirements-models-nodeps.txt ]; then \
+         pip install --no-deps -r /app/service/requirements-models-nodeps.txt; fi
 COPY contracts /app/contracts
 
 ENV AGN_CONTRACTS_DIR=/app/contracts/events SERVICE_DIR=/app/service
