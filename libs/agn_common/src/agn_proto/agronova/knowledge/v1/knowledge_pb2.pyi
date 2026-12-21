@@ -1,10 +1,8 @@
-from collections.abc import Iterable as _Iterable
-from collections.abc import Mapping as _Mapping
-from typing import ClassVar as _ClassVar
-
+from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from google.protobuf.internal import containers as _containers
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -16,22 +14,24 @@ class SearchFilters(_message.Message):
     crop_ids: _containers.RepeatedScalarFieldContainer[str]
     disease_code: str
     district_code: str
-    def __init__(self, crop_ids: _Iterable[str] | None = ..., disease_code: str | None = ..., district_code: str | None = ...) -> None: ...
+    def __init__(self, crop_ids: _Optional[_Iterable[str]] = ..., disease_code: _Optional[str] = ..., district_code: _Optional[str] = ...) -> None: ...
 
 class SearchRequest(_message.Message):
-    __slots__ = ("query", "language", "filters", "top_k")
+    __slots__ = ("query", "language", "filters", "top_k", "original_query")
     QUERY_FIELD_NUMBER: _ClassVar[int]
     LANGUAGE_FIELD_NUMBER: _ClassVar[int]
     FILTERS_FIELD_NUMBER: _ClassVar[int]
     TOP_K_FIELD_NUMBER: _ClassVar[int]
+    ORIGINAL_QUERY_FIELD_NUMBER: _ClassVar[int]
     query: str
     language: str
     filters: SearchFilters
     top_k: int
-    def __init__(self, query: str | None = ..., language: str | None = ..., filters: SearchFilters | _Mapping | None = ..., top_k: int | None = ...) -> None: ...
+    original_query: str
+    def __init__(self, query: _Optional[str] = ..., language: _Optional[str] = ..., filters: _Optional[_Union[SearchFilters, _Mapping]] = ..., top_k: _Optional[int] = ..., original_query: _Optional[str] = ...) -> None: ...
 
 class Passage(_message.Message):
-    __slots__ = ("chunk_id", "document_id", "text", "title", "publisher", "section", "language", "hybrid_score", "rerank_score")
+    __slots__ = ("chunk_id", "document_id", "text", "title", "publisher", "section", "language", "hybrid_score", "rerank_score", "crop_ids")
     CHUNK_ID_FIELD_NUMBER: _ClassVar[int]
     DOCUMENT_ID_FIELD_NUMBER: _ClassVar[int]
     TEXT_FIELD_NUMBER: _ClassVar[int]
@@ -41,6 +41,7 @@ class Passage(_message.Message):
     LANGUAGE_FIELD_NUMBER: _ClassVar[int]
     HYBRID_SCORE_FIELD_NUMBER: _ClassVar[int]
     RERANK_SCORE_FIELD_NUMBER: _ClassVar[int]
+    CROP_IDS_FIELD_NUMBER: _ClassVar[int]
     chunk_id: str
     document_id: str
     text: str
@@ -50,7 +51,8 @@ class Passage(_message.Message):
     language: str
     hybrid_score: float
     rerank_score: float
-    def __init__(self, chunk_id: str | None = ..., document_id: str | None = ..., text: str | None = ..., title: str | None = ..., publisher: str | None = ..., section: str | None = ..., language: str | None = ..., hybrid_score: float | None = ..., rerank_score: float | None = ...) -> None: ...
+    crop_ids: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, chunk_id: _Optional[str] = ..., document_id: _Optional[str] = ..., text: _Optional[str] = ..., title: _Optional[str] = ..., publisher: _Optional[str] = ..., section: _Optional[str] = ..., language: _Optional[str] = ..., hybrid_score: _Optional[float] = ..., rerank_score: _Optional[float] = ..., crop_ids: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class SearchResponse(_message.Message):
     __slots__ = ("passages", "index_version")
@@ -58,13 +60,13 @@ class SearchResponse(_message.Message):
     INDEX_VERSION_FIELD_NUMBER: _ClassVar[int]
     passages: _containers.RepeatedCompositeFieldContainer[Passage]
     index_version: int
-    def __init__(self, passages: _Iterable[Passage | _Mapping] | None = ..., index_version: int | None = ...) -> None: ...
+    def __init__(self, passages: _Optional[_Iterable[_Union[Passage, _Mapping]]] = ..., index_version: _Optional[int] = ...) -> None: ...
 
 class GetDocumentRequest(_message.Message):
     __slots__ = ("document_id",)
     DOCUMENT_ID_FIELD_NUMBER: _ClassVar[int]
     document_id: str
-    def __init__(self, document_id: str | None = ...) -> None: ...
+    def __init__(self, document_id: _Optional[str] = ...) -> None: ...
 
 class Document(_message.Message):
     __slots__ = ("document_id", "title", "publisher", "language", "source_url", "status", "crop_ids", "published_on")
@@ -84,4 +86,4 @@ class Document(_message.Message):
     status: str
     crop_ids: _containers.RepeatedScalarFieldContainer[str]
     published_on: str
-    def __init__(self, document_id: str | None = ..., title: str | None = ..., publisher: str | None = ..., language: str | None = ..., source_url: str | None = ..., status: str | None = ..., crop_ids: _Iterable[str] | None = ..., published_on: str | None = ...) -> None: ...
+    def __init__(self, document_id: _Optional[str] = ..., title: _Optional[str] = ..., publisher: _Optional[str] = ..., language: _Optional[str] = ..., source_url: _Optional[str] = ..., status: _Optional[str] = ..., crop_ids: _Optional[_Iterable[str]] = ..., published_on: _Optional[str] = ...) -> None: ...

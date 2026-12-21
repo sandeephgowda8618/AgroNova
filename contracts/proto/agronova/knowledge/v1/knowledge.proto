@@ -16,6 +16,7 @@ message SearchRequest {
   string language = 2;
   SearchFilters filters = 3;
   int32 top_k = 4;
+  string original_query = 5;  // RC-013: question in the user's language (AGN-DOC-14 §4 q_orig); query is q_en
 }
 message Passage {
   string chunk_id = 1;
@@ -27,6 +28,7 @@ message Passage {
   string language = 7;
   float hybrid_score = 8;
   float rerank_score = 9;
+  repeated string crop_ids = 10;  // RC-013: profile crop boost (AGN-DOC-14 §4)
 }
 message SearchResponse {
   repeated Passage passages = 1;

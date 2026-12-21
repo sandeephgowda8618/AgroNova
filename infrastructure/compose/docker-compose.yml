@@ -182,6 +182,24 @@ services:
     environment: {SERVICE: notification-service, PORT: "8114", AGN_SERVICE_NAME: notification-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_notification_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_notification"}
 
+  # Model-serving services (AGN-DOC-12): the model store is mounted read-only at /models.
+  llm-inference-service:
+    <<: *service
+    profiles: [ai, all]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: llm-inference-service, PORT: "8106", AGN_SERVICE_NAME: llm-inference-service,
+                  AGN_GRPC_PORT: "9106", AGN_MODEL_STORE: /models,
+                  AGN_LLAMA_URL: "http://host.docker.internal:8081"}  # ADR-016: llama-server on the host (tools/llm-server.sh)
+
+  knowledge-service:
+    <<: *service
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: knowledge-service, PORT: "8105", AGN_SERVICE_NAME: knowledge-service, AGN_GRPC_PORT: "9105",
+                  AGN_MODEL_STORE: /models,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_knowledge_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_knowledge"}
+
 volumes:
   pgdata: {}
   kafkadata: {}
