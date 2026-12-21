@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/dealer.inquiry.recorded.v1.json",
+  "title": "dealer.inquiry.recorded.v1",
+  "description": "Producer SVC-12; partition key dealer_id; consumers SVC-10 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "inquiry_id": {
+      "type": "string"
+    },
+    "dealer_id": {
+      "type": "string"
+    },
+    "farmer_id": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "district_code": {
+      "type": "string"
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "inquiry_id",
+    "dealer_id",
+    "farmer_id",
+    "category",
+    "district_code",
+    "occurred_at"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "dealer_id"
+}

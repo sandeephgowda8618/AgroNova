@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/identity.verification.decided.v1.json",
+  "title": "identity.verification.decided.v1",
+  "description": "Producer SVC-02; partition key user_id; consumers SVC-03, SVC-12, SVC-14 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "application_id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "rejected"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "licence_expiry": {
+      "type": "string",
+      "format": "date"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "user_id",
+    "application_id",
+    "role",
+    "decision",
+    "reason"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

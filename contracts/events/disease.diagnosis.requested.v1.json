@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/disease.diagnosis.requested.v1.json",
+  "title": "disease.diagnosis.requested.v1",
+  "description": "Producer SVC-08; partition key diagnosis_id; consumers SVC-08 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "diagnosis_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "media_id": {
+      "type": "string"
+    },
+    "crop_hint": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "diagnosis_id",
+    "user_id",
+    "media_id"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "diagnosis_id"
+}

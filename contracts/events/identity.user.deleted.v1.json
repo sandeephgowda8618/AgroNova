@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/identity.user.deleted.v1.json",
+  "title": "identity.user.deleted.v1",
+  "description": "Producer SVC-02; partition key user_id; consumers SVC-03, SVC-04, SVC-08, SVC-11, SVC-12, SVC-13, SVC-14, SVC-15 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "identity_version": {
+      "type": "integer"
+    },
+    "deleted_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "user_id",
+    "identity_version",
+    "deleted_at"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

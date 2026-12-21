@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/market.price.ingested.v1.json",
+  "title": "market.price.ingested.v1",
+  "description": "Producer SVC-09; partition key series_id; consumers SVC-09, SVC-10 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "series_id": {
+      "type": "string"
+    },
+    "commodity_id": {
+      "type": "string"
+    },
+    "market_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "trade_dates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "latest": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "series_id",
+    "commodity_id",
+    "market_id",
+    "run_id",
+    "trade_dates",
+    "latest"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "series_id"
+}

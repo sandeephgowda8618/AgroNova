@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/community.content.moderated.v1.json",
+  "title": "community.content.moderated.v1",
+  "description": "Producer SVC-11; partition key author_id; consumers SVC-14, SVC-02 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "target_type": {
+      "type": "string"
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "author_id": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "sanction": {
+      "type": "string"
+    },
+    "moderator_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "target_type",
+    "target_id",
+    "author_id",
+    "action",
+    "moderator_id",
+    "reason"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "author_id"
+}

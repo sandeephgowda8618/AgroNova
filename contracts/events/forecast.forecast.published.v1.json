@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/forecast.forecast.published.v1.json",
+  "title": "forecast.forecast.published.v1",
+  "description": "Producer SVC-10; partition key series_id; consumers SVC-09 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "series_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "price",
+        "arrival",
+        "demand"
+      ]
+    },
+    "granularity": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "model_version": {
+      "type": "string"
+    },
+    "trained_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "mase": {
+      "type": "number"
+    },
+    "baseline": {
+      "type": "boolean"
+    },
+    "horizon": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "series_id",
+    "kind",
+    "granularity",
+    "model",
+    "model_version",
+    "trained_at",
+    "mase",
+    "baseline",
+    "horizon"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "series_id"
+}

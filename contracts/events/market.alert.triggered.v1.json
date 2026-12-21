@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/market.alert.triggered.v1.json",
+  "title": "market.alert.triggered.v1",
+  "description": "Producer SVC-09; partition key user_id; consumers SVC-14 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "alert_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "series_id": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "string"
+    },
+    "threshold": {
+      "type": "number"
+    },
+    "price": {
+      "type": "number"
+    },
+    "trade_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "alert_id",
+    "user_id",
+    "series_id",
+    "direction",
+    "threshold",
+    "price",
+    "trade_date"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/disease.model.promoted.v1.json",
+  "title": "disease.model.promoted.v1",
+  "description": "Producer SVC-08; partition key model_name; consumers SVC-08 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "model_name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "previous_version": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "promote",
+        "rollback"
+      ]
+    }
+  },
+  "required": [
+    "model_name",
+    "version",
+    "previous_version",
+    "action"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "model_name"
+}

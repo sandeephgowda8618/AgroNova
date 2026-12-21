@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/profile.profile.updated.v1.json",
+  "title": "profile.profile.updated.v1",
+  "description": "Producer SVC-03; partition key user_id; consumers SVC-04, SVC-13, SVC-14 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "profile_version": {
+      "type": "integer"
+    },
+    "language": {
+      "type": "string"
+    },
+    "state_code": {
+      "type": "string"
+    },
+    "district_code": {
+      "type": "string"
+    },
+    "crop_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "expertise_crop_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "user_id",
+    "profile_version",
+    "language",
+    "state_code",
+    "district_code",
+    "crop_ids",
+    "expertise_crop_ids"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

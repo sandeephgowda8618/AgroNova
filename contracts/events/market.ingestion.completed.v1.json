@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/market.ingestion.completed.v1.json",
+  "title": "market.ingestion.completed.v1",
+  "description": "Producer SVC-09; partition key run_id; consumers SVC-10 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "run_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "records_in": {
+      "type": "integer"
+    },
+    "upserted": {
+      "type": "integer"
+    },
+    "unchanged": {
+      "type": "integer"
+    },
+    "quarantined": {
+      "type": "integer"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "run_id",
+    "source",
+    "status",
+    "records_in",
+    "upserted",
+    "unchanged",
+    "quarantined",
+    "started_at",
+    "finished_at"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "run_id"
+}

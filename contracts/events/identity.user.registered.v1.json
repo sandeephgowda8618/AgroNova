@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/identity.user.registered.v1.json",
+  "title": "identity.user.registered.v1",
+  "description": "Producer SVC-02; partition key user_id; consumers SVC-03, SVC-13 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "identity_version": {
+      "type": "integer"
+    },
+    "registered_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "user_id",
+    "roles",
+    "status",
+    "language",
+    "identity_version",
+    "registered_at"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

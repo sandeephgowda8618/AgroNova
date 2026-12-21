@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/community.answer.verified.v1.json",
+  "title": "community.answer.verified.v1",
+  "description": "Producer SVC-11; partition key post_id; consumers SVC-14 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "comment_id": {
+      "type": "string"
+    },
+    "post_id": {
+      "type": "string"
+    },
+    "expert_id": {
+      "type": "string"
+    },
+    "post_author_id": {
+      "type": "string"
+    },
+    "comment_author_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "comment_id",
+    "post_id",
+    "expert_id",
+    "post_author_id",
+    "comment_author_id"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "post_id"
+}

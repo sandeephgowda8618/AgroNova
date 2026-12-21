@@ -1,0 +1,92 @@
+{
+  "SVC-01": {
+    "name": "api-gateway",
+    "database": null,
+    "http_port": 8000,
+    "grpc_port": null
+  },
+  "SVC-02": {
+    "name": "identity-service",
+    "database": "agn_identity",
+    "http_port": 8102,
+    "grpc_port": 9102
+  },
+  "SVC-03": {
+    "name": "profile-service",
+    "database": "agn_profile",
+    "http_port": 8103,
+    "grpc_port": 9103
+  },
+  "SVC-04": {
+    "name": "assistant-service",
+    "database": "agn_assistant",
+    "http_port": 8104,
+    "grpc_port": 9104
+  },
+  "SVC-05": {
+    "name": "knowledge-service",
+    "database": "agn_knowledge",
+    "http_port": 8105,
+    "grpc_port": 9105
+  },
+  "SVC-06": {
+    "name": "llm-inference-service",
+    "database": null,
+    "http_port": 8106,
+    "grpc_port": 9106
+  },
+  "SVC-07": {
+    "name": "speech-language-service",
+    "database": null,
+    "http_port": 8107,
+    "grpc_port": 9107
+  },
+  "SVC-08": {
+    "name": "disease-service",
+    "database": "agn_disease",
+    "http_port": 8108,
+    "grpc_port": 9108
+  },
+  "SVC-09": {
+    "name": "market-data-service",
+    "database": "agn_market_data",
+    "http_port": 8109,
+    "grpc_port": 9109
+  },
+  "SVC-10": {
+    "name": "forecasting-service",
+    "database": "agn_forecasting",
+    "http_port": 8110,
+    "grpc_port": 9110
+  },
+  "SVC-11": {
+    "name": "community-service",
+    "database": "agn_community",
+    "http_port": 8111,
+    "grpc_port": 9111
+  },
+  "SVC-12": {
+    "name": "dealer-service",
+    "database": "agn_dealer",
+    "http_port": 8112,
+    "grpc_port": 9112
+  },
+  "SVC-13": {
+    "name": "messaging-service",
+    "database": "agn_messaging",
+    "http_port": 8113,
+    "grpc_port": 9113
+  },
+  "SVC-14": {
+    "name": "notification-service",
+    "database": "agn_notification",
+    "http_port": 8114,
+    "grpc_port": 9114
+  },
+  "SVC-15": {
+    "name": "media-service",
+    "database": "agn_media",
+    "http_port": 8115,
+    "grpc_port": 9115
+  }
+}

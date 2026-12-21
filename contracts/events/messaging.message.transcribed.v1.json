@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/messaging.message.transcribed.v1.json",
+  "title": "messaging.message.transcribed.v1",
+  "description": "Producer SVC-13; partition key conversation_id; consumers SVC-13 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string"
+    },
+    "conversation_id": {
+      "type": "string"
+    },
+    "transcript": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "message_id",
+    "conversation_id",
+    "transcript",
+    "language",
+    "confidence"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "conversation_id"
+}

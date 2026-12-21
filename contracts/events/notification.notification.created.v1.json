@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/notification.notification.created.v1.json",
+  "title": "notification.notification.created.v1",
+  "description": "Producer SVC-14; partition key user_id; consumers SVC-13 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "notification_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "link": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "unread_count": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "notification_id",
+    "user_id",
+    "type",
+    "title",
+    "body",
+    "link",
+    "created_at",
+    "unread_count"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/messaging.message.sent.v1.json",
+  "title": "messaging.message.sent.v1",
+  "description": "Producer SVC-13; partition key conversation_id; consumers SVC-13, SVC-14 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "message_id": {
+      "type": "string"
+    },
+    "conversation_id": {
+      "type": "string"
+    },
+    "seq": {
+      "type": "integer"
+    },
+    "sender_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "recipient_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "offline_recipient_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "media_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "message_id",
+    "conversation_id",
+    "seq",
+    "sender_id",
+    "type",
+    "recipient_ids",
+    "offline_recipient_ids"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "conversation_id"
+}

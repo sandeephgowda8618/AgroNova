@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/identity.user.suspended.v1.json",
+  "title": "identity.user.suspended.v1",
+  "description": "Producer SVC-02; partition key user_id; consumers SVC-11, SVC-13 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string"
+    },
+    "identity_version": {
+      "type": "integer"
+    },
+    "suspended": {
+      "type": "boolean"
+    },
+    "until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "roles",
+    "status",
+    "identity_version",
+    "suspended",
+    "reason"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}

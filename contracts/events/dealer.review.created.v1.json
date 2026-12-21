@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/dealer.review.created.v1.json",
+  "title": "dealer.review.created.v1",
+  "description": "Producer SVC-12; partition key dealer_id; consumers SVC-14 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "review_id": {
+      "type": "string"
+    },
+    "dealer_id": {
+      "type": "string"
+    },
+    "farmer_id": {
+      "type": "string"
+    },
+    "rating": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "review_id",
+    "dealer_id",
+    "farmer_id",
+    "rating"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "dealer_id"
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/events/identity.role.changed.v1.json",
+  "title": "identity.role.changed.v1",
+  "description": "Producer SVC-02; partition key user_id; consumers SVC-03, SVC-11, SVC-12, SVC-13 (AGN-DOC-06 \u00a78.2).",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string"
+    },
+    "identity_version": {
+      "type": "integer"
+    },
+    "changed_by": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "roles",
+    "status",
+    "identity_version",
+    "changed_by",
+    "reason"
+  ],
+  "additionalProperties": true,
+  "x-partition-key": "user_id"
+}
