@@ -28,7 +28,7 @@ jobs:
         env: {PYTHON: python}
       - name: Generated artefacts are up to date
         run: |
-          python tools/export_schema.py && python tools/export_contracts.py && python tools/gen_kong.py && tools/gen_proto.sh
+          python tools/export_schema.py && python tools/export_contracts.py && python tools/gen_kong.py && python tools/export_disease_classes.py && tools/gen_proto.sh
           git diff --exit-code -- services/*/migrations/sql contracts infrastructure/kong libs/agn_common/src/agn_proto
       - run: ruff check .
       - run: pytest libs
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service, llm-inference-service, knowledge-service, speech-language-service]
+        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service, llm-inference-service, knowledge-service, speech-language-service, disease-service]
     steps:
       - uses: actions/checkout@v4
       - run: |

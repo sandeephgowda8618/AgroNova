@@ -15,6 +15,7 @@ node_modules/
 !.env.example
 secrets/
 ml/models/
-ml/data/raw/
+ml/data/
 mlruns/
 .DS_Store
+ml/runs/

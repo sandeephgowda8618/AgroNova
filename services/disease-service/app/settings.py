@@ -1,0 +1,23 @@
+from agn_common.config import ServiceSettings
+
+
+class DiseaseSettings(ServiceSettings):
+    service_name: str = "disease-service"
+    grpc_port: int | None = 9108
+    replica_id: str = "disease-1"
+    model_store: str = "ml/models"
+    classifier_model: str = "leaf-classifier"  # MDL-07 (versions under <store>/leaf-classifier/<version>/)
+    gate_model: str = "clip-vit-b32"  # MDL-08
+    media_grpc_target: str = "media-service:9115"
+    knowledge_grpc_target: str = "knowledge-service:9105"
+    speech_grpc_target: str = "speech-language-service:9107"
+    # BR-DIS-001 … 003 and AGN-DOC-16
+    image_max_bytes: int = 10 * 1024 * 1024
+    min_px: int = 224
+    brightness: tuple[float, float] = (40.0, 220.0)
+    min_laplacian_var: float = 400.0  # provisional (OQ-DIS-03)
+    gate_min_leaf_score: float = 0.50
+    max_inflight: int = 4  # dis.inference.max_inflight: beyond this, API-08-001 queues (202)
+    stuck_after_s: int = 300  # Q-DIS-002
+    guidance_passages: int = 3
+    threads: int = 2

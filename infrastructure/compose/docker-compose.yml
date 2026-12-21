@@ -218,6 +218,15 @@ services:
     environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
                   AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models}
 
+  disease-service:
+    <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: disease-service}}
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: disease-service, PORT: "8108", AGN_SERVICE_NAME: disease-service, AGN_GRPC_PORT: "9108",
+                  AGN_MODEL_STORE: /models, AGN_REPLICA_ID: disease-1,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_disease_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_disease"}
+
 volumes:
   pgdata: {}
   kafkadata: {}
