@@ -25,6 +25,9 @@ class KnowledgeSettings(ServiceSettings):
     verify_min: int = 5
     dedupe_jaccard: float = 0.9
     review_age_years: int = 10  # BR-AST-005 (ast.corpus.review_age)
+    # Exact publisher names admitted for synthetic test corpora on development and test stacks (tools/seed_dev.py).
+    # Ignored in production, where only BR-AST-005's approved sources are admitted.
+    test_publishers: list[str] = []
     ocr_min_chars: int = 50
     hnsw_ef_search: int = 100
     reindex_enabled: bool = True

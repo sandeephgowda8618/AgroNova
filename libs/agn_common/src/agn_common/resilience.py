@@ -61,6 +61,15 @@ async def extend_deadline_for_ai() -> None:
     request_deadline.set(time.monotonic() + AI_DEADLINE_S)
 
 
+def start_detached(coro) -> asyncio.Task:
+    """Start background work from inside a request (a manual forecasting run, an ingestion replay). The task keeps
+    the request's context (trace, request id for logs) but not its deadline: otherwise every call it makes fails
+    with "no time left" once the 2 s request budget is spent, long after the 202 was sent."""
+    ctx = contextvars.copy_context()
+    ctx.run(request_deadline.set, None)
+    return asyncio.create_task(coro, context=ctx)
+
+
 def backoff(attempt: int, rng: Callable[[], float] = random.random) -> float:
     """Full-jitter delay before retry number `attempt` (1-based)."""
     return rng() * min(BACKOFF_CAP_S, BACKOFF_BASE_S * 2 ** (attempt - 1))

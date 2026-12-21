@@ -181,7 +181,7 @@ services:
     command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000",
               "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artifacts"]
     volumes: [mlflowdata:/mlflow]
-    ports: ["5000:5000"]
+    ports: ["127.0.0.1:5050:5000"]  # host 5050: macOS AirPlay Receiver holds 5000
     profiles: [ai, all]
 
   # ---------------------------------------------------------------- services (added per phase)
@@ -265,6 +265,7 @@ services:
     profiles: [ai, all]
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: knowledge-service, PORT: "8105", AGN_SERVICE_NAME: knowledge-service, AGN_GRPC_PORT: "9105",
+                  AGN_TEST_PUBLISHERS: '["AgroNova test corpus"]',  # tools/seed_dev.py; ignored in production
                   AGN_MODEL_STORE: /models,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_knowledge_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_knowledge"}
 

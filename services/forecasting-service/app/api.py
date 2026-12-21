@@ -1,9 +1,9 @@
 """REST endpoints API-10-001 … API-10-003 (AGN-DOC-06 §5.10), administrators only."""
-import asyncio
 from typing import Literal
 
 from agn_common.auth import Principal, require_roles
 from agn_common.db import get_session, run_tx
+from agn_common.resilience import start_detached
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -36,7 +36,7 @@ async def trigger(request: Request, body: RunIn | None = None, _: Principal = Ad
     ids = body.series_ids if body else None
     run = await run_tx(session, lambda: s.start_run(session, "MANUAL", ids))
     if request.app.state.settings.environment != "test":  # tests drive execute_run directly
-        task = asyncio.create_task(s.execute_run(run["run_id"], ids))
+        task = start_detached(s.execute_run(run["run_id"], ids))  # not bound by this request's deadline
         s.tasks.add(task)
         task.add_done_callback(s.tasks.discard)
     return JSONResponse(run, status_code=202)

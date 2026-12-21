@@ -314,3 +314,30 @@ def test_no_service_exports_state_it_does_not_own():
     from prometheus_client.metrics import MetricWrapperBase
     unlabelled = [m._name for m in vars(metrics).values() if isinstance(m, MetricWrapperBase) and not m._labelnames]
     assert unlabelled == []
+
+
+# ---------------------------------------------------------------- streams
+async def test_stream_failures_are_agn_errors(faulty):
+    """A streaming call that hits its deadline is PLT_TIMEOUT (504, "try again"), as a unary call is. It surfaced
+    as a raw gRPC error, so a slow media-service turned diagnoses into 500s (TS-08 slow-dependency scenario)."""
+    from grpc.aio import AioRpcError, Metadata
+
+    class Hanging:
+        def __init__(self, _channel) -> None:
+            pass
+
+        def GetObject(self, request, timeout=None, metadata=None):  # noqa: N802 (gRPC method name)
+            async def items():
+                raise AioRpcError(grpc.StatusCode.DEADLINE_EXCEEDED, Metadata(), Metadata(), "Deadline Exceeded")
+                yield  # pragma: no cover
+            return items()
+
+    _, client = faulty
+    c = client()
+    c.rule = CallRule("dealer-service", "messaging-service", frozenset({"GetObject"}), deadline_s=0.5, retries=0)
+    c.breakers["GetObject"] = rz.CircuitBreaker(("dealer-service", "messaging-service", "GetObject"))
+    c.stub = Hanging(None)
+    with pytest.raises(AgnError) as e:
+        async for _ in c.stream("GetObject", REQ):
+            pass
+    assert e.value.code == "PLT_TIMEOUT" and e.value.http_status == 504

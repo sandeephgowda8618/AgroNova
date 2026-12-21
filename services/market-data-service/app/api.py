@@ -1,11 +1,11 @@
 """REST endpoints API-09-001 … API-09-013 (AGN-DOC-06 §5.9)."""
-import asyncio
 from datetime import date, timedelta
 from typing import Literal
 
 from agn_common.auth import Principal, current_principal, require_roles
 from agn_common.db import get_session, run_tx
 from agn_common.errors import AgnError
+from agn_common.resilience import start_detached
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -134,7 +134,7 @@ async def replay(body: ReplayIn, request: Request, p: Principal = Depends(requir
         source = RawPayloadSource(app.state.sessionmaker, body.date_from, body.date_to)
     ingestor = Ingestor(app.state.sessionmaker)
     run_id = await ingestor.start_run(body.kind.upper(), source.name, body.date_from, body.date_to, p.user_id)
-    task = asyncio.create_task(ingestor.execute(run_id, source, body.date_from, body.date_to))
+    task = start_detached(ingestor.execute(run_id, source, body.date_from, body.date_to))  # outlives the request
     app.state.tasks.add(task)
     task.add_done_callback(app.state.tasks.discard)
     return {"run_id": str(run_id), "status": "running"}

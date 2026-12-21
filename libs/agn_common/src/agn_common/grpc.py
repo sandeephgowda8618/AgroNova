@@ -300,7 +300,8 @@ class ServiceClient:
 
     async def stream(self, method: str, request, *, deadline_s: float | None = None):
         """Server stream, consumed with `async for`. Stream RPCs are not retried (their items may already have been
-        used); the bulkhead slot is held until the stream ends. Transport errors surface as grpc.aio.AioRpcError."""
+        used); the bulkhead slot is held until the stream ends. Failures surface as AgnError, as for unary calls
+        (PLT_TIMEOUT, PLT_SERVICE_UNAVAILABLE, ...): a raw gRPC error became a 500 in every streaming caller."""
         breaker = self._admit(method)
         verdict = False
         try:
@@ -313,7 +314,7 @@ class ServiceClient:
         except grpc.aio.AioRpcError as exc:
             self._record(breaker, exc)
             verdict = True
-            raise
+            raise to_agn_error(exc) from exc
         finally:
             if not verdict:
                 breaker.abandon()

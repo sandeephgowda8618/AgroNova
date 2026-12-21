@@ -83,7 +83,8 @@ class KnowledgeService:
     # ------------------------------------------------------------------ admission (API-05-001, BR-AST-005)
     async def add_document(self, session: AsyncSession, actor_id: str, body: dict[str, Any]) -> dict[str, Any]:
         reasons = []
-        if not APPROVED_PUBLISHER.search(body["publisher"]):
+        test_ok = self.s.environment != "production" and body["publisher"] in self.s.test_publishers
+        if not (APPROVED_PUBLISHER.search(body["publisher"]) or test_ok):
             reasons.append({"field": "publisher", "reason": "PUBLISHER_NOT_APPROVED"})
         if FORBIDDEN_LICENCE.search(body.get("licence") or ""):
             reasons.append({"field": "licence", "reason": "LICENCE_NOT_PERMITTED"})

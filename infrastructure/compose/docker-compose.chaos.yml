@@ -1,0 +1,28 @@
+# TS-08 failure injection (AGN-DOC-22 §9, AGN-DOC-19 §12): put toxiproxy between chosen callers and dependencies.
+#   docker compose -f docker-compose.yml -f docker-compose.chaos.yml --profile all up -d
+#   .venv/bin/python -m pytest tests/chaos -m infra
+# toxiproxy's API is on 127.0.0.1:8474 for the tests; nothing else changes.
+services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/proxies.json"]
+    volumes: [../toxiproxy/proxies.json:/config/proxies.json:ro]
+    ports: ["127.0.0.1:8474:8474"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    mem_limit: 64m
+    profiles: [ai, all]
+
+  disease-service:  # slow-dependency scenario: media-service latency
+    environment: {AGN_MEDIA_GRPC_TARGET: "toxiproxy:19115"}
+    depends_on: [toxiproxy]
+
+  identity-service:  # bulk registrations for the event-pipeline scenarios bypass the gateway's per-IP limit
+    ports: ["127.0.0.1:8102:8102"]
+
+  llm-inference-service:  # LLM down: llama-server unreachable (the host process itself keeps running)
+    environment: {AGN_LLAMA_URL: "http://toxiproxy:18081"}
+    depends_on: [toxiproxy]
+
+  assistant-service:  # breaker scenario (knowledge) and network-latency scenario (market)
+    environment: {AGN_KNOWLEDGE_GRPC_TARGET: "toxiproxy:19105", AGN_MARKET_GRPC_TARGET: "toxiproxy:19109"}
+    depends_on: [toxiproxy]

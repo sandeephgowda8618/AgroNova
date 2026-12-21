@@ -295,6 +295,25 @@ def test_backfill_from_archive_csv(client, db):  # FR-MKT-002
     assert kinds == ["BACKFILL", "BACKFILL"]
 
 
+def test_backfill_command(client, db, db_url, tmp_path, monkeypatch, capsys):  # FR-MKT-002: the operator command
+    import csv
+
+    from agn_common.testing import async_url
+    from app.backfill import backfill
+    days = [TODAY - timedelta(days=d) for d in range(500, 490, -1)]
+    path = tmp_path / "archive.csv"
+    rows = [rec(d, 1200 + i) for i, d in enumerate(days)]
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    monkeypatch.setenv("AGN_DATABASE_URL", async_url(db_url))
+    assert client.portal.call(backfill, [path]) == 0
+    assert f"upserted={len(days)}" in capsys.readouterr().out
+    assert db.execute("SELECT count(*) FROM price_observations WHERE trade_date BETWEEN %s AND %s",
+                      (days[0], days[-1])).fetchone()[0] == len(days)
+
+
 def test_daily_ingestion_schedule():  # FR-MKT-001, AGN-DOC-17 §3
     from datetime import datetime
 

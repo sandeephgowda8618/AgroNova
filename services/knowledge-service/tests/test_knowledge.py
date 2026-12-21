@@ -58,6 +58,22 @@ def search(client, query, **kw):
     return tx(client, lambda s: client.app_state.knowledge.search(s, query, **kw))
 
 
+def test_test_publishers_only_outside_production(client, keys, monkeypatch):  # BR-AST-005
+    s = client.app_state.knowledge.s
+    body = {"title": "Synthetic", "publisher": "AgroNova test corpus", "language": "en", "crop_ids": ["tomato"],
+            "media_id": str(uuid.uuid4()), "publication_date": "2026-01-01", "licence": "CC0"}
+
+    def post():
+        return client.post("/api/v1/admin/knowledge/documents", headers=admin(keys), json=body).status_code
+
+    assert post() == 422  # not configured: rejected like any unapproved publisher
+    monkeypatch.setattr(s, "test_publishers", ["AgroNova test corpus"])
+    monkeypatch.setattr(s, "environment", "production")
+    assert post() == 422  # never in production
+    monkeypatch.setattr(s, "environment", "local")
+    assert post() == 202
+
+
 def test_admission_rules(client, keys):  # BR-AST-005, FR-AST-011
     body = {"title": "Blog post", "publisher": "Some Agro Blog", "language": "en", "crop_ids": ["tomato"],
             "media_id": str(uuid.uuid4()), "publication_date": "2024-01-01", "licence": "CC BY-NC 4.0"}

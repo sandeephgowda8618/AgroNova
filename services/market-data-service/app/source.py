@@ -108,12 +108,13 @@ class ArchiveCsvSource:
 
     def __init__(self, csv_bytes: bytes, label: str) -> None:
         self.csv_bytes, self.label = csv_bytes, label
+        self._recs: list[dict[str, Any]] | None = None
 
     async def fetch(self, *, state: str, commodity: str, day: date | None) -> list[SourcePage]:
-        rows = list(csv.DictReader(io.StringIO(self.csv_bytes.decode("utf-8-sig"))))
-        recs = [normalise(r) for r in rows]
-        recs = [r for r in recs if (not state or r["state"] == state) and (not commodity or r["commodity"] == commodity)
-                and (day is None or r["trade_date"] == day)]
+        if self._recs is None:  # parsed once: ingestion asks once per state, commodity and day
+            self._recs = [normalise(r) for r in csv.DictReader(io.StringIO(self.csv_bytes.decode("utf-8-sig")))]
+        recs = [r for r in self._recs if (not state or r["state"] == state)
+                and (not commodity or r["commodity"] == commodity) and (day is None or r["trade_date"] == day)]
         return [SourcePage(request={"archive": self.label, "state": state, "commodity": commodity}, raw=self.csv_bytes,
                            records=recs)]
 

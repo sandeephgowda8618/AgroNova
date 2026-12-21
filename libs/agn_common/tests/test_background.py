@@ -71,3 +71,19 @@ def test_relay_calls_the_real_producer_signature():
     sig = inspect.signature(AIOKafkaProducer.send_and_wait)
     sig.bind(None, *range(len(positional)), **dict.fromkeys(keywords))  # raises TypeError if it does not fit
     assert keywords == {"key", "headers"} and len(positional) == 2  # topic, value
+
+
+async def test_detached_work_does_not_inherit_the_request_deadline():
+    """A manual forecasting run started by a request failed every series with "no time left": the task had
+    inherited the request's 2 s deadline (found on the running stack)."""
+    from agn_common.resilience import remaining, set_deadline, start_detached
+    set_deadline(2.0)
+    assert remaining() is not None
+    seen = await start_detached(_remaining())
+    assert seen is None
+    assert remaining() is not None  # the request itself keeps its deadline
+
+
+async def _remaining():
+    from agn_common.resilience import remaining
+    return remaining()

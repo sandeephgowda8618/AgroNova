@@ -1,0 +1,26 @@
+[
+  {
+    "name": "media",
+    "listen": "0.0.0.0:19115",
+    "upstream": "media-service:9115",
+    "enabled": true
+  },
+  {
+    "name": "knowledge",
+    "listen": "0.0.0.0:19105",
+    "upstream": "knowledge-service:9105",
+    "enabled": true
+  },
+  {
+    "name": "market",
+    "listen": "0.0.0.0:19109",
+    "upstream": "market-data-service:9109",
+    "enabled": true
+  },
+  {
+    "name": "llama",
+    "listen": "0.0.0.0:18081",
+    "upstream": "host.docker.internal:8081",
+    "enabled": true
+  }
+]
