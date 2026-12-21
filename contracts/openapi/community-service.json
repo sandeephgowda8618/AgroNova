@@ -1,0 +1,1068 @@
+{
+ "components": {
+  "schemas": {
+   "ActionIn": {
+    "properties": {
+     "action": {
+      "enum": [
+       "hide",
+       "restore",
+       "dismiss",
+       "warn",
+       "suspend_24h",
+       "suspend_7d",
+       "escalate"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "author_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author Id"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 3,
+      "title": "Reason",
+      "type": "string"
+     },
+     "severe": {
+      "default": false,
+      "title": "Severe",
+      "type": "boolean"
+     },
+     "target_id": {
+      "title": "Target Id",
+      "type": "string"
+     },
+     "target_type": {
+      "enum": [
+       "post",
+       "comment",
+       "message",
+       "dealer"
+      ],
+      "title": "Target Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "target_type",
+     "target_id",
+     "action",
+     "reason"
+    ],
+    "title": "ActionIn",
+    "type": "object"
+   },
+   "CommentIn": {
+    "properties": {
+     "body": {
+      "maxLength": 8000,
+      "title": "Body",
+      "type": "string"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     }
+    },
+    "required": [
+     "body"
+    ],
+    "title": "CommentIn",
+    "type": "object"
+   },
+   "CommentPatch": {
+    "properties": {
+     "body": {
+      "maxLength": 8000,
+      "title": "Body",
+      "type": "string"
+     }
+    },
+    "required": [
+     "body"
+    ],
+    "title": "CommentPatch",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "PostIn": {
+    "properties": {
+     "body": {
+      "maxLength": 20000,
+      "title": "Body",
+      "type": "string"
+     },
+     "crop_codes": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Crop Codes",
+      "type": "array"
+     },
+     "district_code": {
+      "anyOf": [
+       {
+        "maxLength": 8,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "District Code"
+     },
+     "image_media_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Image Media Ids",
+      "type": "array"
+     },
+     "language": {
+      "enum": [
+       "en",
+       "hi",
+       "kn",
+       "te",
+       "ta"
+      ],
+      "title": "Language",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 400,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "body",
+     "language",
+     "crop_codes"
+    ],
+    "title": "PostIn",
+    "type": "object"
+   },
+   "PostPatch": {
+    "properties": {
+     "body": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Body"
+     },
+     "crop_codes": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 20,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop Codes"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 400,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "title": "PostPatch",
+    "type": "object"
+   },
+   "ReportIn": {
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "reason": {
+      "enum": [
+       "spam",
+       "abuse",
+       "harassment",
+       "misinformation",
+       "illegal",
+       "fraud",
+       "other"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "target_id": {
+      "title": "Target Id",
+      "type": "string"
+     },
+     "target_type": {
+      "enum": [
+       "post",
+       "comment",
+       "message",
+       "dealer"
+      ],
+      "title": "Target Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "target_type",
+     "target_id",
+     "reason"
+    ],
+    "title": "ReportIn",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   },
+   "VoteIn": {
+    "properties": {
+     "target_id": {
+      "title": "Target Id",
+      "type": "string"
+     },
+     "target_type": {
+      "enum": [
+       "post",
+       "comment"
+      ],
+      "title": "Target Type",
+      "type": "string"
+     },
+     "value": {
+      "enum": [
+       -1,
+       0,
+       1
+      ],
+      "title": "Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "target_type",
+     "target_id",
+     "value"
+    ],
+    "title": "VoteIn",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "community-service"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/comments/{comment_id}": {
+   "delete": {
+    "operationId": "delete_comment_api_v1_comments__comment_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "comment_id",
+      "required": true,
+      "schema": {
+       "title": "Comment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Comment"
+   },
+   "patch": {
+    "operationId": "edit_comment_api_v1_comments__comment_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "comment_id",
+      "required": true,
+      "schema": {
+       "title": "Comment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommentPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Comment"
+   }
+  },
+  "/api/v1/comments/{comment_id}/verification": {
+   "delete": {
+    "operationId": "revoke_api_v1_comments__comment_id__verification_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "comment_id",
+      "required": true,
+      "schema": {
+       "title": "Comment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Revoke"
+   },
+   "post": {
+    "operationId": "verify_api_v1_comments__comment_id__verification_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "comment_id",
+      "required": true,
+      "schema": {
+       "title": "Comment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verify"
+   }
+  },
+  "/api/v1/moderation/actions": {
+   "post": {
+    "operationId": "act_api_v1_moderation_actions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Act"
+   }
+  },
+  "/api/v1/moderation/queue": {
+   "get": {
+    "operationId": "queue_api_v1_moderation_queue_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Queue"
+   }
+  },
+  "/api/v1/posts": {
+   "get": {
+    "operationId": "feed_api_v1_posts_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "new",
+       "enum": [
+        "new",
+        "top",
+        "unanswered"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "crop",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     },
+     {
+      "in": "query",
+      "name": "district",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "District"
+      }
+     },
+     {
+      "in": "query",
+      "name": "language",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi",
+          "kn",
+          "te",
+          "ta"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Language"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Feed"
+   },
+   "post": {
+    "operationId": "create_post_api_v1_posts_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PostIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Post"
+   }
+  },
+  "/api/v1/posts/search": {
+   "get": {
+    "operationId": "search_api_v1_posts_search_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 2,
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search"
+   }
+  },
+  "/api/v1/posts/{post_id}": {
+   "delete": {
+    "operationId": "delete_post_api_v1_posts__post_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "post_id",
+      "required": true,
+      "schema": {
+       "title": "Post Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Post"
+   },
+   "get": {
+    "operationId": "get_post_api_v1_posts__post_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "post_id",
+      "required": true,
+      "schema": {
+       "title": "Post Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Post"
+   },
+   "patch": {
+    "operationId": "edit_post_api_v1_posts__post_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "post_id",
+      "required": true,
+      "schema": {
+       "title": "Post Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PostPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Post"
+   }
+  },
+  "/api/v1/posts/{post_id}/comments": {
+   "post": {
+    "operationId": "comment_api_v1_posts__post_id__comments_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "post_id",
+      "required": true,
+      "schema": {
+       "title": "Post Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Comment"
+   }
+  },
+  "/api/v1/posts/{post_id}/translation": {
+   "get": {
+    "operationId": "translation_api_v1_posts__post_id__translation_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "post_id",
+      "required": true,
+      "schema": {
+       "title": "Post Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lang",
+      "required": true,
+      "schema": {
+       "enum": [
+        "en",
+        "hi",
+        "kn",
+        "te",
+        "ta"
+       ],
+       "title": "Lang",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Translation"
+   }
+  },
+  "/api/v1/reports": {
+   "post": {
+    "operationId": "report_api_v1_reports_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Report"
+   }
+  },
+  "/api/v1/votes": {
+   "put": {
+    "operationId": "vote_api_v1_votes_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Vote"
+   }
+  }
+ }
+}

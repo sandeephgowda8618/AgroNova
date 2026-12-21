@@ -5,6 +5,14 @@ on:
     branches: [main]
 
 jobs:
+  commits:  # AGN-DOC-21 §3: the squash-merge title is the commit, so the PR title is checked
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/release.py check-commit "$TITLE"
+        env: {TITLE: "${{ github.event.pull_request.title }}"}
+
   python:
     runs-on: ubuntu-latest
     services:
@@ -16,6 +24,7 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # the contract gate compares with the base commit
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client ffmpeg
@@ -47,6 +56,16 @@ jobs:
               (cd "$d" && { pip install -q -e ".[test]" || pip install -q -e .; } && pytest) || exit 1
             fi
           done
+      - name: Contract compatibility (AGN-DOC-21 §6, §7.1; NFR-PLT-MNT-003)
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          python tools/export_openapi.py --check
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python tools/release.py compat --base "$(git merge-base "$BASE" HEAD)"
+          else
+            echo "no base commit to compare with"
+          fi
 
   web:
     runs-on: ubuntu-latest

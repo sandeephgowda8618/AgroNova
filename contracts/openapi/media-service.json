@@ -1,0 +1,251 @@
+{
+ "components": {
+  "schemas": {
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "StartUploadIn": {
+    "properties": {
+     "content_type": {
+      "maxLength": 60,
+      "title": "Content Type",
+      "type": "string"
+     },
+     "purpose": {
+      "description": "diagnosis_image, community_image, message_image, voice_note, assistant_audio, verification_document, knowledge_document, dealer_photo",
+      "maxLength": 40,
+      "title": "Purpose",
+      "type": "string"
+     },
+     "size": {
+      "exclusiveMinimum": 0.0,
+      "title": "Size",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "purpose",
+     "content_type",
+     "size"
+    ],
+    "title": "StartUploadIn",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "media-service"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/media/uploads": {
+   "post": {
+    "description": "API-15-001: returns a presigned PUT URL for the file.",
+    "operationId": "start_api_v1_media_uploads_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartUploadIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start",
+    "tags": [
+     "media"
+    ]
+   }
+  },
+  "/api/v1/media/uploads/{upload_id}/complete": {
+   "post": {
+    "description": "API-15-002: validate by content, re-encode images without EXIF, store; returns media_id.",
+    "operationId": "complete_api_v1_media_uploads__upload_id__complete_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "upload_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Upload Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Complete",
+    "tags": [
+     "media"
+    ]
+   }
+  },
+  "/api/v1/media/{media_id}": {
+   "delete": {
+    "description": "API-15-004.",
+    "operationId": "delete_api_v1_media__media_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "media_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Media Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete",
+    "tags": [
+     "media"
+    ]
+   },
+   "get": {
+    "description": "API-15-003: 302 to a 10-minute signed URL (attachment, nosniff).",
+    "operationId": "read_api_v1_media__media_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "media_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Media Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read",
+    "tags": [
+     "media"
+    ]
+   }
+  }
+ }
+}

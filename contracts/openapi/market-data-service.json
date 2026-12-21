@@ -1,0 +1,856 @@
+{
+ "components": {
+  "schemas": {
+   "AlertIn": {
+    "properties": {
+     "commodity": {
+      "maxLength": 30,
+      "title": "Commodity",
+      "type": "string"
+     },
+     "direction": {
+      "enum": [
+       "above",
+       "below"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "market": {
+      "maxLength": 40,
+      "title": "Market",
+      "type": "string"
+     },
+     "threshold": {
+      "exclusiveMaximum": 1000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Threshold",
+      "type": "number"
+     }
+    },
+    "required": [
+     "commodity",
+     "market",
+     "direction",
+     "threshold"
+    ],
+    "title": "AlertIn",
+    "type": "object"
+   },
+   "AlertPatch": {
+    "properties": {
+     "direction": {
+      "anyOf": [
+       {
+        "enum": [
+         "above",
+         "below"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direction"
+     },
+     "renew": {
+      "default": false,
+      "title": "Renew",
+      "type": "boolean"
+     },
+     "threshold": {
+      "anyOf": [
+       {
+        "exclusiveMaximum": 1000000.0,
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Threshold"
+     }
+    },
+    "title": "AlertPatch",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "ReplayIn": {
+    "properties": {
+     "from": {
+      "format": "date",
+      "title": "From",
+      "type": "string"
+     },
+     "kind": {
+      "default": "replay",
+      "enum": [
+       "backfill",
+       "replay"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "source": {
+      "default": "raw",
+      "enum": [
+       "raw",
+       "api"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "to": {
+      "format": "date",
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from",
+     "to"
+    ],
+    "title": "ReplayIn",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "market-data-service"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/admin/ingestion/quarantine": {
+   "get": {
+    "operationId": "quarantine_api_v1_admin_ingestion_quarantine_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "run_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Run Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Quarantine"
+   }
+  },
+  "/api/v1/admin/ingestion/replays": {
+   "post": {
+    "operationId": "replay_api_v1_admin_ingestion_replays_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplayIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay"
+   }
+  },
+  "/api/v1/admin/ingestion/runs": {
+   "get": {
+    "operationId": "runs_api_v1_admin_ingestion_runs_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Runs"
+   }
+  },
+  "/api/v1/alerts": {
+   "get": {
+    "operationId": "list_alerts_api_v1_alerts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Alerts"
+   },
+   "post": {
+    "operationId": "create_alert_api_v1_alerts_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AlertIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Alert"
+   }
+  },
+  "/api/v1/alerts/{alert_id}": {
+   "delete": {
+    "operationId": "delete_alert_api_v1_alerts__alert_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "alert_id",
+      "required": true,
+      "schema": {
+       "title": "Alert Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Alert"
+   },
+   "patch": {
+    "operationId": "patch_alert_api_v1_alerts__alert_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "alert_id",
+      "required": true,
+      "schema": {
+       "title": "Alert Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AlertPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Alert"
+   }
+  },
+  "/api/v1/commodities": {
+   "get": {
+    "operationId": "commodities_api_v1_commodities_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Commodities"
+   }
+  },
+  "/api/v1/forecasts": {
+   "get": {
+    "operationId": "forecasts_api_v1_forecasts_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "series_id",
+      "required": true,
+      "schema": {
+       "maxLength": 80,
+       "title": "Series Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "granularity",
+      "required": false,
+      "schema": {
+       "default": "weekly",
+       "enum": [
+        "weekly",
+        "monthly"
+       ],
+       "title": "Granularity",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Forecasts"
+   }
+  },
+  "/api/v1/markets": {
+   "get": {
+    "operationId": "markets_api_v1_markets_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "lat",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 37.5,
+         "minimum": 6.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lat"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 97.5,
+         "minimum": 68.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lon"
+      }
+     },
+     {
+      "in": "query",
+      "name": "commodity",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Commodity"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Markets"
+   }
+  },
+  "/api/v1/prices/compare": {
+   "get": {
+    "operationId": "compare_api_v1_prices_compare_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "commodity",
+      "required": true,
+      "schema": {
+       "title": "Commodity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "price",
+       "enum": [
+        "price",
+        "distance"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lat",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 37.5,
+         "minimum": 6.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lat"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 97.5,
+         "minimum": 68.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lon"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare"
+   }
+  },
+  "/api/v1/prices/history": {
+   "get": {
+    "operationId": "history_api_v1_prices_history_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "commodity",
+      "required": true,
+      "schema": {
+       "title": "Commodity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "market",
+      "required": true,
+      "schema": {
+       "title": "Market",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "granularity",
+      "required": false,
+      "schema": {
+       "default": "daily",
+       "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+       ],
+       "title": "Granularity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "History"
+   }
+  },
+  "/api/v1/prices/latest": {
+   "get": {
+    "operationId": "latest_api_v1_prices_latest_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "commodity",
+      "required": true,
+      "schema": {
+       "title": "Commodity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "market",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lat",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 37.5,
+         "minimum": 6.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lat"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 97.5,
+         "minimum": 68.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lon"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Latest"
+   }
+  }
+ }
+}

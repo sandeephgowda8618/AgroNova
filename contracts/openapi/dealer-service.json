@@ -1,0 +1,742 @@
+{
+ "components": {
+  "schemas": {
+   "DealerIn": {
+    "properties": {
+     "address": {
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Address",
+      "type": "string"
+     },
+     "categories": {
+      "items": {
+       "enum": [
+        "seed",
+        "fertiliser",
+        "pesticide",
+        "equipment"
+       ],
+       "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Categories",
+      "type": "array"
+     },
+     "district_code": {
+      "maxLength": 8,
+      "title": "District Code",
+      "type": "string"
+     },
+     "licence_numbers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "propertyNames": {
+       "enum": [
+        "seed",
+        "fertiliser",
+        "pesticide",
+        "equipment"
+       ]
+      },
+      "title": "Licence Numbers",
+      "type": "object"
+     },
+     "location": {
+      "$ref": "#/components/schemas/Location"
+     },
+     "opening_hours": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "items": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "type": "array"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opening Hours"
+     },
+     "photo_media_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Photo Media Ids",
+      "type": "array"
+     },
+     "shop_name": {
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Shop Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shop_name",
+     "address",
+     "district_code",
+     "location",
+     "categories"
+    ],
+    "title": "DealerIn",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "InquiryIn": {
+    "properties": {
+     "category": {
+      "enum": [
+       "seed",
+       "fertiliser",
+       "pesticide",
+       "equipment"
+      ],
+      "title": "Category",
+      "type": "string"
+     }
+    },
+    "required": [
+     "category"
+    ],
+    "title": "InquiryIn",
+    "type": "object"
+   },
+   "Location": {
+    "properties": {
+     "lat": {
+      "maximum": 37.5,
+      "minimum": 6.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 97.5,
+      "minimum": 68.0,
+      "title": "Lon",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ],
+    "title": "Location",
+    "type": "object"
+   },
+   "ReplyIn": {
+    "properties": {
+     "text": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "ReplyIn",
+    "type": "object"
+   },
+   "ReviewIn": {
+    "properties": {
+     "rating": {
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Rating",
+      "type": "integer"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "rating"
+    ],
+    "title": "ReviewIn",
+    "type": "object"
+   },
+   "ReviewPatch": {
+    "properties": {
+     "clear_text": {
+      "default": false,
+      "title": "Clear Text",
+      "type": "boolean"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "maximum": 5.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "title": "ReviewPatch",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "dealer-service"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/dealers/me": {
+   "get": {
+    "operationId": "me_api_v1_dealers_me_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Me"
+   },
+   "put": {
+    "operationId": "put_me_api_v1_dealers_me_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DealerIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Me"
+   }
+  },
+  "/api/v1/dealers/search": {
+   "get": {
+    "operationId": "search_api_v1_dealers_search_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "lat",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 37.5,
+         "minimum": 6.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lat"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 97.5,
+         "minimum": 68.0,
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lon"
+      }
+     },
+     {
+      "in": "query",
+      "name": "district",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 8,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "District"
+      }
+     },
+     {
+      "in": "query",
+      "name": "radius_km",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Radius Km"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "seed",
+          "fertiliser",
+          "pesticide",
+          "equipment"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "in": "query",
+      "name": "open_now",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Open Now",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search"
+   }
+  },
+  "/api/v1/dealers/{dealer_id}": {
+   "get": {
+    "operationId": "get_dealer_api_v1_dealers__dealer_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dealer_id",
+      "required": true,
+      "schema": {
+       "title": "Dealer Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dealer"
+   }
+  },
+  "/api/v1/dealers/{dealer_id}/inquiries": {
+   "post": {
+    "operationId": "inquiry_api_v1_dealers__dealer_id__inquiries_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dealer_id",
+      "required": true,
+      "schema": {
+       "title": "Dealer Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InquiryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Inquiry"
+   }
+  },
+  "/api/v1/dealers/{dealer_id}/reviews": {
+   "get": {
+    "operationId": "reviews_api_v1_dealers__dealer_id__reviews_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dealer_id",
+      "required": true,
+      "schema": {
+       "title": "Dealer Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reviews"
+   },
+   "post": {
+    "operationId": "create_review_api_v1_dealers__dealer_id__reviews_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dealer_id",
+      "required": true,
+      "schema": {
+       "title": "Dealer Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Review"
+   }
+  },
+  "/api/v1/reviews/{review_id}": {
+   "patch": {
+    "operationId": "edit_review_api_v1_reviews__review_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "review_id",
+      "required": true,
+      "schema": {
+       "title": "Review Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Review"
+   }
+  },
+  "/api/v1/reviews/{review_id}/reply": {
+   "post": {
+    "operationId": "reply_api_v1_reviews__review_id__reply_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "review_id",
+      "required": true,
+      "schema": {
+       "title": "Review Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reply"
+   }
+  }
+ }
+}

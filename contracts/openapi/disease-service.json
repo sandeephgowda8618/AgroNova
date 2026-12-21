@@ -1,0 +1,574 @@
+{
+ "components": {
+  "schemas": {
+   "ConsentIn": {
+    "properties": {
+     "consented": {
+      "title": "Consented",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "consented"
+    ],
+    "title": "ConsentIn",
+    "type": "object"
+   },
+   "DiagnoseIn": {
+    "properties": {
+     "crop_hint": {
+      "anyOf": [
+       {
+        "enum": [
+         "tomato",
+         "potato",
+         "maize",
+         "rice",
+         "wheat"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop Hint"
+     },
+     "media_id": {
+      "title": "Media Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "media_id"
+    ],
+    "title": "DiagnoseIn",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "LabelIn": {
+    "properties": {
+     "class_code": {
+      "maxLength": 60,
+      "minLength": 3,
+      "title": "Class Code",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "class_code"
+    ],
+    "title": "LabelIn",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "disease-service"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/v1/admin/disease-models": {
+   "get": {
+    "operationId": "models_api_v1_admin_disease_models_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Models"
+   }
+  },
+  "/api/v1/admin/disease-models/rollback": {
+   "post": {
+    "operationId": "rollback_api_v1_admin_disease_models_rollback_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Rollback"
+   }
+  },
+  "/api/v1/admin/disease-models/training-export": {
+   "get": {
+    "operationId": "export_api_v1_admin_disease_models_training_export_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 10000,
+       "maximum": 100000,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export"
+   }
+  },
+  "/api/v1/admin/disease-models/{version}/promote": {
+   "post": {
+    "operationId": "promote_api_v1_admin_disease_models__version__promote_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Promote"
+   }
+  },
+  "/api/v1/diagnoses": {
+   "get": {
+    "operationId": "history_api_v1_diagnoses_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "History"
+   },
+   "post": {
+    "operationId": "diagnose_api_v1_diagnoses_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "language",
+      "required": false,
+      "schema": {
+       "default": "en",
+       "enum": [
+        "en",
+        "hi",
+        "kn",
+        "te",
+        "ta"
+       ],
+       "title": "Language",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DiagnoseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Diagnose"
+   }
+  },
+  "/api/v1/diagnoses/training-consent": {
+   "put": {
+    "operationId": "consent_api_v1_diagnoses_training_consent_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Consent"
+   }
+  },
+  "/api/v1/diagnoses/{diagnosis_id}": {
+   "delete": {
+    "operationId": "delete_api_v1_diagnoses__diagnosis_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "diagnosis_id",
+      "required": true,
+      "schema": {
+       "title": "Diagnosis Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete"
+   },
+   "get": {
+    "operationId": "get_api_v1_diagnoses__diagnosis_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "diagnosis_id",
+      "required": true,
+      "schema": {
+       "title": "Diagnosis Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "language",
+      "required": false,
+      "schema": {
+       "default": "en",
+       "enum": [
+        "en",
+        "hi",
+        "kn",
+        "te",
+        "ta"
+       ],
+       "title": "Language",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get"
+   }
+  },
+  "/api/v1/diagnoses/{diagnosis_id}/guidance/audio": {
+   "get": {
+    "operationId": "audio_api_v1_diagnoses__diagnosis_id__guidance_audio_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "diagnosis_id",
+      "required": true,
+      "schema": {
+       "title": "Diagnosis Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "language",
+      "required": false,
+      "schema": {
+       "default": "en",
+       "enum": [
+        "en",
+        "hi",
+        "kn",
+        "te",
+        "ta"
+       ],
+       "title": "Language",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Audio"
+   }
+  },
+  "/api/v1/diagnoses/{diagnosis_id}/labels": {
+   "post": {
+    "operationId": "label_api_v1_diagnoses__diagnosis_id__labels_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "diagnosis_id",
+      "required": true,
+      "schema": {
+       "title": "Diagnosis Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LabelIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Label"
+   }
+  }
+ }
+}
