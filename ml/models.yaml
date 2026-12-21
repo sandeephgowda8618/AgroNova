@@ -1,0 +1,116 @@
+# AGN-DOC-12 §3/§5 model inventory, pinned to full Hugging Face commit SHAs (checked 2026-12-21).
+# tools/download_models.py is the only writer of the model store (ml/models, mounted read-only at /models).
+models:
+  - id: qwen3-1.7b-q4km            # MDL-01
+    version: 1.0.0
+    repo: Qwen/Qwen3-1.7B-GGUF
+    revision: 90862c4b9d2787eaed51d12237eafdfe7c5f6077
+    allow: [Qwen3-1.7B-Q8_0.gguf, LICENSE, README.md]
+    licence: Apache-2.0
+    gated: false
+    format: gguf
+    quantisation: Q4_K_M
+    convert: llama_requantize       # RC-012: the official repo publishes Q8_0 only
+    service: llm-inference-service
+  - id: bge-m3                     # MDL-02
+    version: 1.0.0
+    repo: BAAI/bge-m3
+    revision: 5617a9f61b028005a4858fdac845db406aefb181
+    allow: ["onnx/*", LICENSE, README.md]
+    licence: MIT
+    gated: false
+    format: onnx
+    quantisation: int8-dynamic
+    convert: onnx_int8
+    service: knowledge-service
+  - id: bge-reranker-v2-m3         # MDL-03
+    version: 1.0.0
+    repo: BAAI/bge-reranker-v2-m3
+    revision: 953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e
+    allow: [model.safetensors, config.json, tokenizer.json, tokenizer_config.json, sentencepiece.bpe.model,
+            special_tokens_map.json, README.md]
+    licence: Apache-2.0
+    gated: false
+    format: onnx
+    quantisation: int8-dynamic
+    convert: optimum_onnx_int8_reranker
+    service: knowledge-service
+  - id: whisper-small-ct2          # MDL-04E (CTranslate2 conversion of openai/whisper-small, RC-012)
+    version: 1.0.0
+    repo: Systran/faster-whisper-small
+    revision: 536b0662742c02347bc0e980a01041f333bce120
+    allow: [model.bin, config.json, tokenizer.json, vocabulary.txt, README.md]
+    licence: MIT
+    gated: false
+    format: ctranslate2
+    quantisation: int8 (at load)
+    convert: none
+    service: speech-language-service
+  - id: clip-vit-b32               # MDL-08
+    version: 1.0.0
+    repo: openai/clip-vit-base-patch32
+    revision: 3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268
+    allow: [pytorch_model.bin, config.json, preprocessor_config.json, tokenizer.json, tokenizer_config.json,
+            vocab.json, merges.txt, special_tokens_map.json, README.md]
+    licence: MIT
+    gated: false
+    format: onnx
+    quantisation: fp32
+    convert: clip_leaf_gate
+    service: disease-service
+  - id: chronos-bolt-small         # MDL-09
+    version: 1.0.0
+    repo: amazon/chronos-bolt-small
+    revision: a910a04544e1ca518777f0ebc30f0ca2a0ea08bb
+    allow: [model.safetensors, config.json, README.md]
+    licence: Apache-2.0
+    gated: false
+    format: safetensors
+    quantisation: fp32
+    convert: none
+    service: forecasting-service
+  # Gated (accept the terms on Hugging Face, then `hf auth login`; the token is never committed or used at run time).
+  - id: indic-conformer-600m       # MDL-04
+    version: 1.0.0
+    repo: ai4bharat/indic-conformer-600m-multilingual
+    revision: 2a77d305038dfc502fd9464e7d028b90381976cb
+    allow: ["*"]
+    licence: MIT
+    gated: true
+    format: onnx
+    quantisation: fp32
+    convert: none
+    service: speech-language-service
+  - id: indictrans2-en-indic-200m  # MDL-05
+    version: 1.0.0
+    repo: ai4bharat/indictrans2-en-indic-dist-200M
+    revision: 2cfd0a20057756d756bf3e53528f492afc52f91a
+    allow: [model.safetensors, "*.json", "*.model", "*.py", "dict.*", README.md, LICENSE]
+    licence: MIT
+    gated: true
+    format: safetensors
+    quantisation: fp32
+    convert: none
+    service: speech-language-service
+  - id: indictrans2-indic-en-200m  # MDL-05
+    version: 1.0.0
+    repo: ai4bharat/indictrans2-indic-en-dist-200M
+    revision: d66a2122ad6d28184f3dc3797b652bd80ae3f65f
+    allow: [model.safetensors, "*.json", "*.model", "*.py", "dict.*", README.md, LICENSE]
+    licence: MIT
+    gated: true
+    format: safetensors
+    quantisation: fp32
+    convert: none
+    service: speech-language-service
+  - id: indic-parler-tts           # MDL-06
+    version: 1.0.0
+    repo: ai4bharat/indic-parler-tts
+    revision: 660bc53c64ae83150613264111708a0465211237
+    allow: [model.safetensors, "*.json", "*.model", README.md]
+    licence: Apache-2.0
+    gated: true
+    format: safetensors
+    quantisation: fp32
+    convert: none
+    service: speech-language-service

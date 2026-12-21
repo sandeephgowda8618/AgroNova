@@ -1,0 +1,262 @@
+"""Model download job (AGN-DOC-12 §5): read ml/models.yaml → fetch the pinned revision → verify SHA-256 →
+convert → smoke test → install under ml/models/<id>/<short-sha>/ → point `current` at it.
+
+The model store is written only by this job. The committed manifest (ml/manifests/<id>.json) records
+the SHA-256 of every downloaded file the first time; later downloads must match it.
+
+    .venv/bin/python tools/download_models.py                 # every non-gated model
+    .venv/bin/python tools/download_models.py bge-m3 ...      # selected models
+    .venv/bin/python tools/download_models.py --gated         # also gated ones (needs `hf auth login`)
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+STORE = Path(os.environ.get("AGN_MODEL_STORE", ROOT / "ml" / "models"))
+MANIFESTS = ROOT / "ml" / "manifests"
+
+# AGN-DOC-16 §7 leaf-gate prompts (the five diagnosable crops of AGN-DOC-02 §4.2).
+GATE_CROPS = ["tomato", "potato", "maize", "rice", "wheat"]
+GATE_LEAF = [f"a close-up photo of a {c} leaf" for c in GATE_CROPS] + ["a photo of a diseased plant leaf",
+                                                                      "a photo of a green leaf"]
+GATE_OTHER = ["a photo of a person", "a photo of an animal", "a photo of a document or screen",
+              "a photo of a whole field", "a photo of fruit or vegetables", "a photo of soil", "a photo of a room",
+              "a photo of a vehicle"]
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def log(msg: str) -> None:
+    print(f"[models] {msg}", flush=True)
+
+
+# ------------------------------------------------------------------ conversions (each writes into `out`)
+def convert_none(src: Path, out: Path, spec: dict) -> None:
+    for p in src.rglob("*"):
+        if p.is_file() and ".cache" not in p.parts:
+            dst = out / p.relative_to(src)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, dst)
+
+
+def convert_llama_requantize(src: Path, out: Path, spec: dict) -> None:
+    """RC-012: Qwen publishes Q8_0 only; Q4_K_M is produced with llama.cpp's own quantiser."""
+    q8 = next(src.glob("*Q8_0.gguf"))
+    tool = shutil.which("llama-quantize")
+    if not tool:
+        raise SystemExit("llama-quantize not found: brew install llama.cpp")
+    subprocess.run([tool, "--allow-requantize", str(q8), str(out / "Qwen3-1.7B-Q4_K_M.gguf"), "Q4_K_M"], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for extra in ("LICENSE", "README.md"):
+        if (src / extra).exists():
+            shutil.copy2(src / extra, out / extra)
+
+
+def _copy_tokenizer(src: Path, out: Path) -> None:
+    for name in ("tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "sentencepiece.bpe.model",
+                 "config.json"):
+        for cand in (src / name, src / "onnx" / name):
+            if cand.exists():
+                shutil.copy2(cand, out / name)
+                break
+
+
+def convert_onnx_int8(src: Path, out: Path, spec: dict) -> None:
+    """BGE-M3 ships an fp32 ONNX graph; int8 dynamic quantisation per AGN-DOC-12 §3."""
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    quantize_dynamic(str(src / "onnx" / "model.onnx"), str(out / "model.onnx"), weight_type=QuantType.QInt8,
+                     use_external_data_format=False)
+    _copy_tokenizer(src, out)
+
+
+def convert_optimum_onnx_int8_reranker(src: Path, out: Path, spec: dict) -> None:
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    from optimum.onnxruntime import ORTModelForSequenceClassification
+    tmp = out.parent / (out.name + ".fp32")
+    ORTModelForSequenceClassification.from_pretrained(str(src), export=True).save_pretrained(tmp)
+    quantize_dynamic(str(tmp / "model.onnx"), str(out / "model.onnx"), weight_type=QuantType.QInt8)
+    _copy_tokenizer(src, out)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def convert_clip_leaf_gate(src: Path, out: Path, spec: dict) -> None:
+    """AGN-DOC-16 §7: image and text encoders exported separately to ONNX."""
+    import torch
+    from transformers import CLIPModel
+
+    model = CLIPModel.from_pretrained(str(src)).eval()
+
+    class Image(torch.nn.Module):
+        def forward(self, pixel_values):
+            return model.get_image_features(pixel_values=pixel_values)
+
+    class Text(torch.nn.Module):
+        def forward(self, input_ids, attention_mask):
+            return model.get_text_features(input_ids=input_ids, attention_mask=attention_mask)
+
+    with torch.no_grad():
+        torch.onnx.export(Image(), (torch.zeros(1, 3, 224, 224),), str(out / "image_encoder.onnx"),
+                          input_names=["pixel_values"], output_names=["image_embeds"],
+                          dynamic_axes={"pixel_values": {0: "batch"}, "image_embeds": {0: "batch"}}, opset_version=17,
+                          dynamo=False)
+        ids = torch.ones(2, 16, dtype=torch.long)
+        torch.onnx.export(Text(), (ids, ids), str(out / "text_encoder.onnx"),
+                          input_names=["input_ids", "attention_mask"], output_names=["text_embeds"],
+                          dynamic_axes={"input_ids": {0: "batch", 1: "seq"}, "attention_mask": {0: "batch", 1: "seq"},
+                                        "text_embeds": {0: "batch"}}, opset_version=17, dynamo=False)
+    for name in ("tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt", "special_tokens_map.json",
+                 "preprocessor_config.json", "config.json"):
+        if (src / name).exists():
+            shutil.copy2(src / name, out / name)
+    (out / "prompts.json").write_text(json.dumps({"leaf": GATE_LEAF, "other": GATE_OTHER, "logit_scale": 100.0,
+                                                  "threshold": 0.5}, indent=2))
+
+
+CONVERTERS = {"none": convert_none, "llama_requantize": convert_llama_requantize, "onnx_int8": convert_onnx_int8,
+              "optimum_onnx_int8_reranker": convert_optimum_onnx_int8_reranker, "clip_leaf_gate": convert_clip_leaf_gate}
+
+
+# ------------------------------------------------------------------ smoke tests (fixed input → recorded output hash)
+def _digest(values) -> str:
+    import numpy as np
+    return hashlib.sha256(np.round(np.asarray(values, dtype="float64"), 3).tobytes()).hexdigest()[:16]
+
+
+def smoke(spec: dict, out: Path) -> str:
+    kind = spec["id"]
+    if kind.startswith("qwen3"):
+        return f"gguf {(out / 'Qwen3-1.7B-Q4_K_M.gguf').stat().st_size}"
+    if kind in ("bge-m3", "bge-reranker-v2-m3"):
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        tok = Tokenizer.from_file(str(out / "tokenizer.json"))
+        sess = ort.InferenceSession(str(out / "model.onnx"), providers=["CPUExecutionProvider"])
+        pair = kind != "bge-m3"
+        enc = tok.encode("tomato leaf curl", "whitefly spreads leaf curl virus") if pair else tok.encode("tomato leaf curl")
+        names = {i.name for i in sess.get_inputs()}
+        feed = {"input_ids": [enc.ids], "attention_mask": [enc.attention_mask]}
+        import numpy as np
+        res = sess.run(None, {k: np.array(v, dtype=np.int64) for k, v in feed.items() if k in names})
+        return f"out {_digest(res[0].ravel()[:8])} shape {list(res[0].shape)}"
+    if kind == "whisper-small-ct2":
+        import numpy as np
+        from faster_whisper import WhisperModel
+        model = WhisperModel(str(out), device="cpu", compute_type="int8")
+        segments, info = model.transcribe(np.zeros(16000, dtype=np.float32), language="en")
+        list(segments)
+        return f"loaded duration {info.duration}"
+    if kind == "clip-vit-b32":
+        import numpy as np
+        import onnxruntime as ort
+        img = ort.InferenceSession(str(out / "image_encoder.onnx"), providers=["CPUExecutionProvider"])
+        e = img.run(None, {"pixel_values": np.zeros((1, 3, 224, 224), dtype=np.float32)})[0]
+        return f"image {_digest(e.ravel()[:8])} dim {e.shape[1]}"
+    if kind == "chronos-bolt-small":
+        import torch
+        from chronos import BaseChronosPipeline
+        pipe = BaseChronosPipeline.from_pretrained(str(out), device_map="cpu", torch_dtype=torch.float32)
+        q, mean = pipe.predict_quantiles(torch.arange(60, dtype=torch.float32)[None], prediction_length=7,
+                                         quantile_levels=[0.1, 0.5, 0.9])
+        return f"median {_digest(mean[0].numpy())}"
+    return "files present"
+
+
+# ------------------------------------------------------------------ job
+def install(spec: dict) -> None:
+    from huggingface_hub import snapshot_download
+
+    short = spec["revision"][:7]
+    dest = STORE / spec["id"] / short
+    if dest.exists():
+        log(f"{spec['id']}@{short} already installed")
+        _point_current(spec["id"], short)
+        return
+    staging = STORE / ".staging" / spec["id"]
+    shutil.rmtree(staging, ignore_errors=True)
+    log(f"{spec['id']}: fetching {spec['repo']}@{short}")
+    src = Path(snapshot_download(spec["repo"], revision=spec["revision"], allow_patterns=spec["allow"],
+                                 local_dir=staging / "src"))
+
+    files = {str(p.relative_to(src)): sha256(p) for p in sorted(src.rglob("*"))
+             if p.is_file() and ".cache" not in p.parts}
+    manifest_path = MANIFESTS / f"{spec['id']}.json"
+    recorded = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
+    if recorded and recorded["source"]["revision"] == spec["revision"]:
+        mismatch = {f for f, h in files.items() if recorded["sha256"].get(f) not in (None, h)}
+        if mismatch:
+            raise SystemExit(f"{spec['id']}: SHA-256 mismatch for {sorted(mismatch)}")
+
+    out = staging / "out"
+    out.mkdir(parents=True)
+    log(f"{spec['id']}: converting ({spec['convert']})")
+    CONVERTERS[spec["convert"]](src, out, spec)
+    log(f"{spec['id']}: smoke test")
+    result = smoke(spec, out)
+
+    manifest = {"model_id": spec["id"], "version": spec["version"],
+                "source": {"repo": spec["repo"], "revision": spec["revision"], "files": sorted(files)},
+                "sha256": files, "installed": {p.name: p.stat().st_size for p in sorted(out.rglob("*")) if p.is_file()},
+                "licence": spec["licence"], "training_data_terms": "see model card", "gated": spec["gated"],
+                "format": spec["format"], "quantisation": spec["quantisation"], "service": spec["service"],
+                "smoke": result, "downloaded_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=2))
+    MANIFESTS.mkdir(parents=True, exist_ok=True)
+    if not recorded or recorded["source"]["revision"] != spec["revision"]:
+        manifest_path.write_text(json.dumps({k: v for k, v in manifest.items() if k != "downloaded_at"}, indent=2) + "\n")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    out.rename(dest)  # never overwrites an existing revision
+    shutil.rmtree(staging, ignore_errors=True)
+    _point_current(spec["id"], short)
+    size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file()) / 1e9
+    log(f"{spec['id']}@{short} installed ({size:.2f} GB) — smoke: {result}")
+
+
+def _point_current(model_id: str, short: str) -> None:
+    link = STORE / model_id / "current"
+    if link.is_symlink() and os.readlink(link) == short:
+        return
+    if link.is_symlink():
+        prev = STORE / model_id / "previous"
+        if prev.is_symlink():
+            prev.unlink()
+        prev.symlink_to(os.readlink(link))
+        link.unlink()
+    link.symlink_to(short)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ids", nargs="*")
+    ap.add_argument("--gated", action="store_true")
+    args = ap.parse_args()
+    specs = yaml.safe_load((ROOT / "ml" / "models.yaml").read_text())["models"]
+    chosen = [s for s in specs if (s["id"] in args.ids if args.ids else (args.gated or not s["gated"]))]
+    failed = []
+    for spec in chosen:
+        try:
+            install(spec)
+        except Exception as exc:  # keep going; report at the end
+            failed.append(spec["id"])
+            log(f"{spec['id']}: FAILED {exc!r}")
+    if failed:
+        log(f"failed: {failed}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
