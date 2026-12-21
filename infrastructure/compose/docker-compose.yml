@@ -163,6 +163,12 @@ services:
     environment: {SERVICE: community-service, PORT: "8111", AGN_SERVICE_NAME: community-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_community_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_community"}
 
+  dealer-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: dealer-service, PORT: "8112", AGN_SERVICE_NAME: dealer-service,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_dealer_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_dealer"}
+
 volumes:
   pgdata: {}
   kafkadata: {}

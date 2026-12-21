@@ -30,6 +30,7 @@ python tools/gen_kong.py          # AGN-DOC-06 §5 routes -> infrastructure/kong
 tools/gen_proto.sh                # contracts/proto -> libs/agn_common/src/agn_proto (gRPC stubs)
 python tools/gen_secrets.py       # development service keys -> secrets/ (git-ignored)
 python tools/market_catalogue.py  # provisional market list (RC-005) -> market/profile seed migrations
+python tools/export_districts.py  # profile district catalogue -> dealer district_centroids
 ```
 CI fails if the generated files are out of date.
 
@@ -55,7 +56,7 @@ Integration tests use a real PostgreSQL with PostGIS and pgvector (`AGN_TEST_PG`
 |---|---|---|
 | 0 | Monorepo, shared library, contracts, Compose, CI | Done |
 | 1 | identity (SVC-02), profile (SVC-03), media (SVC-15), internal gRPC | Done |
-| 2 | market-data (SVC-09), community (SVC-11) done; dealer, messaging, notification | In progress |
+| 2 | market-data (SVC-09), community (SVC-11), dealer (SVC-12) done; messaging, notification | In progress |
 | 3 | Local AI services | Planned |
 | 4 | Frontend | Planned |
 | 5 | Hardening and release | Planned |
