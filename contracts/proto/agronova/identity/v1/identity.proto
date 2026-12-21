@@ -1,0 +1,14 @@
+syntax = "proto3";
+// SVC-02 identity-service internal API (AGN-DOC-06 §7).
+package agronova.identity.v1;
+
+service Identity {
+  rpc GetUserSummary(GetUserSummaryRequest) returns (UserSummary);
+}
+message GetUserSummaryRequest { string user_id = 1; }
+message UserSummary {
+  string user_id = 1;
+  repeated string roles = 2;   // lower_snake_case
+  string status = 3;           // active | locked | suspended | deleted
+  string language = 4;         // en | hi | kn | te | ta
+}

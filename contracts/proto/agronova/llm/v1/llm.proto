@@ -1,0 +1,31 @@
+syntax = "proto3";
+// SVC-06 llm-inference-service internal API (AGN-DOC-06 §7.1).
+package agronova.llm.v1;
+
+service LlmInference {
+  rpc Generate(GenerateRequest) returns (stream GenerateChunk);
+  rpc ModelInfo(ModelInfoRequest) returns (ModelInfoResponse);
+}
+message ChatMessage { string role = 1; string content = 2; }
+message GenerateRequest {
+  repeated ChatMessage messages = 1;
+  int32 max_tokens = 2;
+  float temperature = 3;
+  repeated string stop = 4;
+  int64 seed = 5;
+}
+message GenerateChunk {
+  oneof kind { Token token = 1; Completion completion = 2; }
+}
+message Token { string text = 1; int32 index = 2; }
+message Completion {
+  string finish_reason = 1; int32 prompt_tokens = 2;
+  int32 completion_tokens = 3; string model_version = 4;
+}
+message ModelInfoRequest {}
+message ModelInfoResponse {
+  string model_id = 1;
+  string revision = 2;
+  string quantization = 3;
+  int32 context_length = 4;
+}

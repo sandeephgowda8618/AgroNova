@@ -59,6 +59,11 @@ class AgnError(Exception):
         super().__init__(f"{code}: {self.message}")
 
 
+class CommittingError(AgnError):
+    """A refusal whose side effects must persist (failed-login counters, revocations, rejected uploads).
+    agn_common.db.run_tx commits before re-raising it."""
+
+
 def error_body(code: str, message: str, http_status: int, details=None, rule=None) -> dict:
     body: dict[str, Any] = {
         "code": code,

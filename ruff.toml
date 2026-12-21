@@ -1,6 +1,6 @@
 line-length = 130
 target-version = "py312"
-extend-exclude = ["docs/reference/generator"]
+extend-exclude = ["docs/reference/generator", "libs/agn_common/src/agn_proto"]
 
 [lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]

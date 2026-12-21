@@ -1,0 +1,30 @@
+syntax = "proto3";
+// SVC-07 speech-language-service internal API (AGN-DOC-06 §7, AGN-DOC-15).
+package agronova.speech.v1;
+
+service Speech {
+  rpc Transcribe(TranscribeRequest) returns (TranscribeResponse);
+  rpc DetectLanguage(DetectLanguageRequest) returns (DetectLanguageResponse);
+  rpc Translate(TranslateRequest) returns (TranslateResponse);
+  rpc Synthesize(SynthesizeRequest) returns (SynthesizeResponse);
+}
+message TranscribeRequest { string media_id = 1; string language_hint = 2; }
+message TranscribeResponse {
+  string text = 1;
+  string language = 2;
+  float language_probability = 3;
+  float confidence = 4;
+  float duration_s = 5;
+  string model_version = 6;
+}
+message DetectLanguageRequest { string text = 1; }
+message DetectLanguageResponse { string language = 1; float probability = 2; }
+message TranslateRequest {
+  string text = 1;
+  string source_language = 2;
+  string target_language = 3;
+  bool use_glossary = 4;
+}
+message TranslateResponse { string text = 1; bool pivoted = 2; string model_version = 3; }
+message SynthesizeRequest { string text = 1; string language = 2; string voice = 3; }
+message SynthesizeResponse { string media_id = 1; float duration_s = 2; string model_version = 3; }

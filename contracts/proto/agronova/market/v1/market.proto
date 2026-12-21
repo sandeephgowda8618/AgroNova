@@ -1,0 +1,31 @@
+syntax = "proto3";
+// SVC-09 market-data-service internal API (AGN-DOC-06 §7, AGN-DOC-17).
+package agronova.market.v1;
+
+service MarketData {
+  rpc GetLatestPrice(GetLatestPriceRequest) returns (LatestPrice);
+  rpc GetSeries(GetSeriesRequest) returns (stream Point);
+}
+message GetLatestPriceRequest {
+  int32 commodity_id = 1;
+  oneof where { string market_id = 2; string district_code = 3; }
+}
+message LatestPrice {
+  double modal = 1;
+  double min = 2;
+  double max = 3;
+  string unit = 4;          // INR/quintal
+  double arrivals_t = 5;
+  string trade_date = 6;    // YYYY-MM-DD (IST)
+  bool stale = 7;
+  string source = 8;
+  string market_id = 9;
+}
+message GetSeriesRequest {
+  string series_id = 1;
+  string from_date = 2;
+  string to_date = 3;
+  string granularity = 4;   // daily | weekly | monthly
+  string measure = 5;       // modal | arrivals
+}
+message Point { string period = 1; double value = 2; bool observed = 3; }

@@ -1,0 +1,23 @@
+{
+  "_doc": "Allowed internal gRPC calls: caller -> callee -> methods, with deadline (s) and retries. AGN-DOC-05 §6.1; entries marked rc are reference changes (docs/reference-changes.md).",
+  "calls": [
+    {"caller": "assistant-service", "callee": "knowledge-service", "methods": ["Search", "GetDocument"], "deadline_s": 1.5, "retries": 2},
+    {"caller": "assistant-service", "callee": "llm-inference-service", "methods": ["Generate", "ModelInfo"], "deadline_s": 60, "retries": 0},
+    {"caller": "assistant-service", "callee": "speech-language-service", "methods": ["Transcribe", "Translate", "Synthesize", "DetectLanguage"], "deadline_s": 10, "retries": 1},
+    {"caller": "assistant-service", "callee": "market-data-service", "methods": ["GetLatestPrice"], "deadline_s": 0.8, "retries": 2},
+    {"caller": "assistant-service", "callee": "disease-service", "methods": ["ListDiagnoses", "GetDiagnosis"], "deadline_s": 0.8, "retries": 2},
+    {"caller": "assistant-service", "callee": "profile-service", "methods": ["GetProfile"], "deadline_s": 0.3, "retries": 2},
+    {"caller": "disease-service", "callee": "knowledge-service", "methods": ["Search"], "deadline_s": 1.5, "retries": 2},
+    {"caller": "disease-service", "callee": "media-service", "methods": ["GetObject"], "deadline_s": 2, "retries": 2},
+    {"caller": "disease-service", "callee": "speech-language-service", "methods": ["Synthesize", "Translate"], "deadline_s": 8, "retries": 1, "rc": "RC-004"},
+    {"caller": "forecasting-service", "callee": "market-data-service", "methods": ["GetSeries"], "deadline_s": 60, "retries": 3},
+    {"caller": "community-service", "callee": "speech-language-service", "methods": ["Translate"], "deadline_s": 3, "retries": 1},
+    {"caller": "messaging-service", "callee": "speech-language-service", "methods": ["Transcribe", "Translate"], "deadline_s": 10, "retries": 3},
+    {"caller": "messaging-service", "callee": "profile-service", "methods": ["ListExperts", "GetProfile"], "deadline_s": 0.5, "retries": 2},
+    {"caller": "messaging-service", "callee": "media-service", "methods": ["GetSignedUrl"], "deadline_s": 1, "retries": 2, "rc": "RC-004"},
+    {"caller": "dealer-service", "callee": "messaging-service", "methods": ["HasDealerReplied"], "deadline_s": 0.5, "retries": 2},
+    {"caller": "identity-service", "callee": "media-service", "methods": ["GetSignedUrl"], "deadline_s": 1, "retries": 2},
+    {"caller": "knowledge-service", "callee": "media-service", "methods": ["GetObject"], "deadline_s": 5, "retries": 3},
+    {"caller": "speech-language-service", "callee": "media-service", "methods": ["GetObject", "PutObject"], "deadline_s": 5, "retries": 2, "rc": "RC-004"}
+  ]
+}

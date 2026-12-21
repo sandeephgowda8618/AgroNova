@@ -1,0 +1,21 @@
+syntax = "proto3";
+// SVC-08 disease-service internal API (AGN-DOC-06 §7).
+package agronova.disease.v1;
+
+service Disease {
+  rpc ListDiagnoses(ListDiagnosesRequest) returns (ListDiagnosesResponse);
+  rpc GetDiagnosis(GetDiagnosisRequest) returns (Diagnosis);
+}
+message ListDiagnosesRequest { string user_id = 1; int32 limit = 2; }
+message Diagnosis {
+  string id = 1;
+  string crop = 2;
+  string top_class = 3;
+  float confidence = 4;
+  string outcome = 5;     // diagnosed | unsure | healthy | rejected
+  string created_at = 6;  // RFC 3339
+  string user_id = 7;
+  string model_version = 8;
+}
+message ListDiagnosesResponse { repeated Diagnosis diagnoses = 1; }
+message GetDiagnosisRequest { string diagnosis_id = 1; }

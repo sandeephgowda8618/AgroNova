@@ -1,0 +1,9 @@
+syntax = "proto3";
+// SVC-13 messaging-service internal API (AGN-DOC-06 §7): BR-DLR-003 review eligibility.
+package agronova.messaging.v1;
+
+service Messaging {
+  rpc HasDealerReplied(HasDealerRepliedRequest) returns (HasDealerRepliedResponse);
+}
+message HasDealerRepliedRequest { string farmer_id = 1; string dealer_id = 2; }
+message HasDealerRepliedResponse { bool replied = 1; }

@@ -1,0 +1,33 @@
+syntax = "proto3";
+// SVC-03 profile-service internal API (AGN-DOC-06 §7).
+package agronova.profile.v1;
+
+service Profile {
+  rpc GetProfile(GetProfileRequest) returns (ProfileView);
+  rpc ListExperts(ListExpertsRequest) returns (ListExpertsResponse);  // Q-IDN-008
+}
+message GetProfileRequest { string user_id = 1; }
+message ProfileView {
+  string user_id = 1;
+  string display_name = 2;
+  string language = 3;
+  string state_code = 4;
+  string district_code = 5;
+  repeated string crops = 6;
+  repeated string expertise = 7;
+  repeated string roles = 8;
+  int32 profile_version = 9;
+}
+message ListExpertsRequest {
+  string crop_id = 1;
+  string district_code = 2;
+  string state_code = 3;
+  int32 limit = 4;
+}
+message Expert {
+  string user_id = 1;
+  repeated string crops = 2;
+  string district_code = 3;
+  string display_name = 4;
+}
+message ListExpertsResponse { repeated Expert experts = 1; }

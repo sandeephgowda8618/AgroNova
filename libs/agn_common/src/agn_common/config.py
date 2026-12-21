@@ -26,4 +26,7 @@ class ServiceSettings(BaseSettings):
     jwks_path: str | None = None  # file alternative for tests and offline runs
     jwt_leeway_s: int = 30
 
+    grpc_port: int | None = None
+    secrets_dir: str = "/run/secrets/agn"  # service keys (tools/gen_secrets.py)
+
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
