@@ -1,0 +1,60 @@
+{
+  "model_id": "indictrans2-indic-en-200m",
+  "version": "1.0.0",
+  "source": {
+    "repo": "ai4bharat/indictrans2-indic-en-dist-200M",
+    "revision": "d66a2122ad6d28184f3dc3797b652bd80ae3f65f",
+    "files": [
+      "LICENSE",
+      "README.md",
+      "config.json",
+      "configuration_indictrans.py",
+      "dict.SRC.json",
+      "dict.TGT.json",
+      "generation_config.json",
+      "model.SRC",
+      "model.TGT",
+      "model.safetensors",
+      "modeling_indictrans.py",
+      "tokenization_indictrans.py",
+      "tokenizer_config.json"
+    ]
+  },
+  "sha256": {
+    "LICENSE": "383258420065a19d9fef0daf00d10792d3f8a5ccf783d94a91f5d6755386615b",
+    "README.md": "dd1e6159fb4e14a8839337d9816a5fe91c57bfc06654a7de6a0cf5ccb62bc222",
+    "config.json": "7268e8cc0fb12d2791d5380595eb44039d03a2066c995f99a1bcc9da8d1100a6",
+    "configuration_indictrans.py": "d7e4ce84efacc18981228f5071b00dba6e3bf165f8ea7bcc8ecdada8942e1a52",
+    "dict.SRC.json": "3d3b180702520742dec423a5a7f7b4e3dad399d69e40ca7df294a1567884bed5",
+    "dict.TGT.json": "13c3a162fe655dbe99c790a413675c5d0634cd771fadcefe8d407676a7d1a311",
+    "generation_config.json": "6c8b29ae72e680d5a2d9e849567f6f556d3f4e9bbd42434964a646f49b556972",
+    "model.SRC": "ac9257c8e76b8b607705b959cc3d075656ea33032f7a974e467b8941df6e98d4",
+    "model.TGT": "3cedc5cbcc740369b76201942a0f096fec7287fee039b55bdb956f301235b914",
+    "model.safetensors": "a9bff20ae94712db41c8dc99d2e381eb456ddccbcd48cb2c7cf077ccc5bc58d8",
+    "modeling_indictrans.py": "3b02ccd83a829d061aa11bb48190962fce6725309ac6a65621595ce45a03d47f",
+    "tokenization_indictrans.py": "35396cf65b9fdc21379f8bc12cd658eec32fbe5de87a25fa5f4df190c5ffc4e3",
+    "tokenizer_config.json": "b0c7ac8aeb57d54d079494ce726563cc37398e698086104bd06b5aa5b69a775d"
+  },
+  "installed": {
+    "LICENSE": 1128,
+    "README.md": 5045,
+    "config.json": 1370,
+    "configuration_indictrans.py": 14155,
+    "dict.SRC.json": 3391208,
+    "dict.TGT.json": 644755,
+    "generation_config.json": 163,
+    "model.SRC": 3256903,
+    "model.TGT": 759425,
+    "model.safetensors": 913353672,
+    "modeling_indictrans.py": 79785,
+    "tokenization_indictrans.py": 8044,
+    "tokenizer_config.json": 1105
+  },
+  "licence": "MIT",
+  "training_data_terms": "see model card",
+  "gated": true,
+  "format": "safetensors",
+  "quantisation": "fp32",
+  "service": "speech-language-service",
+  "smoke": "translated 31 chars"
+}
