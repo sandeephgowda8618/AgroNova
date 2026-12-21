@@ -183,3 +183,28 @@ async def test_outbox_relay_and_idempotent_consumer(identity_db):
     with pytest.raises(PermanentError):
         await process_envelope(maker, dict(env, id=str(uuid7()), data={}), handler)
     await engine.dispose()
+
+
+def test_migration_round_trip_keeps_extension_tables():
+    """Downgrade to base must not try to drop PostGIS's spatial_ref_sys (regression)."""
+    import os
+    import subprocess
+
+    from agn_common.migrate import downgrade, upgrade
+    from agn_common.testing import PG_ADMIN as ADMIN
+
+    name = f"agn_t_{uuid.uuid4().hex[:8]}"
+    base = ADMIN.rsplit("/", 1)[0]
+    subprocess.run(["psql", ADMIN, "-qc", f"CREATE DATABASE {name}"], check=True)
+    try:
+        url = f"{base}/{name}"
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        svc = os.path.join(root, "services", "dealer-service")
+        upgrade(svc, url)
+        downgrade(svc, url)
+        upgrade(svc, url)
+        out = subprocess.run(["psql", url, "-Atc", "SELECT count(*) FROM district_centroids"], check=True,
+                             capture_output=True, text=True).stdout.strip()
+        assert int(out) >= 31
+    finally:
+        subprocess.run(["psql", ADMIN, "-qc", f"DROP DATABASE {name} WITH (FORCE)"], check=True)

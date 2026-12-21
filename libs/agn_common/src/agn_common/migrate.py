@@ -32,11 +32,13 @@ def sql_file(revision_file: str, name: str) -> str:
 
 
 def drop_all_sql() -> str:
-    """Drop every table, type and function in public except Alembic's own version table."""
+    """Drop every table, type and function in public except Alembic's version table and extension objects."""
     return """
 DO $$ DECLARE r record; BEGIN
   FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'alembic_version'
-           AND tablename NOT IN (SELECT inhrelid::regclass::text FROM pg_inherits) LOOP
+           AND tablename NOT IN (SELECT inhrelid::regclass::text FROM pg_inherits)
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = format('public.%I', tablename)::regclass
+                           AND d.deptype = 'e') LOOP  -- keep extension tables such as PostGIS spatial_ref_sys
     EXECUTE format('DROP TABLE IF EXISTS %I CASCADE', r.tablename);
   END LOOP;
   FOR r IN SELECT t.typname FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
