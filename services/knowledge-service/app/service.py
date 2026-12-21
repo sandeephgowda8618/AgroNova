@@ -232,8 +232,11 @@ class KnowledgeService:
             "SELECT c.id, c.document_id, c.text, c.section, lower(c.language::text) AS language, d.title, d.publisher, "
             "d.crop_codes FROM chunks c JOIN documents d ON d.id = c.document_id WHERE c.id = ANY(:ids)"),
             {"ids": top})).all()}
-        top = [cid for cid in top if cid in rows]
-        scores = await asyncio.to_thread(self.reranker.score, q_orig, [rows[c].text for c in top])
+        top = [cid for cid in top if cid in rows][:self.s.rerank_top]
+        # RC-014: each passage is scored with the query in its own language (q_en for English passages, q_orig for
+        # passages in the user's language); cross-lingual pairs score far lower on MDL-03 and would fail the gate.
+        queries = [q_orig if rows[c].language == language else q_en for c in top]
+        scores = await asyncio.to_thread(self.reranker.score, queries, [rows[c].text for c in top])
         order = sorted(zip(top, scores, strict=True), key=lambda x: x[1], reverse=True)[:max(1, min(top_k or 5, 30))]
         return {"index_version": await self.version_number(session, vid), "passages": [
             {"chunk_id": str(cid), "document_id": str(rows[cid].document_id), "text": rows[cid].text,

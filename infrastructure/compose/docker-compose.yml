@@ -129,6 +129,7 @@ services:
   # ---------------------------------------------------------------- services (added per phase)
   identity-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: identity-service}}
     profiles: [core, all]
     environment: {SERVICE: identity-service, PORT: "8102", AGN_SERVICE_NAME: identity-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_identity_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_identity",
@@ -138,12 +139,14 @@ services:
 
   profile-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: profile-service}}
     profiles: [core, all]
     environment: {SERVICE: profile-service, PORT: "8103", AGN_SERVICE_NAME: profile-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_profile_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_profile"}
 
   media-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: media-service}}
     profiles: [core, all]
     environment: {SERVICE: media-service, PORT: "8115", AGN_SERVICE_NAME: media-service, AGN_GRPC_PORT: "9115",
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_media_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_media",
@@ -152,6 +155,7 @@ services:
 
   market-data-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: market-data-service}}
     profiles: [core, all]
     environment: {SERVICE: market-data-service, PORT: "8109", AGN_SERVICE_NAME: market-data-service, AGN_GRPC_PORT: "9109",
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_market_data_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_market_data",
@@ -159,18 +163,21 @@ services:
 
   community-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: community-service}}
     profiles: [core, all]
     environment: {SERVICE: community-service, PORT: "8111", AGN_SERVICE_NAME: community-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_community_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_community"}
 
   dealer-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: dealer-service}}
     profiles: [core, all]
     environment: {SERVICE: dealer-service, PORT: "8112", AGN_SERVICE_NAME: dealer-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_dealer_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_dealer"}
 
   messaging-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: messaging-service}}
     profiles: [core, all]
     environment: {SERVICE: messaging-service, PORT: "8113", AGN_SERVICE_NAME: messaging-service, AGN_GRPC_PORT: "9113",
                   AGN_REPLICA_ID: messaging-1,
@@ -178,6 +185,7 @@ services:
 
   notification-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: notification-service}}
     profiles: [core, all]
     environment: {SERVICE: notification-service, PORT: "8114", AGN_SERVICE_NAME: notification-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_notification_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_notification"}
@@ -185,6 +193,7 @@ services:
   # Model-serving services (AGN-DOC-12): the model store is mounted read-only at /models.
   llm-inference-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: llm-inference-service}}
     profiles: [ai, all]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
@@ -194,11 +203,20 @@ services:
 
   knowledge-service:
     <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: knowledge-service, APT_PACKAGES: "tesseract-ocr tesseract-ocr-hin tesseract-ocr-kan tesseract-ocr-tel tesseract-ocr-tam"}}
     profiles: [ai, all]
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: knowledge-service, PORT: "8105", AGN_SERVICE_NAME: knowledge-service, AGN_GRPC_PORT: "9105",
                   AGN_MODEL_STORE: /models,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_knowledge_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_knowledge"}
+
+  speech-language-service:
+    <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: speech-language-service, APT_PACKAGES: "ffmpeg"}}
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
+                  AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models}
 
 volumes:
   pgdata: {}

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client ffmpeg
       - name: PostgreSQL 16 with PostGIS and pgvector (same image as Compose)
         run: |
           docker build -t agn-postgres infrastructure/postgres
@@ -45,7 +45,14 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service, llm-inference-service, knowledge-service]
+        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service, llm-inference-service, knowledge-service, speech-language-service]
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f services/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t agronova/${{ matrix.service }}:ci .
+      - run: |
+          case "${{ matrix.service }}" in
+            speech-language-service) APT="ffmpeg" ;;
+            knowledge-service) APT="tesseract-ocr tesseract-ocr-hin tesseract-ocr-kan tesseract-ocr-tel tesseract-ocr-tam" ;;
+            *) APT="" ;;
+          esac
+          docker build -f services/Dockerfile --build-arg SERVICE=${{ matrix.service }} --build-arg APT_PACKAGES="$APT" \
+            -t agronova/${{ matrix.service }}:ci .

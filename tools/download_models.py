@@ -99,15 +99,23 @@ def convert_clip_leaf_gate(src: Path, out: Path, spec: dict) -> None:
     import torch
     from transformers import CLIPModel
 
-    model = CLIPModel.from_pretrained(str(src)).eval()
+    model = CLIPModel.from_pretrained(str(src)).eval().requires_grad_(False)
 
     class Image(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.m = model
+
         def forward(self, pixel_values):
-            return model.get_image_features(pixel_values=pixel_values)
+            return self.m.get_image_features(pixel_values=pixel_values)
 
     class Text(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.m = model
+
         def forward(self, input_ids, attention_mask):
-            return model.get_text_features(input_ids=input_ids, attention_mask=attention_mask)
+            return self.m.get_text_features(input_ids=input_ids, attention_mask=attention_mask)
 
     with torch.no_grad():
         torch.onnx.export(Image(), (torch.zeros(1, 3, 224, 224),), str(out / "image_encoder.onnx"),
@@ -252,7 +260,7 @@ def main() -> None:
             install(spec)
         except Exception as exc:  # keep going; report at the end
             failed.append(spec["id"])
-            log(f"{spec['id']}: FAILED {exc!r}")
+            log(f"{spec['id']}: FAILED {repr(exc)[:300]}")
     if failed:
         log(f"failed: {failed}")
         sys.exit(1)

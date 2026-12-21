@@ -1,0 +1,81 @@
+# Agricultural glossary (AGN-DOC-15 §7, FR-VOX-005). Changes by pull request with a native-speaker review for
+# each language touched; bump the version on every change (it is part of the translation cache key).
+version: 0.1.0
+review: pending native-speaker review for hi, kn, te, ta (AGN-DOC-15 §7 governance)
+entries:
+  # ---- crops (AGN-DOC-08 reference data; profile-service catalogue)
+  - {term_en: tomato, category: crop, codes: [tomato], hi: टमाटर, kn: ಟೊಮೆಟೊ, te: టమాటా, ta: தக்காளி,
+     aliases: {en: [tomatoes], hi: [टमाटरों], kn: [ಟೊಮ್ಯಾಟೊ, ಟೊಮೇಟೊ], te: [టొమాటో], ta: [டொமேட்டோ]}}
+  - {term_en: onion, category: crop, codes: [onion], hi: प्याज़, kn: ಈರುಳ್ಳಿ, te: ఉల్లిపాయ, ta: வெங்காயம்,
+     aliases: {en: [onions], hi: [प्याज, कांदा], kn: [ನೀರುಳ್ಳಿ], te: [ఉల్లి], ta: []}}
+  - {term_en: potato, category: crop, codes: [potato], hi: आलू, kn: ಆಲೂಗಡ್ಡೆ, te: బంగాళాదుంప, ta: உருளைக்கிழங்கு,
+     aliases: {en: [potatoes], hi: [], kn: [ಬಟಾಟೆ], te: [ఆలుగడ్డ], ta: [உருளை]}}
+  - {term_en: paddy, category: crop, codes: [rice], hi: धान, kn: ಭತ್ತ, te: వరి, ta: நெல்,
+     aliases: {en: [rice], hi: [चावल], kn: [ಅಕ್ಕಿ], te: [బియ్యం], ta: [அரிசி]}}
+  - {term_en: maize, category: crop, codes: [maize], hi: मक्का, kn: ಮೆಕ್ಕೆಜೋಳ, te: మొక్కజొన్న, ta: மக்காச்சோளம்,
+     aliases: {en: [corn], hi: [मकई], kn: [ಜೋಳ], te: [], ta: [சோளம்]}}
+  - {term_en: wheat, category: crop, codes: [wheat], hi: गेहूं, kn: ಗೋಧಿ, te: గోధుమ, ta: கோதுமை,
+     aliases: {en: [], hi: [गेहूँ], kn: [], te: [గోధుమలు], ta: []}}
+  # ---- diseases (AGN-DOC-02 §4.2, 22 classes)
+  - {term_en: bacterial spot, category: disease, codes: [TOMATO__BACTERIAL_SPOT], hi: जीवाणु धब्बा, kn: ದುಂಡಾಣು ಚುಕ್ಕೆ ರೋಗ,
+     te: బాక్టీరియా మచ్చ తెగులు, ta: பாக்டீரியா புள்ளி நோய்}
+  - {term_en: early blight, category: disease, codes: [TOMATO__EARLY_BLIGHT, POTATO__EARLY_BLIGHT], hi: अगेती झुलसा,
+     kn: ಮುಂಚಿನ ಎಲೆ ಅಂಗಮಾರಿ, te: ముందస్తు ఆకుమాడు తెగులు, ta: முன் கருகல் நோய், aliases: {hi: [अर्ली ब्लाइट]}}
+  - {term_en: late blight, category: disease, codes: [TOMATO__LATE_BLIGHT, POTATO__LATE_BLIGHT], hi: पछेती झुलसा,
+     kn: ತಡವಾದ ಎಲೆ ಅಂಗಮಾರಿ, te: ఆలస్య ఆకుమాడు తెగులు, ta: பின் கருகல் நோய், aliases: {hi: [लेट ब्लाइट]}}
+  - {term_en: leaf mold, category: disease, codes: [TOMATO__LEAF_MOLD], hi: पत्ती फफूंद, kn: ಎಲೆ ಬೂಷ್ಟು ರೋಗ, te: ఆకు బూజు తెగులు,
+     ta: இலை பூஞ்சை நோய், aliases: {en: [leaf mould]}}
+  - {term_en: septoria leaf spot, category: disease, codes: [TOMATO__SEPTORIA_LEAF_SPOT], hi: सेप्टोरिया पत्ती धब्बा,
+     kn: ಸೆಪ್ಟೋರಿಯಾ ಎಲೆ ಚುಕ್ಕೆ ರೋಗ, te: సెప్టోరియా ఆకుమచ్చ తెగులు, ta: செப்டோரியா இலைப்புள்ளி நோய்}
+  - {term_en: yellow leaf curl virus, category: disease, codes: [TOMATO__YELLOW_LEAF_CURL_VIRUS], hi: पत्ती मरोड़ विषाणु,
+     kn: ಎಲೆ ಮುರುಟು ರೋಗ, te: ఆకుముడత తెగులు, ta: இலைச் சுருட்டு நோய், aliases: {en: [leaf curl], hi: [पत्ती मरोड़]}}
+  - {term_en: mosaic virus, category: disease, codes: [TOMATO__MOSAIC_VIRUS], hi: मोज़ेक विषाणु, kn: ಮೊಸಾಯಿಕ್ ರೋಗ,
+     te: మొజాయిక్ తెగులు, ta: தேமல் நோய், aliases: {en: [mosaic]}}
+  - {term_en: common rust, category: disease, codes: [MAIZE__COMMON_RUST], hi: रतुआ, kn: ತುಕ್ಕು ರೋಗ, te: తుప్పు తెగులు,
+     ta: துரு நோய்}
+  - {term_en: northern leaf blight, category: disease, codes: [MAIZE__NORTHERN_LEAF_BLIGHT], hi: टर्सिकम पत्ती झुलसा,
+     kn: ಟರ್ಸಿಕಮ್ ಎಲೆ ಅಂಗಮಾರಿ, te: ఆకు ఎండు తెగులు, ta: வடக்கு இலைக் கருகல் நோய், aliases: {en: [turcicum leaf blight]}}
+  - {term_en: gray leaf spot, category: disease, codes: [MAIZE__GRAY_LEAF_SPOT], hi: धूसर पत्ती धब्बा, kn: ಬೂದು ಎಲೆ ಚುಕ್ಕೆ ರೋಗ,
+     te: బూడిద ఆకుమచ్చ తెగులు, ta: சாம்பல் இலைப்புள்ளி நோய், aliases: {en: [grey leaf spot]}}
+  - {term_en: bacterial leaf blight, category: disease, codes: [RICE__BACTERIAL_LEAF_BLIGHT], hi: जीवाणु पत्ती झुलसा,
+     kn: ದುಂಡಾಣು ಎಲೆ ಅಂಗಮಾರಿ, te: ఎండాకు తెగులు, ta: பாக்டீரியா இலைக் கருகல் நோய்}
+  - {term_en: brown spot, category: disease, codes: [RICE__BROWN_SPOT], hi: भूरा धब्बा, kn: ಕಂದು ಚುಕ್ಕೆ ರೋಗ,
+     te: గోధుమ రంగు మచ్చ తెగులు, ta: பழுப்பு புள்ளி நோய்}
+  - {term_en: leaf blast, category: disease, codes: [RICE__LEAF_BLAST], hi: झोंका रोग, kn: ಬೆಂಕಿ ರೋಗ, te: అగ్గి తెగులు,
+     ta: குலை நோய், aliases: {en: [blast, rice blast]}}
+  - {term_en: brown rust, category: disease, codes: [WHEAT__BROWN_RUST], hi: भूरा रतुआ, kn: ಕಂದು ತುಕ್ಕು ರೋಗ,
+     te: గోధుమ తుప్పు తెగులు, ta: பழுப்பு துரு நோய், aliases: {en: [leaf rust]}}
+  - {term_en: yellow rust, category: disease, codes: [WHEAT__YELLOW_RUST], hi: पीला रतुआ, kn: ಹಳದಿ ತುಕ್ಕು ರೋಗ,
+     te: పసుపు తుప్పు తెగులు, ta: மஞ்சள் துரு நோய், aliases: {en: [stripe rust]}}
+  - {term_en: healthy, category: disease, codes: [TOMATO__HEALTHY, POTATO__HEALTHY, MAIZE__HEALTHY, RICE__HEALTHY, WHEAT__HEALTHY],
+     hi: स्वस्थ, kn: ಆರೋಗ್ಯಕರ, te: ఆరోగ్యకరమైన, ta: ஆரோக்கியமான}
+  # ---- pests
+  - {term_en: whitefly, category: pest, hi: सफ़ेद मक्खी, kn: ಬಿಳಿ ನೊಣ, te: తెల్లదోమ, ta: வெள்ளை ஈ, aliases: {en: [whiteflies]}}
+  - {term_en: aphid, category: pest, hi: माहू, kn: ಹೇನು, te: పేనుబంక, ta: அசுவினி, aliases: {en: [aphids], hi: [चेपा]}}
+  # ---- inputs (names kept as the approved transliteration)
+  - {term_en: mancozeb, category: pesticide, hi: मैंकोजेब, kn: ಮ್ಯಾಂಕೋಜೆಬ್, te: మాంకోజెబ్, ta: மேன்கோசெப்}
+  - {term_en: copper oxychloride, category: pesticide, hi: कॉपर ऑक्सीक्लोराइड, kn: ಕಾಪರ್ ಆಕ್ಸಿಕ್ಲೋರೈಡ್, te: కాపర్ ఆక్సీక్లోరైడ్,
+     ta: காப்பர் ஆக்ஸிகுளோரைடு}
+  - {term_en: tricyclazole, category: pesticide, hi: ट्राइसाइक्लाज़ोल, kn: ಟ್ರೈಸೈಕ್ಲಜೋಲ್, te: ట్రైసైక్లజోల్, ta: டிரைசைக்ளசோல்}
+  - {term_en: propiconazole, category: pesticide, hi: प्रोपिकोनाज़ोल, kn: ಪ್ರೊಪಿಕೊನಜೋಲ್, te: ప్రొపికొనజోల్, ta: புரோபிகோனசோல்}
+  - {term_en: neem oil, category: input, hi: नीम का तेल, kn: ಬೇವಿನ ಎಣ್ಣೆ, te: వేప నూనె, ta: வேப்ப எண்ணெய்}
+  - {term_en: yellow sticky trap, category: input, hi: पीला चिपचिपा जाल, kn: ಹಳದಿ ಅಂಟು ಬಲೆ, te: పసుపు జిగురు అట్ట,
+     ta: மஞ்சள் ஒட்டும் பொறி, aliases: {en: [yellow sticky traps]}}
+  # Safety list (BR-AST-003): seeded from the Government of India bans; Administrators maintain it in the safety document.
+  - {term_en: endosulfan, category: pesticide, status: banned, hi: एंडोसल्फान, kn: ಎಂಡೋಸಲ್ಫಾನ್, te: ఎండోసల్ఫాన్, ta: எண்டோசல்பான்}
+  - {term_en: methyl parathion, category: pesticide, status: banned, hi: मिथाइल पैराथियान, kn: ಮಿಥೈಲ್ ಪ್ಯಾರಾಥಿಯಾನ್,
+     te: మిథైల్ పారాథియాన్, ta: மெத்தில் பாராதியான்}
+  - {term_en: phorate, category: pesticide, status: banned, hi: फोरेट, kn: ಫೋರೇಟ್, te: ఫోరేట్, ta: போரேட்}
+  - {term_en: monocrotophos, category: pesticide, status: restricted, hi: मोनोक्रोटोफॉस, kn: ಮೊನೊಕ್ರೊಟೊಫಾಸ್,
+     te: మోనోక్రోటోఫాస్, ta: மோனோகுரோட்டோபாஸ்}
+  # ---- units (speech text expansion, AGN-DOC-15 §8)
+  - {term_en: quintal, category: unit, abbr: [qtl, q], plural_en: quintals, hi: क्विंटल, kn: ಕ್ವಿಂಟಾಲ್, te: క్వింటాల్, ta: குவிண்டால்}
+  - {term_en: kilogram, category: unit, abbr: [kg], plural_en: kilograms, hi: किलोग्राम, kn: ಕಿಲೋಗ್ರಾಂ, te: కిలోగ్రాము, ta: கிலோகிராம்}
+  - {term_en: gram, category: unit, abbr: [g, gm], plural_en: grams, hi: ग्राम, kn: ಗ್ರಾಂ, te: గ్రాము, ta: கிராம்}
+  - {term_en: litre, category: unit, abbr: [l, lit], plural_en: litres, hi: लीटर, kn: ಲೀಟರ್, te: లీటరు, ta: லிட்டர்}
+  - {term_en: millilitre, category: unit, abbr: [ml], plural_en: millilitres, hi: मिलीलीटर, kn: ಮಿಲಿಲೀಟರ್, te: మిల్లీలీటరు,
+     ta: மில்லிலிட்டர்}
+  - {term_en: hectare, category: unit, abbr: [ha], plural_en: hectares, hi: हेक्टेयर, kn: ಹೆಕ್ಟೇರ್, te: హెక్టారు, ta: ஹெக்டேர்}
+  - {term_en: acre, category: unit, abbr: [ac], plural_en: acres, hi: एकड़, kn: ಎಕರೆ, te: ఎకరం, ta: ஏக்கர்}
+  - {term_en: percent, category: unit, abbr: ["%"], plural_en: percent, hi: प्रतिशत, kn: ಶೇಕಡಾ, te: శాతం, ta: சதவீதம்}
+  - {term_en: rupees, category: unit, abbr: [rs, "₹"], plural_en: rupees, hi: रुपये, kn: ರೂಪಾಯಿ, te: రూపాయలు, ta: ரூபாய்}

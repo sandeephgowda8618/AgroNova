@@ -3,6 +3,11 @@ FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 RUN useradd --create-home --uid 10001 agn
+# System packages some services need: ffmpeg (speech-language-service audio intake and Opus encoding),
+# tesseract-ocr with Indic language packs (knowledge-service OCR fallback).
+ARG APT_PACKAGES=""
+RUN if [ -n "$APT_PACKAGES" ]; then apt-get update && apt-get install -y --no-install-recommends $APT_PACKAGES \
+    && rm -rf /var/lib/apt/lists/*; fi
 
 COPY libs/agn_common /app/libs/agn_common
 RUN pip install /app/libs/agn_common

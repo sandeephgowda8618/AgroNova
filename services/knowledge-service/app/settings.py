@@ -16,6 +16,10 @@ class KnowledgeSettings(ServiceSettings):
     candidates: int = 50
     rrf_k: int = 60
     fused_keep: int = 30
+    # RC-014: MDL-03 on CPU needs ~7 s for 30 × 512 tokens; depth, length and threads are tunable (AGN-DOC-14 §13).
+    rerank_top: int = 20
+    rerank_max_tokens: int = 320
+    rerank_threads: int = 4
     dedupe_jaccard: float = 0.9
     review_age_years: int = 10  # BR-AST-005 (ast.corpus.review_age)
     ocr_min_chars: int = 50

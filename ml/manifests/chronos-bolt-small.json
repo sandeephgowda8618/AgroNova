@@ -1,0 +1,30 @@
+{
+  "model_id": "chronos-bolt-small",
+  "version": "1.0.0",
+  "source": {
+    "repo": "amazon/chronos-bolt-small",
+    "revision": "a910a04544e1ca518777f0ebc30f0ca2a0ea08bb",
+    "files": [
+      "README.md",
+      "config.json",
+      "model.safetensors"
+    ]
+  },
+  "sha256": {
+    "README.md": "168399ac547d6d2bf009ce69a1aee37178abf1de97c372146eb108da703300b5",
+    "config.json": "9ca0ebbe049ccebacb0546361e8aa728f0cf104cd18d1838d78d296aa317bd21",
+    "model.safetensors": "06a6a19bbe74bc10a9cd193bd4bf2bf638ae07f7e0d51653ae7ab8ea968a21dd"
+  },
+  "installed": {
+    "README.md": 8609,
+    "config.json": 1121,
+    "model.safetensors": 190888824
+  },
+  "licence": "Apache-2.0",
+  "training_data_terms": "see model card",
+  "gated": false,
+  "format": "safetensors",
+  "quantisation": "fp32",
+  "service": "forecasting-service",
+  "smoke": "median aec559ef1d920a25"
+}

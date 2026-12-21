@@ -47,7 +47,8 @@ def media_fetcher(app: FastAPI):
 async def startup(app: FastAPI) -> None:
     s: KnowledgeSettings = app.state.settings
     if not hasattr(app.state, "knowledge"):
-        embedder, reranker = await asyncio.to_thread(models.load, s.model_store, s.embedding_model, s.reranker_model)
+        embedder, reranker = await asyncio.to_thread(models.load, s.model_store, s.embedding_model, s.reranker_model,
+                                                     s.rerank_max_tokens, s.rerank_threads)
         app.state.knowledge = KnowledgeService(s, embedder, reranker, media_fetcher(app))
     k: KnowledgeService = app.state.knowledge
     log.info("knowledge_models", embedding=k.embedder.model_version, reranker=k.reranker.model_version)

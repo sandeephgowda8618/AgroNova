@@ -1,0 +1,243 @@
+"""Model engines for SVC-07 (AGN-DOC-12 §6, AGN-DOC-15 §4–8). Each engine loads lazily from the local model store;
+a missing model makes the engine unavailable, and the caller degrades as AGN-DOC-15 §9 describes."""
+import asyncio
+import json
+import math
+import time
+import unicodedata
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from agn_common.logging import get_logger
+
+log = get_logger(__name__)
+LID_LANGS = ("en", "hi", "kn", "te", "ta", "mr", "ur", "ml")  # supported plus common confusions (AGN-DOC-15 §4)
+IT2_TAGS = {"en": "eng_Latn", "hi": "hin_Deva", "kn": "kan_Knda", "te": "tel_Telu", "ta": "tam_Taml"}
+# One speaker per language from the Indic Parler-TTS card's recommended list (final choice: listening test, §11).
+TTS_VOICES = {"en": "Thoma", "hi": "Rohit", "kn": "Suresh", "te": "Prakash", "ta": "Jaya"}
+TTS_STYLE = ("{speaker} speaks at a moderate pace with a clear, close-sounding voice and very clear audio, "
+             "with no background noise.")
+
+
+class Unavailable(Exception):
+    """The model is not installed or failed to load."""
+
+
+def model_dir(store: str, model_id: str) -> Path:
+    return Path(store) / model_id / "current"
+
+
+def model_version(path: Path, fallback: str) -> str:
+    m = path / "MANIFEST.json"
+    if m.exists():
+        d = json.loads(m.read_text())
+        return f"{d['model_id']}@{d['version']}"
+    return fallback
+
+
+class ModelSlot:
+    """Loads a model on first use, shares one load among concurrent callers and (optionally) unloads after idle_s."""
+
+    def __init__(self, loader: Callable[[], Any], idle_s: float | None = None) -> None:
+        self.loader, self.idle_s = loader, idle_s
+        self.model: Any = None
+        self.loads = 0
+        self.last = 0.0
+        self.lock = asyncio.Lock()
+
+    async def get(self) -> Any:
+        async with self.lock:
+            if self.model is None:
+                self.model = await asyncio.to_thread(self.loader)
+                self.loads += 1
+            self.last = time.monotonic()
+            return self.model
+
+    def reap(self, now: float | None = None) -> bool:
+        if self.idle_s and self.model is not None and (now or time.monotonic()) - self.last >= self.idle_s:
+            self.model = None
+            return True
+        return False
+
+
+# ------------------------------------------------------------------ MDL-04E Whisper small (faster-whisper)
+class Whisper:
+    def __init__(self, store: str, threads: int = 2) -> None:
+        self.path = model_dir(store, "whisper-small-ct2")
+        self.version = model_version(self.path, "whisper-small-ct2@0.0.0")
+        self.threads = threads
+        self.slot = ModelSlot(self._load)
+
+    @property
+    def available(self) -> bool:
+        return (self.path / "model.bin").exists()
+
+    def _load(self):
+        if not self.available:
+            raise Unavailable("whisper-small-ct2 not installed")
+        from faster_whisper import WhisperModel
+        return WhisperModel(str(self.path), device="cpu", compute_type="int8", cpu_threads=self.threads)
+
+    async def language_probs(self, samples: np.ndarray) -> dict[str, float]:
+        model = await self.slot.get()
+
+        def run():
+            _, _, probs = model.detect_language(samples[: 30 * 16000])
+            return dict(probs)
+        probs = await asyncio.to_thread(run)
+        kept = {lang: probs.get(lang, 0.0) for lang in LID_LANGS}
+        total = sum(kept.values()) or 1.0
+        return {k: round(v / total, 4) for k, v in kept.items()}
+
+    async def transcribe(self, samples: np.ndarray, language: str = "en") -> tuple[str, float]:
+        model = await self.slot.get()
+
+        def run():
+            segments, _ = model.transcribe(samples, language=language, beam_size=5, temperature=0.0,
+                                           vad_filter=True, without_timestamps=True, condition_on_previous_text=False)
+            return list(segments)
+        segs = await asyncio.to_thread(run)
+        text = " ".join(s.text.strip() for s in segs).strip()
+        return unicodedata.normalize("NFC", text), whisper_confidence(
+            [{"start": s.start, "end": s.end, "avg_logprob": s.avg_logprob, "no_speech_prob": s.no_speech_prob}
+             for s in segs])
+
+
+def whisper_confidence(segments: list[dict]) -> float:
+    """Duration-weighted exp(average log-probability), reduced when no-speech probability > 0.5."""
+    if not segments:
+        return 0.0
+    total = sum(s["end"] - s["start"] for s in segments) or 1.0
+    c = sum((s["end"] - s["start"]) * math.exp(s["avg_logprob"]) * (1 - max(0.0, s["no_speech_prob"] - 0.5))
+            for s in segments) / total
+    return round(min(max(c, 0.0), 1.0), 3)
+
+
+def ctc_confidence(frame_posteriors: np.ndarray, blank: int) -> float:
+    """IndicConformer (CTC): mean of the maximum posterior over non-blank frames."""
+    best = frame_posteriors.argmax(axis=-1)
+    keep = frame_posteriors.max(axis=-1)[best != blank]
+    return round(float(keep.mean()), 3) if keep.size else 0.0
+
+
+# ------------------------------------------------------------------ MDL-04 IndicConformer 600M multilingual
+class IndicConformer:
+    def __init__(self, store: str) -> None:
+        self.path = model_dir(store, "indic-conformer-600m")
+        self.version = model_version(self.path, "indic-conformer-600m@0.0.0")
+        self.slot = ModelSlot(self._load)
+
+    @property
+    def available(self) -> bool:
+        return (self.path / "config.json").exists()
+
+    def _load(self):
+        if not self.available:
+            raise Unavailable("indic-conformer-600m not installed (gated: accept terms and run download_models.py --gated)")
+        from transformers import AutoModel
+        return AutoModel.from_pretrained(str(self.path), trust_remote_code=True)
+
+    async def transcribe(self, samples: np.ndarray, language: str) -> tuple[str, float]:
+        model = await self.slot.get()
+
+        def run():
+            import torch
+            wav = torch.from_numpy(samples).unsqueeze(0)
+            text = model(wav, language, "ctc")
+            conf = None
+            if hasattr(model, "ctc_posteriors"):  # exposed by newer revisions of the remote code
+                post, blank = model.ctc_posteriors(wav, language)
+                conf = ctc_confidence(np.asarray(post), blank)
+            return text, conf
+        text, conf = await asyncio.to_thread(run)
+        # Without frame posteriors the transcript is always offered for confirmation (BR-VOX-002 errs on safety).
+        return unicodedata.normalize("NFC", str(text).strip()), conf if conf is not None else 0.0
+
+
+# ------------------------------------------------------------------ MDL-05 IndicTrans2 distilled 200M (two directions)
+class IndicTrans2:
+    def __init__(self, store: str, threads: int = 2) -> None:
+        self.paths = {"en-indic": model_dir(store, "indictrans2-en-indic-200m"),
+                      "indic-en": model_dir(store, "indictrans2-indic-en-200m")}
+        self.version = model_version(self.paths["en-indic"], "indictrans2-200m@0.0.0")
+        self.threads = threads
+        self.slots = {k: ModelSlot(lambda k=k: self._load(k)) for k in self.paths}
+
+    @property
+    def available(self) -> bool:
+        return all((p / "config.json").exists() for p in self.paths.values())
+
+    def _load(self, direction: str):
+        path = self.paths[direction]
+        if not (path / "config.json").exists():
+            raise Unavailable(f"indictrans2 {direction} not installed (gated)")
+        import torch
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+        torch.set_num_threads(self.threads)
+        tok = AutoTokenizer.from_pretrained(str(path), trust_remote_code=True)
+        model = AutoModelForSeq2SeqLM.from_pretrained(str(path), trust_remote_code=True).eval()
+        try:
+            from IndicTransToolkit.processor import IndicProcessor
+            proc = IndicProcessor(inference=True)
+        except ImportError:
+            proc = None
+        return tok, model, proc
+
+    async def translate(self, sentences: list[str], src: str, tgt: str) -> list[str]:
+        """One direction, sentence batches of up to 16, beam 4, at most 256 tokens (AGN-DOC-15 §6)."""
+        direction = "en-indic" if src == "en" else "indic-en"
+        tok, model, proc = await self.slots[direction].get()
+        s_tag, t_tag = IT2_TAGS[src], IT2_TAGS[tgt]
+
+        def run(batch: list[str]) -> list[str]:
+            import torch
+            pre = proc.preprocess_batch(batch, src_lang=s_tag, tgt_lang=t_tag) if proc else \
+                [f"{s_tag} {t_tag} {s}" for s in batch]
+            enc = tok(pre, truncation=True, padding="longest", max_length=256, return_tensors="pt")
+            with torch.inference_mode():
+                out = model.generate(**enc, num_beams=4, max_length=256, use_cache=True)
+            dec = tok.batch_decode(out, skip_special_tokens=True, clean_up_tokenization_spaces=True)
+            return proc.postprocess_batch(dec, lang=t_tag) if proc else dec
+
+        out: list[str] = []
+        for i in range(0, len(sentences), 16):
+            out.extend(await asyncio.to_thread(run, sentences[i:i + 16]))
+        return [unicodedata.normalize("NFC", s) for s in out]
+
+
+# ------------------------------------------------------------------ MDL-06 Indic Parler-TTS (on demand)
+class ParlerTTS:
+    def __init__(self, store: str, idle_s: float) -> None:
+        self.path = model_dir(store, "indic-parler-tts")
+        self.version = model_version(self.path, "indic-parler-tts@0.0.0")
+        self.slot = ModelSlot(self._load, idle_s=idle_s)
+
+    @property
+    def available(self) -> bool:
+        return (self.path / "config.json").exists()
+
+    def _load(self):
+        if not self.available:
+            raise Unavailable("indic-parler-tts not installed (gated)")
+        from parler_tts import ParlerTTSForConditionalGeneration
+        from transformers import AutoTokenizer
+        model = ParlerTTSForConditionalGeneration.from_pretrained(str(self.path)).eval()
+        tok = AutoTokenizer.from_pretrained(str(self.path))
+        desc_tok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+        return model, tok, desc_tok
+
+    async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:
+        model, tok, desc_tok = await self.slot.get()
+        speaker = voice or TTS_VOICES.get(language, "Thoma")
+
+        def run():
+            import torch
+            desc = desc_tok(TTS_STYLE.format(speaker=speaker), return_tensors="pt")
+            prompt = tok(sentence, return_tensors="pt")
+            with torch.inference_mode():
+                audio = model.generate(input_ids=desc.input_ids, attention_mask=desc.attention_mask,
+                                       prompt_input_ids=prompt.input_ids, prompt_attention_mask=prompt.attention_mask)
+            return audio.cpu().numpy().squeeze().astype(np.float32), int(model.config.sampling_rate)
+        return await asyncio.to_thread(run)

@@ -24,7 +24,7 @@ class Embedder(Protocol):
 class Reranker(Protocol):
     model_version: str
 
-    def score(self, query: str, passages: list[str]) -> list[float]: ...
+    def score(self, query: str | list[str], passages: list[str]) -> list[float]: ...
 
 
 def _manifest_version(path: Path, fallback: str) -> str:
@@ -86,14 +86,16 @@ class OnnxEmbedder(_Onnx):
 class OnnxReranker(_Onnx):
     """Cross-encoder relevance logit, sigmoid-normalised to 0–1 (AGN-DOC-14 §4)."""
 
-    def __init__(self, path: Path, batch: int = 16) -> None:
-        super().__init__(path, max_len=512)
+    def __init__(self, path: Path, batch: int = 16, max_len: int = 512, threads: int = 2) -> None:
+        super().__init__(path, max_len=max_len, threads=threads)
         self.batch = batch
 
-    def score(self, query: str, passages: list[str]) -> list[float]:
+    def score(self, query: str | list[str], passages: list[str]) -> list[float]:
+        """One query for all passages, or one query per passage."""
+        queries = [query] * len(passages) if isinstance(query, str) else query
         scores: list[float] = []
         for i in range(0, len(passages), self.batch):
-            enc = self.tok.encode_batch([(query, p) for p in passages[i:i + self.batch]])
+            enc = self.tok.encode_batch(list(zip(queries[i:i + self.batch], passages[i:i + self.batch], strict=True)))
             logits = self.session.run(None, self._feed(enc))[0].reshape(-1)
             scores.extend(float(1 / (1 + math.exp(-x))) for x in logits)
         return scores
@@ -130,14 +132,20 @@ class LexicalReranker:
 
     model_version = "lexical-reranker@0.0.0"
 
-    def score(self, query: str, passages: list[str]) -> list[float]:
-        q = set(_words(query))
-        return [round(len(q & set(_words(p))) / max(len(q), 1), 4) for p in passages]
+    def score(self, query: str | list[str], passages: list[str]) -> list[float]:
+        queries = [query] * len(passages) if isinstance(query, str) else query
+        out = []
+        for q_text, p in zip(queries, passages, strict=True):
+            q = set(_words(q_text))
+            out.append(round(len(q & set(_words(p))) / max(len(q), 1), 4))
+        return out
 
 
-def load(store: str, embedding_id: str, reranker_id: str) -> tuple[Embedder, Reranker]:
+def load(store: str, embedding_id: str, reranker_id: str, rerank_max_tokens: int = 512,
+         rerank_threads: int = 2) -> tuple[Embedder, Reranker]:
     root = Path(store)
     emb_path, rr_path = root / embedding_id / "current", root / reranker_id / "current"
     embedder = OnnxEmbedder(emb_path) if (emb_path / "model.onnx").exists() else HashEmbedder()
-    reranker = OnnxReranker(rr_path) if (rr_path / "model.onnx").exists() else LexicalReranker()
+    reranker = (OnnxReranker(rr_path, max_len=rerank_max_tokens, threads=rerank_threads)
+                if (rr_path / "model.onnx").exists() else LexicalReranker())
     return embedder, reranker
