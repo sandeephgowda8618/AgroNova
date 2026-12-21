@@ -44,6 +44,11 @@ class KnowledgeStub:
                 request_serializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.GetDocumentRequest.SerializeToString,
                 response_deserializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.Document.FromString,
                 _registered_method=True)
+        self.Score = channel.unary_unary(
+                '/agronova.knowledge.v1.Knowledge/Score',
+                request_serializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.ScoreRequest.SerializeToString,
+                response_deserializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.ScoreResponse.FromString,
+                _registered_method=True)
 
 
 class KnowledgeServicer:
@@ -61,6 +66,13 @@ class KnowledgeServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Score(self, request, context):
+        """RC-018: MDL-03 support scores for answer verification (AGN-DOC-14 §7)
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_KnowledgeServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -73,6 +85,11 @@ def add_KnowledgeServicer_to_server(servicer, server):
                     servicer.GetDocument,
                     request_deserializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.GetDocumentRequest.FromString,
                     response_serializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.Document.SerializeToString,
+            ),
+            'Score': grpc.unary_unary_rpc_method_handler(
+                    servicer.Score,
+                    request_deserializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.ScoreRequest.FromString,
+                    response_serializer=agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.ScoreResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -129,6 +146,33 @@ class Knowledge:
             '/agronova.knowledge.v1.Knowledge/GetDocument',
             agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.GetDocumentRequest.SerializeToString,
             agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.Document.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Score(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/agronova.knowledge.v1.Knowledge/Score',
+            agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.ScoreRequest.SerializeToString,
+            agronova_dot_knowledge_dot_v1_dot_knowledge__pb2.ScoreResponse.FromString,
             options,
             channel_credentials,
             insecure,

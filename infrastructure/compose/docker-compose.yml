@@ -236,6 +236,17 @@ services:
                   AGN_MARKET_GRPC_TARGET: "market-data-service:9109",
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_forecasting_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_forecasting"}
 
+  assistant-service:
+    <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: assistant-service}}
+    profiles: [ai, all]
+    volumes: ["../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: assistant-service, PORT: "8104", AGN_SERVICE_NAME: assistant-service,
+                  AGN_KNOWLEDGE_GRPC_TARGET: "knowledge-service:9105", AGN_LLM_GRPC_TARGET: "llm-inference-service:9106",
+                  AGN_SPEECH_GRPC_TARGET: "speech-language-service:9107", AGN_MARKET_GRPC_TARGET: "market-data-service:9109",
+                  AGN_DISEASE_GRPC_TARGET: "disease-service:9108", AGN_PROFILE_GRPC_TARGET: "profile-service:9103",
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_assistant_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_assistant"}
+
 volumes:
   pgdata: {}
   kafkadata: {}

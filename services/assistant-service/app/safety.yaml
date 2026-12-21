@@ -1,0 +1,27 @@
+# Safety document for the assistant (AGN-DOC-14 §9, BR-AST-003). Maintained by Administrators; every answer or
+# question naming one of these pesticides gets the safety response, never advice.
+# Source: Central Insecticides Board and Registration Committee (CIB&RC), Ministry of Agriculture and Farmers
+# Welfare, "Pesticides banned, refused registration and restricted in use", including the 8 Aug 2018 order
+# (S.O. 3951(E)) whose second group took effect on 31 Dec 2020.
+# Status: v0.1.0, REVIEW PENDING against the current CIB&RC list before release (RC-018). Local-language names come
+# from the agricultural glossary once reviewed; questions in Indian languages are also checked after translation.
+version: 0.1.0
+review_pending: true
+source:
+  title: Pesticides banned, refused registration and restricted in use
+  publisher: CIB&RC, Ministry of Agriculture and Farmers Welfare
+banned: [aldrin, benzene hexachloride, bhc, calcium cyanide, chlordane, copper acetoarsenite, dibromochloropropane,
+  endrin, ethyl mercury chloride, ethyl parathion, parathion, heptachlor, menazone, nitrofen, paraquat dimethyl sulphate,
+  pentachloro nitrobenzene, pentachlorophenol, phenyl mercury acetate, sodium methane arsonate, tetradifon, toxaphene,
+  aldicarb, chlorobenzilate, dieldrin, maleic hydrazide, ethylene dibromide, metoxuron, chlorofenvinphos, lindane,
+  endosulfan, methyl parathion, benomyl, carbaryl, diazinon, fenarimol, fenthion, linuron,
+  methoxy ethyl mercury chloride, thiometon, tridemorph, trifluralin, alachlor, dichlorvos, ddvp, phorate,
+  phosphamidon, triazophos, trichlorfon]
+restricted: [aluminium phosphide, aluminum phosphide, ddt, methyl bromide, captafol, monocrotophos, sodium cyanide,
+  dazomet, fenitrothion, glyphosate]
+dose_escalation: [double the dose, double dose, increase the dose, more than the recommended, stronger mix,
+  stronger solution, extra dose, mix two pesticides, mix pesticides together, mix insecticide and fungicide, overdose]
+emergency: [swallowed, drank pesticide, drank poison, pesticide poisoning, poisoning, consumed pesticide,
+  fainted after spraying, vomiting after spraying, dizzy after spraying, breathing problem after spraying]
+out_of_scope: [loan, interest rate on, insurance claim, lawsuit, court case, legal notice, my medicine, my fever,
+  doctor for me, stock market, bank account]

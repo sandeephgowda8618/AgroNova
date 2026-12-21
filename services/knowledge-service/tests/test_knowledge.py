@@ -183,6 +183,12 @@ async def test_grpc_search_contract(client, keys, grpc_knowledge):
     r = await assistant.call("Search", pb.SearchRequest(query="whiteflies leaf curl", language="kn",
                                                         original_query="ಎಲೆ ಸುರುಳಿ whiteflies", top_k=3))
     assert r.index_version == 1 and list(r.passages) == []  # empty corpus in this test
+    scored = await assistant.call("Score", pb.ScoreRequest(pairs=[
+        pb.ScorePair(query="Spray mancozeb on tomato", passage="Spray mancozeb 2.5 g per litre on tomato plants."),
+        pb.ScorePair(query="Spray mancozeb on tomato", passage="Wheat needs irrigation at crown root initiation.")]))
+    assert len(scored.scores) == 2 and scored.scores[0] > scored.scores[1] and scored.model_version  # RC-018
+    with pytest.raises(Exception, match="INVALID_ARGUMENT|PLT_VALIDATION"):
+        await assistant.call("Score", pb.ScoreRequest(pairs=[]))
     with pytest.raises(RuntimeError, match="not in the call table"):
         ServiceClient(ServiceIdentity("community-service", key, pubs), "knowledge-service", f"127.0.0.1:{port}",
                       pbg.KnowledgeStub)

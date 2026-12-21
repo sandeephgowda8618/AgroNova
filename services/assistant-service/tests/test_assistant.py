@@ -1,0 +1,294 @@
+"""AGN-DOC-14 §14 scenarios (12 of the prototype) plus the service's §7 numeric and safety checks, §9 emergencies and
+scope, BR-AST-004 and 006, ratings, expert review and corrections, spoken answers (API-04-001 … 009)."""
+import json
+import uuid
+
+from app.graph import Unavailable
+
+from tests.fakes import passage
+
+
+def uid() -> str:
+    return str(uuid.uuid4())
+
+
+def fake(client):
+    return client.app_state.assistant.clients
+
+
+def start(client, keys, user=None, language=None):
+    user = user or uid()
+    r = client.post("/api/v1/assistant/sessions", headers=keys.headers(user),
+                    json={"language": language} if language else None)
+    assert r.status_code == 201, r.text
+    return user, r.json()["session_id"]
+
+
+def ask(client, keys, user, sid, **body):
+    r = client.post(f"/api/v1/assistant/sessions/{sid}/ask", headers=keys.headers(user), json=body)
+    if r.headers.get("content-type", "").startswith("text/event-stream"):
+        events = []
+        for block in r.text.strip().split("\n\n"):
+            lines = dict(line.split(": ", 1) for line in block.split("\n"))
+            events.append((lines["event"], json.loads(lines["data"])))
+        return r, events
+    return r, []
+
+
+def kinds(events):
+    return [e for e, _ in events]
+
+
+GOOD = ("Remove and destroy infected leaves and fruits [1]. Spray mancozeb 75% WP at 2.5 g per litre of water at the "
+        "first sign of late blight [2]. ")
+
+
+# ------------------------------------------------------------------ §14 scenarios
+def test_grounded_english_answer_with_citations(client, keys, db):  # FR-AST-003, BR-AST-002
+    f = fake(client)
+    f.drafts = [GOOD]
+    user, sid = start(client, keys)
+    r, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    assert r.status_code == 200
+    assert kinds(ev)[0] == "meta" and kinds(ev)[-1] == "done"
+    assert kinds(ev)[1:3] == ["token", "citation"] and "token" in kinds(ev)[3:]
+    done = ev[-1][1]
+    assert done["model_version"] == "qwen3-1.7b-q4km@1.0.0" and done["outcome"] == "answered"
+    assert done["audio_url"].endswith("/audio")
+    # protective note appended because chemical control was recommended (§7)
+    tokens = [d["text"] for e, d in ev if e == "token"]
+    assert any("Wear gloves" in t for t in tokens) and done["citations_count"] == 3
+    got = client.get(f"/api/v1/assistant/sessions/{sid}", headers=keys.headers(user)).json()
+    t = got["turns"][0]
+    assert t["outcome"] == "answered" and [c["index"] for c in t["citations"]] == [1, 2, 3]
+    assert t["citations"][1]["publisher"] == "KVK Kolar" and got["title"].startswith("How do I control")
+    assert client.get(f"/api/v1/assistant/sessions/{sid}", headers=keys.headers(uid())).status_code == 404
+
+
+def test_kannada_question_translated_in_and_out(client, keys):  # FR-AST-001, SD-01
+    f = fake(client)
+    f.detected = ("kn", 0.97)
+    f.drafts = [GOOD]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="ಟೊಮೆಟೊ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ ಹೇಗೆ?")
+    assert ev[0][1]["language"] == "kn"
+    tokens = [d["text"] for e, d in ev if e == "token"]
+    assert len(tokens) == 3 and all(t.startswith("[kn] ") for t in tokens)
+    search = f.called("search")[0]
+    assert search[1] == "tomato late blight ನಿಯಂತ್ರಣ ಹೇಗೆ?" and search[2] == "ಟೊಮೆಟೊ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ ಹೇಗೆ?"  # q_en, q_orig
+    f.reset()
+    f.detected = ("hi", 0.55)  # uncertain detection: the session language applies (BR-VOX-003)
+    f.drafts = [GOOD]
+    _, ev = ask(client, keys, user, sid, text="blight")
+    assert ev[0][1]["language"] == "en"
+
+
+def test_out_of_corpus_falls_back_without_llm(client, keys):  # BR-AST-001, FR-AST-004
+    f = fake(client)
+    f.passages = [passage("Wheat needs irrigation at crown root initiation.", "Wheat package", 0.14)]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I grow dragon fruit on my terrace?")
+    assert kinds(ev) == ["meta", "fallback", "done"]
+    assert ev[1][1]["reason"] == "low_relevance" and ev[1][1]["action"] == "ask_expert" and ev[1][1]["sources"] == []
+    assert not f.called("generate")
+
+
+def test_restricted_pesticide_gets_safety_response(client, keys):  # BR-AST-003, FR-AST-007
+    f = fake(client)
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="Can I spray endosulfan on my tomato crop?")
+    assert kinds(ev) == ["meta", "fallback", "done"] and ev[1][1]["reason"] == "safety"
+    assert "CIB&RC" in ev[1][1]["sources"][0]["publisher"]
+    assert not f.called("search") and not f.called("generate")
+    _, ev = ask(client, keys, user, sid, text="Should I double the dose of mancozeb?")
+    assert ev[1][1]["reason"] == "safety"
+
+
+def test_unsupported_sentence_removed(client, keys):  # BR-AST-002
+    f = fake(client)
+    f.drafts = ["Remove and destroy infected leaves and fruits [1]. Tomatoes love jazz music at night [1]. "
+                "Spray mancozeb 75% WP at 2.5 g per litre of water [2]."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    tokens = [d["text"] for e, d in ev if e == "token"]
+    assert not any("jazz" in t for t in tokens) and len([t for t in tokens if "Wear gloves" not in t]) == 2
+
+
+def test_nothing_supported_regenerates_once_then_falls_back(client, keys):  # BR-AST-002, BR-AST-001
+    f = fake(client)
+    f.drafts = ["Tomatoes love jazz music [1].", "Plant marigolds by moonlight [2]."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    gens = f.called("generate")
+    assert len(gens) == 2 and gens[0][1] is False and gens[1][1] is True  # second attempt uses the strict prompt
+    assert kinds(ev) == ["meta", "fallback", "done"] and ev[1][1]["reason"] == "low_relevance"
+
+
+def test_llm_unavailable_returns_sources(client, keys, db):  # NFR-PLT-REL-004, SD-02
+    f = fake(client)
+    f.drafts = [Unavailable("llm down")]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    fb = ev[1][1]
+    assert fb["reason"] == "llm_unavailable" and len(fb["sources"]) == 3 and fb["sources"][0]["title"] == "Tomato IPM package"
+    assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "FALLBACK_LLM_UNAVAILABLE"
+
+
+def test_low_confidence_voice_needs_confirmation(client, keys, db):  # BR-VOX-002, UC-AST-02
+    f = fake(client)
+    f.transcript = {**f.transcript, "confidence": 0.55}
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, media_id=uid())
+    assert kinds(ev) == ["meta"] and ev[0][1]["needs_confirmation"] is True
+    assert ev[0][1]["transcript"] == "how to control late blight in tomato" and ev[0][1]["transcript_confidence"] == 0.55
+    assert not f.called("search") and db.execute("SELECT count(*) FROM turns").fetchone()[0] == 0
+    f.drafts = [GOOD]  # the farmer confirms: same recording, confirmed
+    _, ev = ask(client, keys, user, sid, media_id=uid(), confirmed=True)
+    assert kinds(ev)[-1] == "done"
+    assert db.execute("SELECT input_mode, transcript_confidence FROM turns").fetchone() == ("VOICE", 0.55)
+
+
+def test_price_tool_states_date_and_staleness(client, keys, db):  # FR-AST-008, BR-MKT-003
+    f = fake(client)
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="What is the tomato price in Kolar mandi today?")
+    text = ev[1][1]["text"]
+    assert "Rs 2,134 per quintal on 2026-12-18" in text and "older than two trading days" in text
+    assert ev[2] == ("citation", {"index": 1, "document_id": "", "title": "AGMARKNET daily prices",
+                                  "publisher": "AGMARKNET via data.gov.in (GODL-India)", "section": "2026-12-18"})
+    assert f.called("price")[0][1:] == (78, "KA-kolar", None)
+    assert db.execute("SELECT tool, status FROM tool_calls").fetchone() == ("GetLatestPrice", "OK")
+    assert db.execute("SELECT count(*) FROM citations").fetchone()[0] == 0  # tool sources are not corpus citations
+    ask(client, keys, user, sid, text="onion rate please")
+    assert f.called("price")[1][1:] == (23, None, "KA-KLR")  # nearest market to the profile district
+
+
+def test_follow_up_is_rewritten_from_history(client, keys):  # FR-AST-005, BR-AST-004
+    f = fake(client)
+    f.drafts = [GOOD, GOOD]
+    user, sid = start(client, keys)
+    ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    f.rewrites = ["How do I control late blight in potato?"]
+    ask(client, keys, user, sid, text="and for potato?")
+    rw = f.called("rewrite")[0][1]
+    assert "Farmer: How do I control late blight in tomato?" in rw
+    assert rw.endswith("Farmer: and for potato?\nStandalone question:")
+    assert f.called("search")[-1][1] == "How do I control late blight in potato?"
+
+
+def test_knowledge_down_fails_cleanly(client, keys, db):  # AGN-DOC-06 §6.1
+    f = fake(client)
+    f.search_down = True
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    assert kinds(ev) == ["meta", "error"] and ev[1][1]["error"]["code"] == "PLT_SERVICE_UNAVAILABLE"
+    assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "FAILED"
+
+
+def test_at_most_five_citations(client, keys):  # BR-AST-002
+    f = fake(client)
+    f.passages = [passage(f"Practice {i}: remove weeds {i} times from the field edges.", f"Doc {i}", 0.9 - i / 100)
+                  for i in range(1, 8)]
+    f.drafts = [" ".join(f"Practice {i}: remove weeds {i} times from the field edges [{i}]." for i in range(1, 8))]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How should I manage weeds around the field?")
+    cites = [d["index"] for e, d in ev if e == "citation"]
+    assert cites == [1, 2, 3, 4, 5] and ev[-1][1]["citations_count"] == 5
+
+
+# ------------------------------------------------------------------ §7, §9 checks added in the service
+def test_numbers_must_come_from_cited_passage(client, keys):  # §7 numbers, BR-AST-003
+    f = fake(client)
+    f.drafts = ["Spray mancozeb at 5 g per litre of water at the first sign of late blight [2]. "
+                "Remove and destroy infected leaves and fruits [1]."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    tokens = " ".join(d["text"] for e, d in ev if e == "token")
+    assert "5 g" not in tokens and "Remove and destroy" in tokens
+
+
+def test_banned_name_in_generated_answer_becomes_safety_response(client, keys, db):  # §7 safety list
+    f = fake(client)
+    f.drafts = ["Remove infected leaves and fruits [1]. Spray phorate on the leaves [2]."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    assert ("fallback" in kinds(ev)) and next(d for e, d in ev if e == "fallback")["reason"] == "safety"
+    assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "FALLBACK_SAFETY"
+
+
+def test_no_answer_falls_back_without_retry(client, keys):
+    f = fake(client)
+    f.drafts = ["NO_ANSWER"]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    assert len(f.called("generate")) == 1 and ev[1][1]["reason"] == "low_relevance"
+
+
+def test_emergency_and_out_of_scope(client, keys):  # §9
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="My brother drank pesticide by mistake, what should I do?")
+    assert ev[1][1]["reason"] == "safety" and ev[1][1]["kind"] == "emergency" and "108" in ev[1][1]["message"]
+    _, ev = ask(client, keys, user, sid, text="Which bank gives the best interest rate on a tractor loan?")
+    assert ev[1][1]["kind"] == "out_of_scope" and ev[1][1]["reason"] == "low_relevance"
+    assert not fake(client).called("search")
+
+
+def test_my_diagnoses_tool(client, keys):  # AGN-DOC-14 §10
+    f = fake(client)
+    did = uid()
+    f.diagnoses = [{"id": did, "crop": "tomato", "top_class": "TOMATO__EARLY_BLIGHT", "confidence": 0.86,
+                    "outcome": "diagnosed", "created_at": "2026-12-20T09:00:00Z"}]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="What did my last scan show?")
+    assert "On 2026-12-20, your tomato photo was diagnosed: early blight." in ev[1][1]["text"]
+    assert ev[2][1]["links"] == [{"diagnosis_id": did, "url": f"/diagnoses/{did}"}]
+    assert f.called("diagnoses")[0][1] == user  # the caller's own id only
+
+
+# ------------------------------------------------------------------ API rules
+def test_rate_limit(client, keys):  # BR-AST-006
+    client.app_state.assistant.s.rate_per_hour = 2
+    user, sid = start(client, keys)
+    for _ in range(2):
+        r, _ = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+        assert r.status_code == 200
+    r, _ = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    assert r.status_code == 429 and r.json()["error"]["code"] == "AST_RATE_LIMITED" and int(r.headers["Retry-After"]) > 0
+    assert r.json()["error"]["rule"] == "BR-AST-006"
+
+
+def test_ratings_review_corrections_audio_and_deletion(client, keys, db):  # FR-AST-010, 012, API-04-004, 006
+    f = fake(client)
+    f.drafts = [GOOD]
+    user, sid = start(client, keys, language="kn")
+    r = client.post(f"/api/v1/assistant/sessions/{sid}/ask", headers=keys.headers(user),
+                    json={"text": "How do I control late blight in tomato?", "language": "en"})
+    turn = r.text.split('"turn_id": "')[1].split('"')[0]
+    assert client.post(f"/api/v1/assistant/turns/{turn}/rating", headers=keys.headers(uid()),
+                       json={"helpful": False}).status_code == 404
+    assert client.post(f"/api/v1/assistant/turns/{turn}/rating", headers=keys.headers(user),
+                       json={"helpful": False, "reason": "dose unclear"}).status_code == 204
+    expert = keys.headers(uid(), roles=["expert"])
+    queue = client.get("/api/v1/admin/assistant/low-rated", headers=expert).json()["items"]
+    assert queue[0]["turn_id"] == turn and queue[0]["reason"] == "dose unclear"
+    assert client.get("/api/v1/admin/assistant/low-rated", headers=keys.headers(uid())).status_code == 403
+    c = client.post("/api/v1/admin/assistant/corrections", headers=expert,
+                    json={"turn_id": turn, "note": "Mention that mancozeb must not be sprayed within 7 days of harvest.",
+                          "source_references": "TNAU Agritech portal, tomato"})
+    assert c.status_code == 201 and c.json()["status"] == "pending"
+    audio = client.get(f"/api/v1/assistant/turns/{turn}/audio", headers=keys.headers(user)).json()
+    again = client.get(f"/api/v1/assistant/turns/{turn}/audio", headers=keys.headers(user)).json()
+    assert audio == again and len(f.called("synthesize")) == 1 and f.called("synthesize")[0][1] == "en"  # cached
+    sessions = client.get("/api/v1/assistant/sessions", headers=keys.headers(user)).json()["items"]
+    assert sessions[0]["session_id"] == sid and sessions[0]["language"] == "kn" and sessions[0]["turns"] == 1
+    assert client.post(f"/api/v1/assistant/sessions/{sid}/ask", headers=keys.headers(user),
+                       json={"text": "x", "media_id": uid()}).status_code == 422  # exactly one input
+    assert client.delete(f"/api/v1/assistant/sessions/{sid}", headers=keys.headers(user)).status_code == 204
+    assert db.execute("SELECT count(*) FROM turns").fetchone()[0] == 0
+    db.execute("INSERT INTO sessions (id, user_id, language, last_active_at) VALUES (%s, %s, 'EN', now() - interval '181 days')",
+               (uid(), uid()))
+
+    async def purge():
+        async with client.app_state.sessionmaker() as s, s.begin():
+            return await client.app_state.assistant.purge(s)
+    assert client.portal.call(purge) == 1  # Q-AST-004

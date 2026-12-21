@@ -1,0 +1,177 @@
+{
+ "source": "services/market-data-service/migrations/sql/0002_seed_catalogue.sql",
+ "commodities": [
+  {
+   "id": 78,
+   "crop_code": "tomato",
+   "name": "Tomato"
+  },
+  {
+   "id": 23,
+   "crop_code": "onion",
+   "name": "Onion"
+  },
+  {
+   "id": 24,
+   "crop_code": "potato",
+   "name": "Potato"
+  },
+  {
+   "id": 2,
+   "crop_code": "rice",
+   "name": "Paddy(Dhan)(Common)"
+  },
+  {
+   "id": 4,
+   "crop_code": "maize",
+   "name": "Maize"
+  },
+  {
+   "id": 1,
+   "crop_code": "wheat",
+   "name": "Wheat"
+  }
+ ],
+ "markets": [
+  {
+   "code": "KA-kolar",
+   "name": "Kolar",
+   "district_code": "KA-KLR"
+  },
+  {
+   "code": "KA-chintamani",
+   "name": "Chintamani",
+   "district_code": "KA-CKB"
+  },
+  {
+   "code": "KA-bangalore",
+   "name": "Bangalore",
+   "district_code": "KA-BLU"
+  },
+  {
+   "code": "KA-hubli",
+   "name": "Hubli (Amaragol)",
+   "district_code": "KA-DWD"
+  },
+  {
+   "code": "KA-mysore",
+   "name": "Mysore (Bandipalya)",
+   "district_code": "KA-MYS"
+  },
+  {
+   "code": "KA-davangere",
+   "name": "Davangere",
+   "district_code": "KA-DVG"
+  },
+  {
+   "code": "KA-haveri",
+   "name": "Haveri",
+   "district_code": "KA-HVR"
+  },
+  {
+   "code": "KA-raichur",
+   "name": "Raichur",
+   "district_code": "KA-RCR"
+  },
+  {
+   "code": "KA-gangavathi",
+   "name": "Gangavathi",
+   "district_code": "KA-KPL"
+  },
+  {
+   "code": "KA-shimoga",
+   "name": "Shimoga",
+   "district_code": "KA-SMG"
+  },
+  {
+   "code": "KA-belgaum",
+   "name": "Belgaum",
+   "district_code": "KA-BGM"
+  },
+  {
+   "code": "KA-hassan",
+   "name": "Hassan",
+   "district_code": "KA-HSN"
+  },
+  {
+   "code": "KA-mandya",
+   "name": "Mandya",
+   "district_code": "KA-MDY"
+  },
+  {
+   "code": "KA-gadag",
+   "name": "Gadag",
+   "district_code": "KA-GDG"
+  },
+  {
+   "code": "MH-lasalgaon",
+   "name": "Lasalgaon",
+   "district_code": "MH-NSK"
+  },
+  {
+   "code": "MH-pimpalgaon",
+   "name": "Pimpalgaon",
+   "district_code": "MH-NSK"
+  },
+  {
+   "code": "DL-azadpur",
+   "name": "Azadpur",
+   "district_code": "DL-NW"
+  },
+  {
+   "code": "UP-agra",
+   "name": "Agra",
+   "district_code": "UP-AGR"
+  },
+  {
+   "code": "UP-farrukhabad",
+   "name": "Farrukhabad",
+   "district_code": "UP-FRK"
+  },
+  {
+   "code": "MP-indore",
+   "name": "Indore",
+   "district_code": "MP-IDR"
+  },
+  {
+   "code": "MP-ujjain",
+   "name": "Ujjain",
+   "district_code": "MP-UJN"
+  },
+  {
+   "code": "RJ-kota",
+   "name": "Kota",
+   "district_code": "RJ-KOT"
+  },
+  {
+   "code": "PB-khanna",
+   "name": "Khanna",
+   "district_code": "PB-LDH"
+  },
+  {
+   "code": "HR-karnal",
+   "name": "Karnal",
+   "district_code": "HR-KNL"
+  },
+  {
+   "code": "AP-madanapalli",
+   "name": "Madanapalli",
+   "district_code": "AP-ANM"
+  },
+  {
+   "code": "TG-nizamabad",
+   "name": "Nizamabad",
+   "district_code": "TG-NZB"
+  },
+  {
+   "code": "BR-gulabbagh",
+   "name": "Gulabbagh",
+   "district_code": "BR-PRN"
+  },
+  {
+   "code": "GJ-rajkot",
+   "name": "Rajkot",
+   "district_code": "GJ-RJT"
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 {
   "_doc": "Allowed internal gRPC calls: caller -> callee -> methods, with deadline (s) and retries. AGN-DOC-05 §6.1; entries marked rc are reference changes (docs/reference-changes.md).",
   "calls": [
-    {"caller": "assistant-service", "callee": "knowledge-service", "methods": ["Search", "GetDocument"], "deadline_s": 1.5, "retries": 2},
+    {"caller": "assistant-service", "callee": "knowledge-service", "methods": ["Search", "GetDocument", "Score"], "deadline_s": 1.5, "retries": 2},
     {"caller": "assistant-service", "callee": "llm-inference-service", "methods": ["Generate", "ModelInfo"], "deadline_s": 60, "retries": 0},
     {"caller": "assistant-service", "callee": "speech-language-service", "methods": ["Transcribe", "Translate", "Synthesize", "DetectLanguage"], "deadline_s": 10, "retries": 1},
     {"caller": "assistant-service", "callee": "market-data-service", "methods": ["GetLatestPrice"], "deadline_s": 0.8, "retries": 2},

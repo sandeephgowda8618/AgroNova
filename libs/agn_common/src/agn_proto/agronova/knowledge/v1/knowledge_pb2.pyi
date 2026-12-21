@@ -87,3 +87,25 @@ class Document(_message.Message):
     crop_ids: _containers.RepeatedScalarFieldContainer[str]
     published_on: str
     def __init__(self, document_id: _Optional[str] = ..., title: _Optional[str] = ..., publisher: _Optional[str] = ..., language: _Optional[str] = ..., source_url: _Optional[str] = ..., status: _Optional[str] = ..., crop_ids: _Optional[_Iterable[str]] = ..., published_on: _Optional[str] = ...) -> None: ...
+
+class ScorePair(_message.Message):
+    __slots__ = ("query", "passage")
+    QUERY_FIELD_NUMBER: _ClassVar[int]
+    PASSAGE_FIELD_NUMBER: _ClassVar[int]
+    query: str
+    passage: str
+    def __init__(self, query: _Optional[str] = ..., passage: _Optional[str] = ...) -> None: ...
+
+class ScoreRequest(_message.Message):
+    __slots__ = ("pairs",)
+    PAIRS_FIELD_NUMBER: _ClassVar[int]
+    pairs: _containers.RepeatedCompositeFieldContainer[ScorePair]
+    def __init__(self, pairs: _Optional[_Iterable[_Union[ScorePair, _Mapping]]] = ...) -> None: ...
+
+class ScoreResponse(_message.Message):
+    __slots__ = ("scores", "model_version")
+    SCORES_FIELD_NUMBER: _ClassVar[int]
+    MODEL_VERSION_FIELD_NUMBER: _ClassVar[int]
+    scores: _containers.RepeatedScalarFieldContainer[float]
+    model_version: str
+    def __init__(self, scores: _Optional[_Iterable[float]] = ..., model_version: _Optional[str] = ...) -> None: ...

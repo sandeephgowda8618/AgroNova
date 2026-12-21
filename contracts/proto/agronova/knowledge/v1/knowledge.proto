@@ -5,6 +5,7 @@ package agronova.knowledge.v1;
 service Knowledge {
   rpc Search(SearchRequest) returns (SearchResponse);
   rpc GetDocument(GetDocumentRequest) returns (Document);
+  rpc Score(ScoreRequest) returns (ScoreResponse);  // RC-018: MDL-03 support scores for answer verification (AGN-DOC-14 §7)
 }
 message SearchFilters {
   repeated string crop_ids = 1;
@@ -45,3 +46,7 @@ message Document {
   repeated string crop_ids = 7;
   string published_on = 8;
 }
+
+message ScorePair { string query = 1; string passage = 2; }
+message ScoreRequest { repeated ScorePair pairs = 1; }  // at most 64 pairs
+message ScoreResponse { repeated float scores = 1; string model_version = 2; }
