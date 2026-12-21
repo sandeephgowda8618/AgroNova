@@ -17,6 +17,7 @@ export interface TurnState {
   outcome?: string
   turnId?: string
   error?: string
+  errorCode?: string
   streaming: boolean
   rating?: 'helpful' | 'not_helpful'
 }
@@ -49,8 +50,11 @@ export function reduceTurn(turn: TurnState, event: string, data: Record<string, 
       }
     case 'done':
       return { ...turn, streaming: false, outcome: data.outcome as string, turnId: (data.turn_id as string) ?? turn.turnId }
-    case 'error':
-      return { ...turn, streaming: false, error: ((data.error as { message?: string })?.message) ?? 'error' }
+    case 'error': {
+      // the code picks the farmer-language message on screen; the server's English message is only a fallback
+      const err = (data.error ?? {}) as { code?: string; message?: string }
+      return { ...turn, streaming: false, error: err.message ?? 'error', errorCode: err.code }
+    }
     default:
       return turn
   }

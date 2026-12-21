@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { Icon } from '@/components/Icon'
 import { errorMessage, Notice } from '@/components/ui'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 import { ask, reduceTurn, splitCitations, type AskInput, type TurnState } from '@/lib/assistant'
 import { mediaObjectUrl, upload } from '@/lib/media'
 import { useRecorder, MAX_SECONDS } from '@/lib/recorder'
@@ -222,7 +222,7 @@ export default function Assistant() {
 }
 
 function TurnView({ turn, onConfirm, onRate }: { turn: TurnState; onConfirm: (q: string) => void; onRate: (helpful: boolean) => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [edit, setEdit] = useState(turn.transcript ?? '')
   const [audio, setAudio] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
   const player = useRef<HTMLAudioElement | null>(null)
@@ -280,7 +280,11 @@ function TurnView({ turn, onConfirm, onRate }: { turn: TurnState; onConfirm: (q:
             </p>
           )}
           {turn.untranslated && <p className="mt-2 text-sm text-pewter">{t('assistant.untranslated', 'Translation was not available, so part of this answer is in English.')}</p>}
-          {turn.error && <p role="alert" className="mt-2 text-alert">{turn.error}</p>}
+          {turn.error && (
+            <p role="alert" className="mt-2 text-alert">
+              {errorMessage(new ApiError(turn.errorCode ?? 'PLT_SERVICE_UNAVAILABLE', turn.error, 503), t, i18n.language)}
+            </p>
+          )}
 
           {turn.citations.length > 0 && (
             <div className="mt-5">

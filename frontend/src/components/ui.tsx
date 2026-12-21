@@ -58,7 +58,9 @@ export function errorMessage(err: unknown, t: T, lang = 'en'): string {
       PLT_CONFLICT: () => t('errors.conflict', 'This was changed somewhere else. Refresh and try again.'),
       PLT_PAYLOAD_TOO_LARGE: () => t('errors.tooLarge', 'This file is too large.'),
       PLT_VALIDATION_FAILED: () => t('errors.validation', 'Some details are missing or not valid.'),
-      COM_LIMIT_EXCEEDED: () => t('errors.dailyLimit', 'You have reached today\'s limit. Try again tomorrow.'),
+      // BR-COM-001 uses one code for two things: 429 is the daily limit, 422 lists the fields outside their limits
+      COM_LIMIT_EXCEEDED: () => err.status === 429 ? t('errors.dailyLimit', 'You have reached today\'s limit. Try again tomorrow.')
+        : comFieldMessage(err, t),
       COM_EDIT_WINDOW_CLOSED: () => t('errors.editWindow', 'This can no longer be edited.'),
       DLR_REVIEW_NOT_ELIGIBLE: () => t('errors.reviewNotEligible', 'You can review a dealer after contacting them through AgroNova.'),
     }
@@ -68,6 +70,18 @@ export function errorMessage(err: unknown, t: T, lang = 'en'): string {
   }
   if (typeof navigator !== 'undefined' && !navigator.onLine) return t('errors.offline', 'You are offline. Check your connection.')
   return t('errors.generic', 'Something went wrong. Please try again.')
+}
+
+const COM_FIELD_REASONS: Record<string, [string, string]> = {
+  ONE_TO_FIVE_TAGS: ['errors.cropTags', 'Choose one to five crops.'],
+  AT_MOST_4_IMAGES: ['errors.tooManyPhotos', 'Add at most 4 photos.'],
+}
+
+function comFieldMessage(err: ApiError, t: T): string {
+  const reason = err.details.map((d) => d.reason).find((r) => r && r in COM_FIELD_REASONS)
+  if (reason) return t(COM_FIELD_REASONS[reason][0], COM_FIELD_REASONS[reason][1])
+  if (err.details.some((d) => d.reason?.startsWith('LENGTH'))) return t('errors.postLength', 'The question or its details are too long.')
+  return t('errors.validation', 'Some details are missing or not valid.')
 }
 
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {

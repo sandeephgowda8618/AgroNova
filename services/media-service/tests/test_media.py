@@ -85,6 +85,18 @@ def test_decompression_bomb_refused(client, keys):
     assert r.status_code == 422 and r.json()["error"]["details"][0]["reason"] == "TOO_MANY_PIXELS"
 
 
+def test_codec_parameters_in_the_declared_type_are_accepted(client, keys):  # BR-VOX-001, FR-VOX-001
+    """Chrome labels a recording "audio/webm;codecs=opus"; comparing the whole string refused every voice question
+    from the web client (found by the live E2E voice journey). The signed upload carries the bare media type."""
+    owner = str(uuid.uuid4())
+    r = client.post("/api/v1/media/uploads", headers=keys.headers(owner), json={
+        "purpose": "assistant_audio", "content_type": "audio/webm;codecs=opus", "size": 20_000})
+    assert r.status_code == 201, r.text
+    assert r.json()["headers"]["Content-Type"] == "audio/webm"
+    ok, _ = upload(client, keys, owner, "voice_note", "audio/wav", wav(2.0), declared="audio/wav; codecs=1")
+    assert ok.status_code == 200, ok.text
+
+
 def test_audio_duration_limits(client, keys):  # BR-VOX-001
     owner = str(uuid.uuid4())
     ok, _ = upload(client, keys, owner, "voice_note", "audio/wav", wav(3.0))
@@ -94,10 +106,35 @@ def test_audio_duration_limits(client, keys):  # BR-VOX-001
     assert short.json()["error"]["details"][0]["reason"] == "AUDIO_TOO_SHORT"
 
 
-def test_webm_duration_parsed():
-    from app.content import _ebml_duration
-    blob = b"\x1a\x45\xdf\xa3" + b"\x00" * 20 + b"\x2a\xd7\xb1\x83\x0f\x42\x40" + b"\x44\x89\x84" + struct.pack(">f", 12500.0)
-    assert abs(_ebml_duration(blob) - 12.5) < 1e-6
+def _el(eid: int, body: bytes = b"", unknown: bool = False) -> bytes:
+    """One EBML element; sizes as 8-byte vints, or the unknown-size marker a live recorder writes."""
+    size = b"\x01\xff\xff\xff\xff\xff\xff\xff" if unknown else b"\x01" + len(body).to_bytes(7, "big")
+    return eid.to_bytes((eid.bit_length() + 7) // 8, "big") + size + body
+
+
+def _webm(codecs=("A_OPUS",), duration_ms=None, blocks_ms=(0, 20, 2980)):
+    info = _el(0x2AD7B1, (1_000_000).to_bytes(3, "big"))
+    if duration_ms is not None:
+        info += _el(0x4489, struct.pack(">f", float(duration_ms)))
+    tracks = b"".join(_el(0xAE, _el(0xD7, bytes([k + 1])) + _el(0x86, c.encode())) for k, c in enumerate(codecs))
+    # a Duration-like byte pattern inside the audio must not be mistaken for the element
+    blocks = b"".join(_el(0xA3, b"\x81" + struct.pack(">h", t) + b"\x80" + b"\x44\x89\x84" + b"\x00" * 8)
+                      for t in blocks_ms)
+    cluster = _el(0x1F43B675, _el(0xE7, b"\x00") + blocks, unknown=True)
+    segment = _el(0x18538067, _el(0x1549A966, info) + _el(0x1654AE6B, tracks) + cluster, unknown=True)
+    return _el(0x1A45DFA3, _el(0x4282, b"webm")) + segment
+
+
+def test_webm_duration_and_codec():  # BR-VOX-001
+    from app.content import Rejected, audio_duration, webm_info
+    # MediaRecorder (Chrome): no Info/Duration, unknown sizes; the duration comes from the last block (+ one frame)
+    assert abs(audio_duration(_webm(), "audio/webm") - 3.0) < 1e-6
+    assert abs(audio_duration(_webm(duration_ms=12_500), "audio/webm") - 12.5) < 1e-6
+    assert webm_info(_webm(codecs=("A_OPUS", "V_VP8")))[1] == ["A_OPUS", "V_VP8"]
+    for bad in (_webm(codecs=("A_VORBIS",)), _webm(codecs=("A_OPUS", "A_OPUS"))):
+        with pytest.raises(Rejected):
+            audio_duration(bad, "audio/webm")
+    assert audio_duration(_webm()[:60], "audio/webm") is None  # truncated before any block
 
 
 def test_signed_url_access_policy(client, keys):  # API-15-003

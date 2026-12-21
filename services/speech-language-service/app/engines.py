@@ -3,6 +3,7 @@ a missing model makes the engine unavailable, and the caller degrades as AGN-DOC
 import asyncio
 import json
 import math
+import threading
 import time
 import unicodedata
 from collections.abc import Callable
@@ -49,6 +50,17 @@ def model_version(path: Path, fallback: str) -> str:
     return fallback
 
 
+# One model load at a time in the whole process: transformers' lazy imports are not thread-safe, and two slots loading
+# at once (both translation directions on the first Kannada question) failed with "cannot import name
+# AutoModelForSeq2SeqLM" on the running stack. Loads are rare; inference stays concurrent.
+LOAD_LOCK = threading.Lock()
+
+
+def _load_serialised(loader: Callable[[], Any]) -> Any:
+    with LOAD_LOCK:
+        return loader()
+
+
 class ModelSlot:
     """Loads a model on first use, shares one load among concurrent callers and (optionally) unloads after idle_s."""
 
@@ -62,7 +74,7 @@ class ModelSlot:
     async def get(self) -> Any:
         async with self.lock:
             if self.model is None:
-                self.model = await asyncio.to_thread(self.loader)
+                self.model = await asyncio.to_thread(_load_serialised, self.loader)
                 self.loads += 1
             self.last = time.monotonic()
             return self.model
@@ -176,11 +188,11 @@ class IndicConformer:
 
 # ------------------------------------------------------------------ MDL-05 IndicTrans2 distilled 200M (two directions)
 class IndicTrans2:
-    def __init__(self, store: str, threads: int = 2) -> None:
+    def __init__(self, store: str, threads: int = 2, int8: bool = False) -> None:
         self.paths = {"en-indic": model_dir(store, "indictrans2-en-indic-200m"),
                       "indic-en": model_dir(store, "indictrans2-indic-en-200m")}
-        self.version = model_version(self.paths["en-indic"], "indictrans2-200m@0.0.0")
-        self.threads = threads
+        self.version = model_version(self.paths["en-indic"], "indictrans2-200m@0.0.0") + ("+int8" if int8 else "")
+        self.threads, self.int8 = threads, int8
         self.slots = {k: ModelSlot(lambda k=k: self._load(k)) for k in self.paths}
 
     @property
@@ -200,6 +212,8 @@ class IndicTrans2:
         # IndicTrans2's remote code reads the KV cache as legacy tuples; without this, transformers ≥ 4.5x hands it a
         # Cache object and generation fails (or, with use_cache=False, runs ~6× slower). Output verified identical.
         model._supports_default_dynamic_cache = lambda: False
+        if self.int8:  # dynamic int8 on Linear layers (see SpeechSettings.mt_int8)
+            model = torch.ao.quantization.quantize_dynamic(model, {torch.nn.Linear}, dtype=torch.qint8)
         try:
             from IndicTransToolkit.processor import IndicProcessor
             proc = IndicProcessor(inference=True)

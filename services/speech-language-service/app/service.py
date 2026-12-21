@@ -37,7 +37,7 @@ class SpeechService:
         self.s, self.glossary, self.redis = settings, glossary, redis
         self.whisper = whisper or Whisper(settings.model_store, settings.threads)
         self.conformer = conformer or IndicConformer(settings.model_store)
-        self.mt = mt or IndicTrans2(settings.model_store, settings.threads)
+        self.mt = mt or IndicTrans2(settings.model_store, settings.threads, settings.mt_int8)
         self.tts = tts or ParlerTTS(settings.model_store, settings.tts_idle_unload_s)
         self.get_media, self.put_media = get_media, put_media
 

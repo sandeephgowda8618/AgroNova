@@ -48,6 +48,9 @@ class MediaService:
     async def start_upload(self, session: AsyncSession, owner_id: str, purpose_name: str, content_type: str,
                            size: int) -> dict[str, Any]:
         purpose = PURPOSES.get(purpose_name)
+        # browsers label recordings with codec parameters ("audio/webm;codecs=opus"); the media type is what the
+        # policy names (BR-VOX-001 checks the codec itself when the upload is inspected)
+        content_type = content_type.split(";", 1)[0].strip()
         if purpose is None or not purpose.client_upload:
             raise AgnError("PLT_VALIDATION_FAILED", details=[{"field": "purpose", "reason": "UNSUPPORTED"}])
         if content_type not in purpose.types:

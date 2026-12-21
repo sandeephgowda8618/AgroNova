@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { isLang, setLanguage, type Lang } from '@/i18n'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { ChatProvider } from '@/lib/chat'
+import { useProfile } from '@/lib/queries'
 import { Icon, type IconName } from './Icon'
 import { LanguageMenu } from './LanguageMenu'
 import { Logo } from './Logo'
@@ -13,8 +15,20 @@ import { Logo } from './Logo'
 interface NavItem { to: string; icon: IconName; label: string; end?: boolean }
 
 export function Layout() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { hasRole, logout, session } = useAuth()
+  const profile = useProfile()
+  // NFR-PLT-USE-001: the language saved in the profile follows the farmer to every device. It is applied once per
+  // session; a change made with the menu afterwards is saved back to the profile, from either menu.
+  const applied = useRef(false)
+  useEffect(() => {
+    const lang = profile.data?.language?.toLowerCase()
+    if (applied.current || !lang) return
+    applied.current = true
+    if (isLang(lang) && lang !== i18n.language) void setLanguage(lang)
+  }, [profile.data?.language, i18n.language])
+  const saveLanguage = (lang: Lang) => session && api.patch('profiles/me', { language: lang })
+    .then(() => qc.invalidateQueries({ queryKey: ['profile'] })).catch(() => undefined)
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [menu, setMenu] = useState(false)
@@ -59,7 +73,7 @@ export function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden sm:block"><LanguageMenu onChange={(lang) => session && api.patch('profiles/me', { language: lang }).then(() => qc.invalidateQueries({ queryKey: ['profile'] })).catch(() => undefined)} /></div>
+            <div className="hidden sm:block"><LanguageMenu onChange={saveLanguage} /></div>
             <Link to="/chats" className="grid size-10 place-items-center rounded-full text-graphite hover:bg-ash lg:hidden" aria-label={t('nav.chats', 'Chats')}>
               <Icon name="chat" />
             </Link>
@@ -80,7 +94,7 @@ export function Layout() {
               {menu && (
                 <div role="menu" className="absolute right-0 mt-2 w-64 rounded-card border border-black/10 bg-white p-2"
                   onKeyDown={(e) => e.key === 'Escape' && setMenu(false)}>
-                  <div className="px-3 py-2 sm:hidden"><LanguageMenu /></div>
+                  <div className="px-3 py-2 sm:hidden"><LanguageMenu onChange={saveLanguage} /></div>
                   {more.map((item) => (
                     <Link key={item.to} role="menuitem" to={item.to} onClick={() => setMenu(false)}
                       className="flex items-center gap-3 rounded-2xl px-3 py-3 text-graphite hover:bg-ash">

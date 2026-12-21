@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 // (NFR-PLT-USE-004) and on desktop. Every test also runs an axe WCAG 2.1 AA scan (NFR-PLT-USE-003).
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'live/**', // the real-stack journeys have their own config (playwright.live.config.ts)
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

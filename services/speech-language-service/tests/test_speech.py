@@ -277,3 +277,50 @@ async def test_real_whisper_language_id_and_english_stt(tmp_path):
     assert max(probs, key=probs.get) == "hi"
     r = await s.transcribe("kn", "kn")
     assert r["language"] == "kn"  # detected, or the Kannada hint when Whisper is unsure (BR-VOX-003)
+
+
+async def test_model_loads_never_overlap():  # found on the stack: concurrent loads broke transformers' lazy imports
+    import asyncio
+    import threading
+    import time as _time
+    active, peak, guard = 0, 0, threading.Lock()
+
+    def loader():
+        nonlocal active, peak
+        with guard:
+            active += 1
+            peak = max(peak, active)
+        _time.sleep(0.05)
+        with guard:
+            active -= 1
+        return object()
+
+    slots = [ModelSlot(loader) for _ in range(4)]
+    await asyncio.gather(*(s.get() for s in slots))
+    assert peak == 1 and all(s.model is not None for s in slots)
+
+
+async def test_resident_models_load_at_startup_and_gate_readiness():  # AGN-DOC-13 §8, AGN-DOC-15
+    import asyncio
+    from types import SimpleNamespace
+
+    from app.main import resident_slots, warmup_job
+    eng = lambda: SimpleNamespace(available=True, slot=ModelSlot(lambda: object()))  # noqa: E731
+    mt = SimpleNamespace(available=True, slots={"en-indic": ModelSlot(lambda: object()),
+                                                "indic-en": ModelSlot(lambda: object())})
+    tts = SimpleNamespace(available=True, slot=ModelSlot(lambda: object()))
+    sp = SimpleNamespace(whisper=eng(), conformer=eng(), mt=mt, tts=tts)
+    assert len(resident_slots(sp)) == 4  # TTS is not resident
+    sp.conformer.available = False  # not installed: left out, degrades instead of blocking readiness
+    assert len(resident_slots(sp)) == 3
+    app = SimpleNamespace(state=SimpleNamespace(speech=sp))
+    await warmup_job(app, asyncio.Event())
+    assert all(s.model is not None for s in resident_slots(sp)) and sp.tts.slot.model is None
+
+
+def test_translation_model_version_names_int8(tmp_path):  # AGN-DOC-15 §6 int8; RC-034
+    from app.engines import IndicTrans2
+    from app.settings import SpeechSettings
+    assert SpeechSettings().mt_int8 is True
+    assert IndicTrans2(str(tmp_path), int8=True).version.endswith("+int8")
+    assert not IndicTrans2(str(tmp_path)).version.endswith("+int8")

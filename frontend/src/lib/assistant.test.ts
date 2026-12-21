@@ -25,6 +25,8 @@ describe('reduceTurn', () => {
     const f = reduceTurn(base, 'fallback', { reason: 'LOW_SUPPORT', message: 'Ask an expert', sources: [] })
     expect(f.fallback).toEqual({ reason: 'LOW_SUPPORT', message: 'Ask an expert', sources: [] })
     expect(reduceTurn(base, 'error', { error: { message: 'boom' } })).toMatchObject({ error: 'boom', streaming: false })
+    expect(reduceTurn(base, 'error', { error: { code: 'PLT_SERVICE_UNAVAILABLE', message: 'x' } }).errorCode)
+      .toBe('PLT_SERVICE_UNAVAILABLE')
     expect(reduceTurn(base, 'error', {}).error).toBe('error')
     expect(reduceTurn(base, 'whatever', {})).toBe(base)
   })

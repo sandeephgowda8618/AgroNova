@@ -87,7 +87,7 @@ services:
       MINIO_ROOT_USER: ${AGN_MINIO_USER:-agnminio}
       MINIO_ROOT_PASSWORD: ${AGN_MINIO_PASSWORD:-agnminio-dev-secret}
       # The browser PUTs uploads to presigned URLs and follows API-15-003's 302 here: allow only the web client.
-      MINIO_API_CORS_ALLOW_ORIGIN: ${AGN_WEB_ORIGINS:-http://localhost:5173,http://localhost:4173}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${AGN_WEB_ORIGINS:-http://localhost:5173,http://localhost:4173,http://localhost:4174}  # dev, E2E (mock), E2E (live)
     ports: ["9000:9000", "9001:9001"]
     volumes: [miniodata:/data]
     healthcheck:

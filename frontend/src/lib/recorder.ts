@@ -4,7 +4,8 @@ export const MAX_SECONDS = 60
 
 function pickMime(): string | undefined {
   if (typeof MediaRecorder === 'undefined') return undefined
-  return ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
+  // BR-VOX-001 accepts WebM + Opus, WAV + PCM and M4A + AAC (AGN-DOC-15 §3); Ogg is not among them
+  return ['audio/webm;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
 }
 
 /** Microphone capture with a hard length cap; returns the recording as a Blob. */

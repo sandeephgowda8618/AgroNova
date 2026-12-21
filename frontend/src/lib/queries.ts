@@ -1,10 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { api } from './api'
+import { ApiError, api } from './api'
 import type { Crop, District, PriceList, Profile } from './types'
 
 export function useProfile() {
-  return useQuery({ queryKey: ['profile'], queryFn: () => api.get<Profile>('profiles/me'), staleTime: 5 * 60_000 })
+  return useQuery({
+    queryKey: ['profile'], queryFn: () => api.get<Profile>('profiles/me'), staleTime: 5 * 60_000,
+    // Right after registration the profile is still being created from the identity event (404 PLT_NOT_FOUND):
+    // keep asking for about 15 s instead of showing a nameless home page until the next reload.
+    retry: (n, err) => (err instanceof ApiError && err.code === 'PLT_NOT_FOUND' ? n < 15 : n < 1),
+    retryDelay: 1000,
+  })
 }
 
 export function useCrops() {

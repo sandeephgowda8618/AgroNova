@@ -44,6 +44,22 @@ def media_fetcher(app: FastAPI):
     return fetch
 
 
+WARM_UP_QUERIES = ["When should I water tomato plants?", "टमाटर के पौधों को कब पानी देना चाहिए?"]
+WARM_UP_PASSAGE = ("Water tomato plants early in the morning at the base of the plant. Uneven watering causes blossom "
+                   "end rot; mulch reduces evaporation during hot weeks. ") * 4
+
+
+def warm_up(k: KnowledgeService) -> None:
+    """One inference through each model before readiness. ONNX Runtime allocates its memory arenas and picks kernels
+    on the first run; on the stack that first run pushed the first Hindi question's Search past its 1.5 s deadline
+    (AGN-DOC-05 §6.1) three attempts in a row, and the farmer saw "knowledge service unavailable"."""
+    k.embedder.embed(WARM_UP_QUERIES)
+    for model in (k.ranker, k.reranker):
+        if model is not None:
+            model.score(WARM_UP_QUERIES[0], [WARM_UP_PASSAGE] * 4)
+            model.score(WARM_UP_QUERIES[1], [WARM_UP_PASSAGE] * 4)
+
+
 async def startup(app: FastAPI) -> None:
     s: KnowledgeSettings = app.state.settings
     if not hasattr(app.state, "knowledge"):
@@ -52,6 +68,7 @@ async def startup(app: FastAPI) -> None:
                                                              s.ranker_model)
         app.state.knowledge = KnowledgeService(s, embedder, reranker, media_fetcher(app), ranker=ranker)
     k: KnowledgeService = app.state.knowledge
+    await asyncio.to_thread(warm_up, k)
     log.info("knowledge_models", embedding=k.embedder.model_version, reranker=k.reranker.model_version,
                  ranker=k.ranker.model_version if k.ranker else None)
     async with app.state.sessionmaker() as session, session.begin():

@@ -58,7 +58,33 @@ async def startup(app: FastAPI) -> None:
             return s.environment in ("test", "local")
         await sp.whisper.slot.get()
         return True
-    app.state.ready_checks = {"whisper": ready}
+    async def resident() -> bool:  # the rest of the resident set, loaded by warmup_job (not inside a probe)
+        return all(slot.model is not None for slot in resident_slots(sp) if slot is not sp.whisper.slot)
+    app.state.ready_checks = {"whisper": ready, "resident_models": resident}
+
+
+def resident_slots(sp: SpeechService) -> list:
+    """AGN-DOC-13 §8: MDL-04 (Whisper), MDL-04E (IndicConformer) and MDL-05 (IndicTrans2, both directions) stay
+    resident and are loaded at start-up (AGN-DOC-15); only MDL-06 (Parler-TTS) loads on demand. Engines whose model
+    is not installed are left out, and degrade as AGN-DOC-15 §9 describes."""
+    slots = []
+    if sp.whisper.available:
+        slots.append(sp.whisper.slot)
+    if sp.conformer.available:
+        slots.append(sp.conformer.slot)
+    if sp.mt.available:
+        slots.extend(sp.mt.slots.values())
+    return slots
+
+
+async def warmup_job(app: FastAPI, stop: asyncio.Event) -> None:
+    """Load the resident models once at start-up, one after another (loads are serialised anyway), so the first
+    farmer's question does not pay for loading translation inside its 15 s budget."""
+    for slot in resident_slots(app.state.speech):
+        if stop.is_set():
+            return
+        await slot.get()
+    log.info("resident_models_loaded")
 
 
 async def tts_reaper_job(app: FastAPI, stop: asyncio.Event) -> None:
@@ -85,7 +111,7 @@ async def grpc_job(app: FastAPI, stop: asyncio.Event) -> None:
 
 
 def build(settings: SpeechSettings | None = None) -> FastAPI:
-    return create_app(settings or SpeechSettings(), [], on_startup=[startup], background=[tts_reaper_job, grpc_job])
+    return create_app(settings or SpeechSettings(), [], on_startup=[startup], background=[warmup_job, tts_reaper_job, grpc_job])
 
 
 app = build()

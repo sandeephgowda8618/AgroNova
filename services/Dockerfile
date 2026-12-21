@@ -43,6 +43,11 @@ COPY contracts /app/contracts
 
 # Models are installed at pinned revisions by tools/download_models.py; services never download (AGN-DOC-20 §10)
 ENV AGN_CONTRACTS_DIR=/app/contracts/events SERVICE_DIR=/app/service HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# The OpenMP runtime sizes its pool to every CPU the container sees (14 under Docker Desktop on the M4 Pro) whatever
+# torch.set_num_threads says, and the extra threads fight the 2 compute threads each model service is budgeted
+# (AGN-DOC-13 §8). Measured on the stack: one IndicTrans2 sentence took 9.4 s unset and 3.4 s at 2. Raise it together
+# with AGN_THREADS.
+ENV OMP_NUM_THREADS=2
 EXPOSE 8100-8115 9100-9115
 USER agn
 # Apply migrations (if any), then serve. PORT is set per service in Compose.

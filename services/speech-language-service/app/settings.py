@@ -18,3 +18,7 @@ class SpeechSettings(ServiceSettings):
     tts_bitrate: str = "24k"  # vox.tts.bitrate
     cache_ttl_s: int = 30 * 24 * 3600  # agn:speech:tr / agn:speech:tts, 30 days (AGN-DOC-11)
     threads: int = 2
+    # AGN-DOC-15 §6 specifies MDL-05 as int8 (CTranslate2). Until a CTranslate2 conversion exists (RC-015) the PyTorch
+    # model's Linear layers are quantised to int8 at load: 5× faster on the stack (0.25 s against 1.37 s a sentence),
+    # which keeps Translate inside its 3 s deadline (AGN-DOC-05 §6.1). RC-034 has the fidelity check.
+    mt_int8: bool = True
