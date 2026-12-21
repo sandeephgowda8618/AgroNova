@@ -25,10 +25,11 @@ jobs:
           docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 agn-postgres
           until pg_isready -h localhost -U postgres; do sleep 2; done
       - run: pip install -r requirements-dev.txt
+        env: {PYTHON: python}
       - name: Generated artefacts are up to date
         run: |
-          python tools/export_schema.py && python tools/export_contracts.py && python tools/gen_kong.py
-          git diff --exit-code -- services/*/migrations/sql contracts infrastructure/kong
+          python tools/export_schema.py && python tools/export_contracts.py && python tools/gen_kong.py && tools/gen_proto.sh
+          git diff --exit-code -- services/*/migrations/sql contracts infrastructure/kong libs/agn_common/src/agn_proto
       - run: ruff check .
       - run: pytest libs
       - name: Service tests
@@ -42,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [identity-service, profile-service]
+        service: [identity-service, profile-service, media-service]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f services/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t agronova/${{ matrix.service }}:ci .

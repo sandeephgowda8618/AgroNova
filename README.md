@@ -27,6 +27,8 @@ the documents:
 python tools/export_schema.py     # AGN-DOC-09 DDL  -> services/<svc>/migrations/sql/0001_initial.sql
 python tools/export_contracts.py  # AGN-DOC-06 §8 / AGN-DOC-11 §8 -> contracts/events/*.json, infrastructure/kafka/topics.json
 python tools/gen_kong.py          # AGN-DOC-06 §5 routes -> infrastructure/kong/kong.yml
+tools/gen_proto.sh                # contracts/proto -> libs/agn_common/src/agn_proto (gRPC stubs)
+python tools/gen_secrets.py       # development service keys -> secrets/ (git-ignored)
 ```
 CI fails if the generated files are out of date.
 
@@ -51,7 +53,7 @@ Integration tests use a real PostgreSQL with PostGIS and pgvector (`AGN_TEST_PG`
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Monorepo, shared library, contracts, Compose, CI | Done |
-| 1 | identity (SVC-02), profile (SVC-03), media (SVC-15) | identity and profile done; media next |
+| 1 | identity (SVC-02), profile (SVC-03), media (SVC-15), internal gRPC | Done |
 | 2 | Market, community, dealer, messaging, notification | Planned |
 | 3 | Local AI services | Planned |
 | 4 | Frontend | Planned |

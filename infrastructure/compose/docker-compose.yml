@@ -9,6 +9,7 @@ x-service: &service
     dockerfile: services/Dockerfile
   restart: unless-stopped
   env_file: [.env]
+  volumes: [../../secrets:/run/secrets/agn:ro]  # service keys: python tools/gen_secrets.py
   depends_on:
     postgres: {condition: service_healthy}
     redis: {condition: service_healthy}
@@ -134,13 +135,20 @@ services:
                   AGN_SIGNING_KEY_DIR: /run/secrets/agn/identity, AGN_SMTP_HOST: mailpit,
                   AGN_BOOTSTRAP_ADMIN_EMAIL: "${AGN_ADMIN_EMAIL:-admin@agronova.local}",
                   AGN_BOOTSTRAP_ADMIN_PASSWORD: "${AGN_ADMIN_PASSWORD:-Krishi-control-2026}"}
-    volumes: [../../secrets:/run/secrets/agn:ro]
 
   profile-service:
     <<: *service
     profiles: [core, all]
     environment: {SERVICE: profile-service, PORT: "8103", AGN_SERVICE_NAME: profile-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_profile_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_profile"}
+
+  media-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: media-service, PORT: "8115", AGN_SERVICE_NAME: media-service, AGN_GRPC_PORT: "9115",
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_media_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_media",
+                  AGN_MINIO_ENDPOINT: "minio:9000", AGN_MINIO_PUBLIC_ENDPOINT: "localhost:9000",
+                  AGN_MINIO_ACCESS_KEY: "${AGN_MINIO_USER:-agnminio}", AGN_MINIO_SECRET_KEY: "${AGN_MINIO_PASSWORD:-agnminio-dev-secret}"}
 
 volumes:
   pgdata: {}
