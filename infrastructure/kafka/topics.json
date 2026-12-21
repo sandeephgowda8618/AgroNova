@@ -1,0 +1,471 @@
+[
+  {
+    "name": "identity.user.registered.v1",
+    "partitions": 3,
+    "retention_ms": 2592000000,
+    "key": "user_id",
+    "producer": "SVC-02",
+    "consumer_groups": [
+      "messaging-service.identity",
+      "profile-service.identity"
+    ]
+  },
+  {
+    "name": "identity.user.registered.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "identity.role.changed.v1",
+    "partitions": 3,
+    "retention_ms": 2592000000,
+    "key": "user_id",
+    "producer": "SVC-02",
+    "consumer_groups": [
+      "community-service.identity",
+      "dealer-service.identity",
+      "messaging-service.identity",
+      "profile-service.identity"
+    ]
+  },
+  {
+    "name": "identity.role.changed.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "identity.verification.decided.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "user_id",
+    "producer": "SVC-02",
+    "consumer_groups": [
+      "dealer-service.identity",
+      "notification-service.identity",
+      "profile-service.identity"
+    ]
+  },
+  {
+    "name": "identity.verification.decided.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "identity.user.suspended.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "user_id",
+    "producer": "SVC-02",
+    "consumer_groups": [
+      "community-service.identity",
+      "messaging-service.identity"
+    ]
+  },
+  {
+    "name": "identity.user.suspended.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "identity.user.deleted.v1",
+    "partitions": 3,
+    "retention_ms": 2592000000,
+    "key": "user_id",
+    "producer": "SVC-02",
+    "consumer_groups": [
+      "assistant-service.identity",
+      "community-service.identity",
+      "dealer-service.identity",
+      "disease-service.identity",
+      "media-service.identity",
+      "messaging-service.identity",
+      "notification-service.identity",
+      "profile-service.identity"
+    ]
+  },
+  {
+    "name": "identity.user.deleted.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "profile.profile.updated.v1",
+    "partitions": 3,
+    "retention_ms": 2592000000,
+    "key": "user_id",
+    "producer": "SVC-03",
+    "consumer_groups": [
+      "assistant-service.profile",
+      "messaging-service.profile",
+      "notification-service.profile"
+    ]
+  },
+  {
+    "name": "profile.profile.updated.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "platform.audit.recorded.v1",
+    "partitions": 3,
+    "retention_ms": 2592000000,
+    "key": "actor_id",
+    "producer": "all",
+    "consumer_groups": [
+      "identity-service.platform"
+    ]
+  },
+  {
+    "name": "platform.audit.recorded.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "actor_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "knowledge.document.added.v1",
+    "partitions": 1,
+    "retention_ms": 604800000,
+    "key": "document_id",
+    "producer": "SVC-05",
+    "consumer_groups": [
+      "knowledge-service.worker"
+    ]
+  },
+  {
+    "name": "knowledge.document.added.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "document_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "knowledge.document.indexed.v1",
+    "partitions": 1,
+    "retention_ms": 604800000,
+    "key": "document_id",
+    "producer": "SVC-05",
+    "consumer_groups": [
+      "assistant-service.knowledge"
+    ]
+  },
+  {
+    "name": "knowledge.document.indexed.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "document_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "knowledge.document.retired.v1",
+    "partitions": 1,
+    "retention_ms": 604800000,
+    "key": "document_id",
+    "producer": "SVC-05",
+    "consumer_groups": [
+      "assistant-service.knowledge"
+    ]
+  },
+  {
+    "name": "knowledge.document.retired.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "document_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "disease.diagnosis.requested.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "diagnosis_id",
+    "producer": "SVC-08",
+    "consumer_groups": [
+      "disease-service.worker"
+    ]
+  },
+  {
+    "name": "disease.diagnosis.requested.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "diagnosis_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "disease.diagnosis.completed.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "user_id",
+    "producer": "SVC-08",
+    "consumer_groups": [
+      "notification-service.disease"
+    ]
+  },
+  {
+    "name": "disease.diagnosis.completed.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "disease.model.promoted.v1",
+    "partitions": 1,
+    "retention_ms": 604800000,
+    "key": "model_name",
+    "producer": "SVC-08",
+    "consumer_groups": [
+      "disease-service.reload.<instance_id>"
+    ]
+  },
+  {
+    "name": "disease.model.promoted.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "model_name",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "market.price.ingested.v1",
+    "partitions": 6,
+    "retention_ms": 604800000,
+    "key": "series_id",
+    "producer": "SVC-09",
+    "consumer_groups": [
+      "forecasting-service.market",
+      "market-data-service.worker"
+    ]
+  },
+  {
+    "name": "market.price.ingested.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "series_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "market.ingestion.completed.v1",
+    "partitions": 1,
+    "retention_ms": 604800000,
+    "key": "run_id",
+    "producer": "SVC-09",
+    "consumer_groups": [
+      "forecasting-service.market"
+    ]
+  },
+  {
+    "name": "market.ingestion.completed.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "run_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "market.alert.triggered.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "user_id",
+    "producer": "SVC-09",
+    "consumer_groups": [
+      "notification-service.market"
+    ]
+  },
+  {
+    "name": "market.alert.triggered.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "forecast.forecast.published.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "series_id",
+    "producer": "SVC-10",
+    "consumer_groups": [
+      "market-data-service.forecast"
+    ]
+  },
+  {
+    "name": "forecast.forecast.published.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "series_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "community.comment.created.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "post_id",
+    "producer": "SVC-11",
+    "consumer_groups": [
+      "notification-service.community"
+    ]
+  },
+  {
+    "name": "community.comment.created.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "post_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "community.answer.verified.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "post_id",
+    "producer": "SVC-11",
+    "consumer_groups": [
+      "notification-service.community"
+    ]
+  },
+  {
+    "name": "community.answer.verified.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "post_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "community.content.moderated.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "author_id",
+    "producer": "SVC-11",
+    "consumer_groups": [
+      "identity-service.community",
+      "notification-service.community"
+    ]
+  },
+  {
+    "name": "community.content.moderated.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "author_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "dealer.inquiry.recorded.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "dealer_id",
+    "producer": "SVC-12",
+    "consumer_groups": [
+      "forecasting-service.dealer"
+    ]
+  },
+  {
+    "name": "dealer.inquiry.recorded.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "dealer_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "dealer.review.created.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "dealer_id",
+    "producer": "SVC-12",
+    "consumer_groups": [
+      "notification-service.dealer"
+    ]
+  },
+  {
+    "name": "dealer.review.created.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "dealer_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "messaging.message.sent.v1",
+    "partitions": 6,
+    "retention_ms": 604800000,
+    "key": "conversation_id",
+    "producer": "SVC-13",
+    "consumer_groups": [
+      "messaging-service.worker",
+      "notification-service.messaging"
+    ]
+  },
+  {
+    "name": "messaging.message.sent.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "conversation_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "messaging.message.transcribed.v1",
+    "partitions": 3,
+    "retention_ms": 604800000,
+    "key": "conversation_id",
+    "producer": "SVC-13",
+    "consumer_groups": [
+      "messaging-service.worker"
+    ]
+  },
+  {
+    "name": "messaging.message.transcribed.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "conversation_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  },
+  {
+    "name": "notification.notification.created.v1",
+    "partitions": 6,
+    "retention_ms": 604800000,
+    "key": "user_id",
+    "producer": "SVC-14",
+    "consumer_groups": [
+      "messaging-service.notification"
+    ]
+  },
+  {
+    "name": "notification.notification.created.v1.dlt",
+    "partitions": 1,
+    "retention_ms": 1209600000,
+    "key": "user_id",
+    "producer": "consumers",
+    "consumer_groups": []
+  }
+]

@@ -1,0 +1,143 @@
+# AgroNova local stack (C-01: everything runs on one machine with Docker Compose).
+#   docker compose -f infrastructure/compose/docker-compose.yml --profile core up -d
+# Profiles: (none) = infrastructure only · core = identity/profile/media · market · community · ai · all
+name: agronova
+
+x-service: &service
+  build:
+    context: ../..
+    dockerfile: services/Dockerfile
+  restart: unless-stopped
+  env_file: [.env]
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    kafka-init: {condition: service_completed_successfully}
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/healthz')"]
+    interval: 10s
+    timeout: 3s
+    retries: 6
+
+services:
+  postgres:
+    build: ../postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${AGN_PG_SUPERUSER_PASSWORD:-postgres}
+      AGN_DB_PASSWORD: ${AGN_DB_PASSWORD:-agn_dev}
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--maxmemory", "512mb", "--maxmemory-policy", "volatile-lru", "--appendonly", "no"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_MESSAGE_MAX_BYTES: 1048576
+    ports: ["29092:29092"]
+    volumes: [kafkadata:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      retries: 20
+
+  kafka-init:
+    image: python:3.12-slim
+    depends_on: {kafka: {condition: service_healthy}}
+    volumes: [../kafka:/kafka:ro]
+    environment: {KAFKA_BOOTSTRAP: "kafka:9092"}
+    command: ["sh", "-c", "pip install -q kafka-python-ng==2.2.3 && python /kafka/create_topics.py"]
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${AGN_MINIO_USER:-agnminio}
+      MINIO_ROOT_PASSWORD: ${AGN_MINIO_PASSWORD:-agnminio-dev-secret}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      retries: 10
+
+  api-gateway:
+    image: kong:3.8
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_STATUS_LISTEN: 0.0.0.0:8100
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+    volumes: [../kong:/kong:ro]
+    ports: ["8000:8000"]
+    depends_on: {redis: {condition: service_healthy}}
+
+  mailpit:  # development mail catcher for password-reset links (UC-IDN-06); UI on :8025
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: [../prometheus:/etc/prometheus:ro]
+    ports: ["9090:9090"]
+    profiles: [observability, all]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment: {GF_AUTH_ANONYMOUS_ENABLED: "true", GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer}
+    volumes: [../grafana/provisioning:/etc/grafana/provisioning:ro]
+    ports: ["3000:3000"]
+    profiles: [observability, all]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.18.0
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000",
+              "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artifacts"]
+    volumes: [mlflowdata:/mlflow]
+    ports: ["5000:5000"]
+    profiles: [ai, all]
+
+  # ---------------------------------------------------------------- services (added per phase)
+  identity-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: identity-service, PORT: "8102", AGN_SERVICE_NAME: identity-service,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_identity_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_identity",
+                  AGN_SIGNING_KEY_DIR: /run/secrets/agn/identity, AGN_SMTP_HOST: mailpit,
+                  AGN_BOOTSTRAP_ADMIN_EMAIL: "${AGN_ADMIN_EMAIL:-admin@agronova.local}",
+                  AGN_BOOTSTRAP_ADMIN_PASSWORD: "${AGN_ADMIN_PASSWORD:-Krishi-control-2026}"}
+    volumes: [../../secrets:/run/secrets/agn:ro]
+
+volumes:
+  pgdata: {}
+  kafkadata: {}
+  miniodata: {}
+  mlflowdata: {}

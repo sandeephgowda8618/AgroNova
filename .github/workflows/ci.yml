@@ -1,0 +1,49 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env: {POSTGRES_PASSWORD: postgres}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+    env:
+      AGN_TEST_PG: postgresql://postgres:postgres@localhost:5432/postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: pip install -r requirements-dev.txt
+      - name: Generated artefacts are up to date
+        run: |
+          python tools/export_schema.py && python tools/export_contracts.py && python tools/gen_kong.py
+          git diff --exit-code -- services/*/migrations/sql contracts infrastructure/kong
+      - run: ruff check .
+      - run: pytest libs
+      - name: Service tests
+        run: |
+          for d in services/*/; do
+            if [ -d "$d/tests" ]; then (cd "$d" && pip install -q -e . && pytest) || exit 1; fi
+          done
+
+  images:
+    needs: python
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [identity-service]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f services/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t agronova/${{ matrix.service }}:ci .

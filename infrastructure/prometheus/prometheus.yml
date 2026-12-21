@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: agronova-services
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - identity-service:8102
+          - profile-service:8103
+          - assistant-service:8104
+          - knowledge-service:8105
+          - llm-inference-service:8106
+          - speech-language-service:8107
+          - disease-service:8108
+          - market-data-service:8109
+          - forecasting-service:8110
+          - community-service:8111
+          - dealer-service:8112
+          - messaging-service:8113
+          - notification-service:8114
+          - media-service:8115
+  - job_name: kong
+    static_configs:
+      - targets: [api-gateway:8001]
