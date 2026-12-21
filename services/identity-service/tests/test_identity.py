@@ -198,7 +198,7 @@ def test_delete_account(client, db):  # TC-IDN-008, BR-IDN-007
 def test_jwks_and_health(client):
     keys = client.get("/api/v1/auth/jwks.json").json()["keys"]
     assert keys[0]["crv"] == "Ed25519" and keys[0]["alg"] == "EdDSA"
-    assert client.get("/readyz").json()["ready"] is True
+    assert client.get("/health/ready").json()["ready"] is True
 
 
 def test_community_sanction_becomes_timed_suspension(client, db):  # BR-COM-006, RC-007

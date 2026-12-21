@@ -17,6 +17,8 @@ import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
+from agn_common import metrics
+from agn_common import resilience as rz
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger, request_id_var
 
@@ -41,7 +43,10 @@ _FROM_GRPC = {grpc.StatusCode.INVALID_ARGUMENT: ("PLT_VALIDATION_FAILED", 422),
               grpc.StatusCode.RESOURCE_EXHAUSTED: ("PLT_SERVICE_UNAVAILABLE", 503),
               grpc.StatusCode.UNAVAILABLE: ("PLT_SERVICE_UNAVAILABLE", 503),
               grpc.StatusCode.DEADLINE_EXCEEDED: ("PLT_TIMEOUT", 504)}
-_RETRYABLE = {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED, grpc.StatusCode.RESOURCE_EXHAUSTED}
+# AGN-DOC-19 §3.1: only these are retried; caller errors (INVALID_ARGUMENT, PERMISSION_DENIED, NOT_FOUND…) are
+# never retried and never count against the breaker.
+_RETRYABLE = {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED}
+_BREAKER_FAILURES = _RETRYABLE | {grpc.StatusCode.RESOURCE_EXHAUSTED, grpc.StatusCode.INTERNAL, grpc.StatusCode.UNKNOWN}
 
 
 @dataclass(frozen=True)
@@ -51,11 +56,18 @@ class CallRule:
     methods: frozenset[str]
     deadline_s: float
     retries: int
+    method_deadlines: dict[str, float] = field(default_factory=dict)  # per-RPC deadlines where §6.1 lists several
+    non_idempotent: frozenset[str] = frozenset()                       # never retried
+
+    def deadline_for(self, method: str) -> float:
+        return self.method_deadlines.get(method, self.deadline_s)
 
 
 def load_call_table(path: pathlib.Path = CALL_TABLE) -> list[CallRule]:
     data = json.loads(path.read_text())
-    return [CallRule(c["caller"], c["callee"], frozenset(c["methods"]), float(c["deadline_s"]), int(c["retries"]))
+    return [CallRule(c["caller"], c["callee"], frozenset(c["methods"]), float(c["deadline_s"]), int(c["retries"]),
+                     {k: float(v) for k, v in c.get("method_deadlines_s", {}).items()},
+                     frozenset(c.get("non_idempotent", [])))
             for c in data["calls"]]
 
 
@@ -121,7 +133,65 @@ class AuthInterceptor(grpc.aio.ServerInterceptor):
             log.warning("grpc_call_denied", caller=caller, method=method, reason=reason)
             return _deny_handler(reason)
         request_id_var.set(md.get("x-request-id"))
-        return await continuation(details)
+        return _instrumented(await continuation(details), self.identity.name, method)
+
+
+def _status(context, exc: BaseException | None) -> str:
+    if exc is None:
+        return "OK"
+    code = context.code() if hasattr(context, "code") else None
+    if isinstance(code, grpc.StatusCode):
+        return code.name
+    return "CANCELLED" if isinstance(exc, asyncio.CancelledError) else "INTERNAL"
+
+
+def _instrumented(handler, service: str, method: str):
+    """Run the handler with the caller's remaining time as the request deadline (AGN-DOC-19 §3.1), so calls it makes
+    downstream can never outlive the call that caused them, and count it (grpc_server_handled_total, §9.2). The
+    deadline is set inside the handler, in the handler's own task."""
+    if handler is None:
+        return None
+
+    def enter(context) -> float:
+        left = context.time_remaining()
+        if left is not None:
+            rz.set_deadline(left)
+        return time.perf_counter()
+
+    def leave(context, start: float, exc: BaseException | None) -> None:
+        metrics.GRPC_HANDLED.labels(service, method, _status(context, exc)).inc()
+        metrics.GRPC_LATENCY.labels(service, method).observe(time.perf_counter() - start)
+
+    if handler.unary_unary:
+        inner = handler.unary_unary
+
+        async def unary_unary(request, context):
+            start, exc = enter(context), None
+            try:
+                return await inner(request, context)
+            except BaseException as e:
+                exc = e
+                raise
+            finally:
+                leave(context, start, exc)
+        return grpc.unary_unary_rpc_method_handler(unary_unary, request_deserializer=handler.request_deserializer,
+                                                   response_serializer=handler.response_serializer)
+    if handler.unary_stream:
+        inner_stream = handler.unary_stream
+
+        async def unary_stream(request, context):
+            start, exc = enter(context), None
+            try:
+                async for item in inner_stream(request, context):
+                    yield item
+            except BaseException as e:
+                exc = e
+                raise
+            finally:
+                leave(context, start, exc)
+        return grpc.unary_stream_rpc_method_handler(unary_stream, request_deserializer=handler.request_deserializer,
+                                                    response_serializer=handler.response_serializer)
+    return handler
 
 
 def _deny_handler(reason: str):
@@ -132,7 +202,10 @@ def _deny_handler(reason: str):
 
 
 class ServiceClient:
-    """Calls another service with credentials, the call-table deadline and bounded retries on transient errors."""
+    """Calls another service with credentials and the AGN-DOC-19 §3.1 policy: per-attempt deadline of
+    min(call-table deadline, remaining request time); retries only on UNAVAILABLE / DEADLINE_EXCEEDED for idempotent
+    methods, with full-jitter backoff and never with < 50 ms left; a circuit breaker per method; a bulkhead per
+    dependency. Open breakers and full bulkheads answer at once with PLT_SERVICE_UNAVAILABLE."""
 
     def __init__(self, identity: ServiceIdentity, callee: str, target: str, stub_factory: Callable,
                  rules: list[CallRule] | None = None, channel: grpc.aio.Channel | None = None) -> None:
@@ -143,6 +216,8 @@ class ServiceClient:
         self.identity, self.callee, self.rule = identity, callee, rule
         self.channel = channel or grpc.aio.insecure_channel(target)
         self.stub = stub_factory(self.channel)
+        self.breakers = {m: rz.CircuitBreaker((identity.name, callee, m)) for m in rule.methods}
+        self.bulkhead = rz.Bulkhead(rz.BULKHEADS.get(callee, rz.DEFAULT_BULKHEAD))
 
     def metadata(self) -> list[tuple[str, str]]:
         md = [("authorization", f"Bearer {self.identity.token_for(self.callee)}"),
@@ -151,25 +226,81 @@ class ServiceClient:
             md.append(("x-request-id", rid))
         return md
 
-    async def call(self, method: str, request, *, deadline_s: float | None = None):
+    def _admit(self, method: str) -> rz.CircuitBreaker:
         if method not in self.rule.methods:
             raise RuntimeError(f"{method} not allowed for {self.identity.name} -> {self.callee}")
-        fn = getattr(self.stub, method)
-        attempt = 0
-        while True:
-            try:
-                return await fn(request, timeout=deadline_s or self.rule.deadline_s, metadata=self.metadata())
-            except grpc.aio.AioRpcError as exc:
-                if exc.code() in _RETRYABLE and attempt < self.rule.retries:
-                    attempt += 1
-                    await asyncio.sleep(0.05 * 2 ** attempt)
-                    continue
-                raise to_agn_error(exc) from exc
+        labels = (self.identity.name, self.callee, method)
+        breaker = self.breakers[method]
+        if not breaker.allow():
+            rz.REJECTED.labels(*labels, "breaker_open").inc()
+            raise rz.unavailable(self.callee, "circuit open", breaker.retry_after())
+        if not self.bulkhead.try_acquire():
+            rz.REJECTED.labels(*labels, "bulkhead_full").inc()
+            breaker.abandon()  # a half-open trial that never went out
+            raise rz.unavailable(self.callee, "too many concurrent calls")
+        return breaker
 
-    def stream(self, method: str, request, *, deadline_s: float | None = None):
-        if method not in self.rule.methods:
-            raise RuntimeError(f"{method} not allowed for {self.identity.name} -> {self.callee}")
-        return getattr(self.stub, method)(request, timeout=deadline_s or self.rule.deadline_s, metadata=self.metadata())
+    def _timeout(self, method: str, deadline_s: float | None) -> float:
+        timeout = rz.attempt_timeout(deadline_s or self.rule.deadline_for(method))
+        if timeout < rz.MIN_ATTEMPT_S:
+            raise AgnError("PLT_TIMEOUT", f"No time left to call {self.callee}.{method}.", http_status=504)
+        return timeout
+
+    @staticmethod
+    def _record(breaker: rz.CircuitBreaker, exc: grpc.aio.AioRpcError) -> None:
+        if exc.code() in _BREAKER_FAILURES:
+            breaker.failure()
+        else:
+            breaker.success()  # the dependency answered; the request itself was wrong
+
+    async def call(self, method: str, request, *, deadline_s: float | None = None):
+        breaker = self._admit(method)
+        fn = getattr(self.stub, method)
+        retries = 0 if method in self.rule.non_idempotent else self.rule.retries
+        attempt, verdict = 0, False
+        try:
+            while True:
+                timeout = self._timeout(method, deadline_s)
+                try:
+                    result = await fn(request, timeout=timeout, metadata=self.metadata())
+                except grpc.aio.AioRpcError as exc:
+                    self._record(breaker, exc)
+                    verdict = True
+                    if exc.code() in _RETRYABLE and attempt < retries and breaker.allow() \
+                            and await rz.sleep_backoff(attempt + 1):
+                        attempt += 1
+                        verdict = False
+                        rz.RETRIES.labels(self.identity.name, self.callee, method).inc()
+                        continue
+                    raise to_agn_error(exc) from exc
+                breaker.success()
+                verdict = True
+                return result
+        finally:
+            if not verdict:
+                breaker.abandon()
+            self.bulkhead.release()
+
+    async def stream(self, method: str, request, *, deadline_s: float | None = None):
+        """Server stream, consumed with `async for`. Stream RPCs are not retried (their items may already have been
+        used); the bulkhead slot is held until the stream ends. Transport errors surface as grpc.aio.AioRpcError."""
+        breaker = self._admit(method)
+        verdict = False
+        try:
+            call = getattr(self.stub, method)(request, timeout=self._timeout(method, deadline_s),
+                                              metadata=self.metadata())
+            async for item in call:
+                yield item
+            breaker.success()
+            verdict = True
+        except grpc.aio.AioRpcError as exc:
+            self._record(breaker, exc)
+            verdict = True
+            raise
+        finally:
+            if not verdict:
+                breaker.abandon()
+            self.bulkhead.release()
 
     async def close(self) -> None:
         await self.channel.close()

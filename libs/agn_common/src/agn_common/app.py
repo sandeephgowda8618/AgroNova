@@ -5,9 +5,11 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
+from agn_common import metrics, resilience
 from agn_common.auth import JwksCache, TokenVerifier
 from agn_common.config import ServiceSettings
 from agn_common.db import make_engine, make_sessionmaker
@@ -15,9 +17,6 @@ from agn_common.errors import install_error_handlers
 from agn_common.ids import new_id
 from agn_common.logging import configure_logging, get_logger, request_id_var, user_id_var
 
-REQUESTS = Counter("agn_http_requests_total", "HTTP requests", ["service", "method", "route", "status"])
-LATENCY = Histogram("agn_http_request_duration_seconds", "HTTP latency", ["service", "method", "route"],
-                    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.5, 1, 2, 5))
 log = get_logger(__name__)
 Hook = Callable[[FastAPI], Awaitable[None]]
 
@@ -54,6 +53,8 @@ def create_app(
         try:
             yield
         finally:
+            # AGN-DOC-19 §3.2: by now uvicorn has stopped accepting requests (readiness fails) and has given in-flight
+            # requests --timeout-graceful-shutdown (20 s, services/Dockerfile); consumers and the relay stop here.
             app.state.stop.set()
             for t in tasks:
                 t.cancel()
@@ -71,6 +72,7 @@ def create_app(
     async def correlation(request: Request, call_next):
         rid = request.headers.get("x-request-id") or new_id()
         token = request_id_var.set(rid)
+        deadline_token = resilience.set_deadline(settings.request_deadline_s)
         user_id_var.set(None)
         start = time.perf_counter()
         status = 500
@@ -82,36 +84,81 @@ def create_app(
         finally:
             route = request.scope.get("route")
             path = getattr(route, "path", "unmatched")
-            REQUESTS.labels(settings.service_name, request.method, path, str(status)).inc()
-            LATENCY.labels(settings.service_name, request.method, path).observe(time.perf_counter() - start)
+            metrics.HTTP_REQUESTS.labels(settings.service_name, path, request.method, str(status)).inc()
+            metrics.HTTP_LATENCY.labels(settings.service_name, path, request.method).observe(time.perf_counter() - start)
+            resilience.request_deadline.reset(deadline_token)
             request_id_var.reset(token)
 
-    @app.get("/healthz", include_in_schema=False)
-    async def healthz():
+    async def run_checks(checks: dict) -> dict[str, str]:
+        out = {}
+        for name, check in checks.items():
+            try:
+                out[name] = "ok" if await check() else "not ready"
+            except Exception as exc:
+                out[name] = f"error: {type(exc).__name__}"
+        return out
+
+    # AGN-DOC-19 §6 health checks.
+    @app.get("/health/live", include_in_schema=False)
+    async def live():
+        """The process answers; never calls a dependency, so an outage elsewhere never causes a restart."""
         return {"status": "ok", "service": settings.service_name, "version": settings.service_version}
 
-    @app.get("/readyz", include_in_schema=False)
-    async def readyz(request: Request):
-        checks = {}
-        if getattr(request.app.state, "engine", None) is not None:
-            try:
-                async with request.app.state.engine.connect() as c:
-                    await c.execute(text("SELECT 1"))
-                checks["database"] = "ok"
-            except Exception as exc:
-                checks["database"] = f"error: {type(exc).__name__}"
-        # Model services register extra checks (AGN-DOC-13 §7: ready only after a warm-up inference succeeds).
-        for name, check in getattr(request.app.state, "ready_checks", {}).items():
-            try:
-                checks[name] = "ok" if await check() else "not ready"
-            except Exception as exc:
-                checks[name] = f"error: {type(exc).__name__}"
+    @app.get("/health/startup", include_in_schema=False)
+    async def startup(request: Request):
+        """Model services: true once their models are loaded (AGN-DOC-13 §7); others are started when they answer."""
+        checks = await run_checks(getattr(request.app.state, "ready_checks", {}))
         ok = all(v == "ok" for v in checks.values())
-        return Response(content=__import__("json").dumps({"ready": ok, "checks": checks}),
-                        status_code=200 if ok else 503, media_type="application/json")
+        return JSONResponse({"started": ok, "checks": checks}, status_code=200 if ok else 503)
+
+    async def readiness(state) -> tuple[bool, bool, dict[str, str]]:
+        required: dict[str, str] = {}
+        if getattr(state, "engine", None) is not None:
+            try:
+                async with state.engine.connect() as c:
+                    await c.execute(text("SELECT 1"))
+                required["database"] = "ok"
+            except Exception as exc:
+                required["database"] = f"error: {type(exc).__name__}"
+        required |= await run_checks(getattr(state, "ready_checks", {}))
+        optional: dict[str, str] = {}
+        if getattr(state, "redis", None) is not None:
+            try:
+                await asyncio.wait_for(state.redis.ping(), 0.5)
+                optional["redis"] = "ok"
+            except Exception as exc:
+                optional["redis"] = f"error: {type(exc).__name__}"
+        ok = all(v == "ok" for v in required.values())
+        return ok, any(v != "ok" for v in optional.values()), required | optional
+
+    @app.get("/health/ready", include_in_schema=False)
+    async def ready(request: Request):
+        """Required: own database and loaded models. Optional (Redis; Kafka is behind the outbox) only mark the
+        service degraded."""
+        ok, degraded, checks = await readiness(request.app.state)
+        return JSONResponse({"ready": ok, "degraded": degraded, "checks": checks}, status_code=200 if ok else 503)
 
     @app.get("/metrics", include_in_schema=False)
-    async def metrics():
+    async def metrics_endpoint(request: Request):
+        """Gauges that describe state are measured at scrape time, so they stay true when a loop is stuck."""
+        state = request.app.state
+        ok, _, _ = await readiness(state)
+        metrics.HEALTH_READY.labels(settings.service_name).set(1 if ok else 0)
+        if getattr(state, "engine", None) is not None:
+            try:
+                async with state.engine.connect() as c:
+                    row = (await c.execute(text(
+                        "SELECT count(*), coalesce(extract(epoch FROM now() - min(created_at)), 0) "
+                        "FROM outbox_events WHERE status = 'PENDING'"))).one()
+                metrics.OUTBOX_PENDING.labels(settings.service_name).set(row[0])
+                metrics.OUTBOX_OLDEST.labels(settings.service_name).set(float(row[1]))
+            except Exception:  # services without an outbox, or the database is down (health_ready says so)
+                pass
+        for hook in getattr(state, "metric_hooks", []):  # service-specific gauges read from its own store
+            try:
+                await hook(state)
+            except Exception as exc:
+                log.warning("metric_hook_failed", error=repr(exc))
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     for r in routers:

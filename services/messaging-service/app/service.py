@@ -8,6 +8,7 @@ from agn_common.errors import AgnError
 from agn_common.ids import uuid7
 from agn_common.logging import get_logger
 from agn_common.outbox import add_event
+from agn_common.resilience import record_fallback
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -413,6 +414,7 @@ class MessagingService:
         try:
             return await self.signer(media_id)
         except Exception as exc:  # the client can retry; the message itself is still shown
+            record_fallback("messaging-service", "media-service", "GetSignedUrl")
             log.warning("signed_url_failed", error=repr(exc))
             return None
 
@@ -423,6 +425,7 @@ class MessagingService:
             translated, _version, _pivot = await self.translator(text_, source, target)
             return translated
         except Exception as exc:
+            record_fallback("messaging-service", "speech-language-service", "Translate")
             log.warning("translate_failed", error=repr(exc))
             return None
 

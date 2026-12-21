@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import numpy as np
+from agn_common import metrics
 from agn_common.errors import AgnError
 from agn_common.ids import uuid7
 from agn_common.logging import get_logger
@@ -204,7 +205,8 @@ class KnowledgeService:
         await session.execute(text(f"SET LOCAL hnsw.ef_search = {int(self.s.hnsw_ef_search)}"))
         await session.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
         queries = list(dict.fromkeys([q_orig, q_en]))
-        vectors = await asyncio.to_thread(self.embedder.embed, queries)
+        with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.embedder, "version", "embedder"))):
+            vectors = await asyncio.to_thread(self.embedder.embed, queries)
         cond = "d.status = 'INDEXED'"
         params: dict[str, Any] = {"v": vid, "n": self.s.candidates}
         if crop_ids:
@@ -241,10 +243,12 @@ class KnowledgeService:
         if self.ranker is not None and len(top) > max(keep, self.s.verify_min):
             # RC-014 cascade: the fast ranker orders all candidates; MDL-03 re-scores the best ones, so every returned
             # rerank_score is on MDL-03's calibrated scale (the assistant's relevance gate depends on it).
-            first = await asyncio.to_thread(self.ranker.score, queries, [rows[c].text for c in top])
+            with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.ranker, "version", "ranker"))):
+                first = await asyncio.to_thread(self.ranker.score, queries, [rows[c].text for c in top])
             best = sorted(range(len(top)), key=lambda i: first[i], reverse=True)[:max(keep, self.s.verify_min)]
             top, queries = [top[i] for i in best], [queries[i] for i in best]
-        scores = await asyncio.to_thread(self.reranker.score, queries, [rows[c].text for c in top])
+        with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.reranker, "version", "reranker"))):
+            scores = await asyncio.to_thread(self.reranker.score, queries, [rows[c].text for c in top])
         order = sorted(zip(top, scores, strict=True), key=lambda x: x[1], reverse=True)[:keep]
         return {"index_version": await self.version_number(session, vid), "passages": [
             {"chunk_id": str(cid), "document_id": str(rows[cid].document_id), "text": rows[cid].text,

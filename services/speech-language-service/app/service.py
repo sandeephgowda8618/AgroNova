@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger
+from agn_common.metrics import model_call, model_confidence, split_model
 
 from app import audio as au
 from app import lang as langid
@@ -20,6 +21,7 @@ from app.textproc import sentences, speech_text
 
 LANGS = ("en", "hi", "kn", "te", "ta")
 SYSTEM_OWNER = str(uuid.uuid5(uuid.NAMESPACE_URL, "agronova:speech-language-service"))  # owner of cached speech
+SVC = "speech-language-service"
 log = get_logger(__name__)
 GetMedia = Callable[[str], Awaitable[bytes]]
 PutMedia = Callable[[str, str, bytes], Awaitable[str]]  # (purpose, content_type, data) -> media_id
@@ -63,14 +65,14 @@ class SpeechService:
         hint = language_hint if language_hint in LANGS else None
         pref = preferred if preferred in LANGS else (hint or "en")
         try:
-            probs = await self.whisper.language_probs(a.samples)
+            with model_call(SVC, *split_model(self.whisper.version)):
+                probs = await self.whisper.language_probs(a.samples)
             lang, p, how = self.choose_language(probs, hint, pref)
-            if lang == "en":
-                text, conf = await self.whisper.transcribe(a.samples, "en")
-                version = self.whisper.version
-            else:
-                text, conf = await self.conformer.transcribe(a.samples, lang)
-                version = self.conformer.version
+            engine = self.whisper if lang == "en" else self.conformer
+            version = engine.version
+            with model_call(SVC, *split_model(version)):
+                text, conf = await engine.transcribe(a.samples, lang)
+            model_confidence(SVC, *split_model(version), conf)
         except Unavailable as exc:
             log.warning("stt_unavailable", error=str(exc))
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "Voice is unavailable, please type your question.") from exc
@@ -102,7 +104,8 @@ class SpeechService:
         except Exception:
             pass
         try:
-            out, pivoted, notes = await self._translate(text, src, tgt, use_glossary)
+            with model_call(SVC, *split_model(self.mt.version)):
+                out, pivoted, notes = await self._translate(text, src, tgt, use_glossary)
         except Unavailable as exc:
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "Translation is unavailable right now.") from exc
         for n in notes:
@@ -155,9 +158,10 @@ class SpeechService:
             raise AgnError("PLT_SERVICE_UNAVAILABLE")
         try:
             pieces, rate = [], 24000
-            for sent in sentences(spoken) or [spoken]:  # one sentence at a time (AGN-DOC-15 §8)
-                wav, rate = await self.tts.synthesize(sent, language, voice)
-                pieces.extend([wav, np.zeros(int(rate * 0.15), np.float32)])
+            with model_call(SVC, *split_model(self.tts.version)):
+                for sent in sentences(spoken) or [spoken]:  # one sentence at a time (AGN-DOC-15 §8)
+                    wav, rate = await self.tts.synthesize(sent, language, voice)
+                    pieces.extend([wav, np.zeros(int(rate * 0.15), np.float32)])
         except Unavailable as exc:
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "Spoken answers are unavailable right now.") from exc
         samples = np.concatenate(pieces)

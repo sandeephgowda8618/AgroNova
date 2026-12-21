@@ -2,6 +2,7 @@
 import asyncio
 from datetime import datetime, timedelta
 
+from agn_common import metrics
 from agn_common.app import create_app, outbox_relay_job
 from agn_common.consumer import EventConsumer
 from agn_common.grpc import ServiceIdentity, grpc_server
@@ -9,6 +10,7 @@ from agn_common.logging import get_logger
 from agn_common.scheduler import LeaderLock
 from agn_proto.agronova.market.v1 import market_pb2_grpc as pbg
 from fastapi import FastAPI
+from sqlalchemy import text
 
 from app.api import router
 from app.grpc_api import MarketServicer
@@ -20,9 +22,21 @@ from app.source import DataGovSource
 log = get_logger(__name__)
 
 
+async def ingestion_gauge(state) -> None:
+    """market_ingestion_last_success_timestamp_seconds from the runs table, so MarketIngestionMissed (RB-09) holds
+    across restarts."""
+    async with state.engine.connect() as c:
+        ts = (await c.execute(text(
+            "SELECT extract(epoch FROM max(finished_at)) FROM ingestion_runs "
+            "WHERE status IN ('SUCCEEDED', 'PARTIAL')"))).scalar()
+    if ts is not None:
+        metrics.INGESTION_LAST_SUCCESS.set(float(ts))
+
+
 async def startup(app: FastAPI) -> None:
     s: MarketSettings = app.state.settings
     app.state.market = MarketService(s, app.state.redis)
+    app.state.metric_hooks = [ingestion_gauge]
     app.state.tasks = set()
     if not hasattr(app.state, "source_factory"):
         app.state.source_factory = lambda: (DataGovSource(s.datagov_base_url, s.datagov_resource_id, s.datagov_api_key,

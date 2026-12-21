@@ -15,10 +15,14 @@ x-service: &service
     redis: {condition: service_healthy}
     kafka-init: {condition: service_completed_successfully}
   healthcheck:
-    test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/healthz')"]
+    # AGN-DOC-19 §6: readiness (own database, loaded models) drives depends_on and the gateway; liveness never
+    # touches dependencies. start_period covers model loading (up to 120 s for speech).
+    test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/health/ready')"]
     interval: 10s
     timeout: 3s
     retries: 6
+    start_period: 120s
+  stop_grace_period: 30s  # uvicorn drains in-flight requests for 20 s after SIGTERM (§3.2)
 
 services:
   postgres:

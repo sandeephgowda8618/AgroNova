@@ -10,6 +10,7 @@ from agn_common.ids import uuid7
 from agn_common.logging import get_logger
 from agn_common.outbox import add_event
 from agn_common.pagination import encode_cursor
+from agn_common.resilience import record_fallback
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -313,8 +314,10 @@ class CommunityService:
             t_title, version, _ = await self.translator(post["title"], post["language"], lang)
             t_body, version, _ = await self.translator(post["body"], post["language"], lang)
         except AgnError:
+            record_fallback("community-service", "speech-language-service", "Translate")  # original text shown
             raise
         except Exception as exc:
+            record_fallback("community-service", "speech-language-service", "Translate")
             log.warning("translate_failed", error=repr(exc))
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "Translation is not available right now. Try again later.") from exc
         await session.execute(text(

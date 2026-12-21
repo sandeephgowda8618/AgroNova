@@ -104,8 +104,10 @@ def test_app_error_envelope_roles_and_request_id(signing_key):
         admin = {"Authorization": f"Bearer {token(key, ['admin'])}"}
         assert c.get("/api/v1/expert-only", headers=admin).status_code == 200
         assert c.get("/nope").json()["error"]["code"] == "PLT_NOT_FOUND"
-        assert c.get("/healthz").json()["status"] == "ok"
-        assert b"agn_http_requests_total" in c.get("/metrics").content
+        assert c.get("/health/live").json()["status"] == "ok"
+        body = c.get("/metrics").content.decode()
+        assert 'http_server_requests_total{method="GET",route="/api/v1/expert-only",service="test",status="200"}' in body
+        assert "health_ready" in body and "http_server_request_duration_seconds_bucket" in body
 
 
 async def test_idempotency_store():

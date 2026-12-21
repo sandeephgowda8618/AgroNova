@@ -27,4 +27,4 @@ ENV AGN_CONTRACTS_DIR=/app/contracts/events SERVICE_DIR=/app/service
 EXPOSE 8100-8115 9100-9115
 USER agn
 # Apply migrations (if any), then serve. PORT is set per service in Compose.
-CMD ["sh", "-c", "if [ -d $SERVICE_DIR/migrations/versions ]; then python -m agn_common.migrate $SERVICE_DIR; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "if [ -d $SERVICE_DIR/migrations/versions ]; then python -m agn_common.migrate $SERVICE_DIR; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --timeout-graceful-shutdown 20"]

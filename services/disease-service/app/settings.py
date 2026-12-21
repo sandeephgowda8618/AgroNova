@@ -2,6 +2,7 @@ from agn_common.config import ServiceSettings
 
 
 class DiseaseSettings(ServiceSettings):
+    request_deadline_s: float = 15.0  # AI-backed requests (AGN-DOC-19 §4)
     service_name: str = "disease-service"
     grpc_port: int | None = 9108
     replica_id: str = "disease-1"

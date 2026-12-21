@@ -29,4 +29,7 @@ class ServiceSettings(BaseSettings):
     grpc_port: int | None = None
     secrets_dir: str = "/run/secrets/agn"  # service keys (tools/gen_secrets.py)
 
+    # AGN-DOC-19 §4: each HTTP request's budget for downstream calls (2 s ordinary, 15 s for AI-backed services).
+    request_deadline_s: float = 2.0
+
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])

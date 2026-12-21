@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any
 
+from agn_common import metrics
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger
 from sqlalchemy import text
@@ -188,6 +189,7 @@ class AssistantService:
                 await emit("done", {"turn_id": str(turn_id), "model_version": model_version,
                                     "citations_count": len(state.get("citations") or []), "outcome": state["outcome"].lower(),
                                     "audio_url": f"/api/v1/assistant/turns/{turn_id}/audio"})
+            metrics.ASSISTANT_ANSWERS.labels(state["outcome"], req["language"]).inc()
             log.info("turn_done", turn_id=str(turn_id), outcome=state.get("outcome"), route=state.get("route"),
                      latency_ms=latency, calls=state.get("calls"))
         except Exception as exc:

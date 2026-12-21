@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+from agn_common import metrics
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger
 from prometheus_client import Counter, Gauge, Histogram
@@ -15,6 +16,7 @@ from prometheus_client import Counter, Gauge, Histogram
 from app.settings import LlmSettings
 
 log = get_logger(__name__)
+SERVICE = "llm-inference-service"
 TTFT = Histogram("agn_llm_time_to_first_token_seconds", "Time to first token", buckets=(0.1, 0.25, 0.5, 1, 2, 5, 10))
 TPS = Histogram("agn_llm_tokens_per_second", "Generation speed", buckets=(5, 10, 20, 40, 80, 160))
 QUEUE = Gauge("agn_llm_queue_depth", "Requests waiting for a slot")
@@ -91,8 +93,9 @@ class LlamaEngine:
             self.waiting -= 1
             QUEUE.set(self.waiting)
         try:
-            async for item in self._stream(messages, max_tokens, temperature, stop, seed):
-                yield item
+            with metrics.model_call(SERVICE, self.info.model_id, self.info.version):
+                async for item in self._stream(messages, max_tokens, temperature, stop, seed):
+                    yield item
         finally:
             self.slots.release()
 

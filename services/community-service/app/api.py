@@ -4,6 +4,7 @@ from typing import Literal
 from agn_common.auth import Principal, current_principal, require_roles
 from agn_common.db import get_session, run_tx
 from agn_common.pagination import PageParams
+from agn_common.resilience import extend_deadline_for_ai
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -109,7 +110,7 @@ async def delete_post(post_id: str, request: Request, p: Principal = Depends(cur
     return Response(status_code=204)
 
 
-@router.get("/posts/{post_id}/translation")  # API-11-007
+@router.get("/posts/{post_id}/translation", dependencies=[Depends(extend_deadline_for_ai)])  # API-11-007, AI-backed
 async def translation(post_id: str, request: Request, lang: Language, p: Principal = Depends(current_principal),
                       session: AsyncSession = Depends(get_session)):
     return await run_tx(session, lambda: svc(request).translation(session, post_id, p.user_id, lang))

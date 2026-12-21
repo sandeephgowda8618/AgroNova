@@ -8,11 +8,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from agn_common import metrics
 from agn_common.errors import AgnError
 from agn_common.ids import uuid7
 from agn_common.logging import get_logger
 from agn_common.outbox import add_event
 from agn_common.pagination import encode_cursor
+from agn_common.resilience import record_fallback
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -232,6 +234,7 @@ class DiseaseService:
         state = result["state"]
         status = {"UNSUPPORTED": "REJECTED"}.get(state, state)
         top = result.get("top3") or []
+        metrics.DIAGNOSES.labels(status, d.crop_hint or "unknown").inc()
         await session.execute(text(
             "UPDATE diagnoses SET status = CAST(:st AS diagnosis), top_class_code = :tc, top_probability = :tp, "
             "model_version_id = :mv, quality = CAST(:q AS jsonb), rejection_reason = :rr, processed_at = now() "
@@ -260,16 +263,24 @@ class DiseaseService:
         if reason:
             return {"state": "REJECTED", "reason": reason, "quality": q}
         gate = self.models.gate()
-        leaf = gate.score(im) if gate else 1.0
+        if gate:
+            with metrics.model_call(SERVICE, *metrics.split_model(getattr(gate, "version", "leaf-gate"))):
+                leaf = gate.score(im)
+        else:
+            leaf = 1.0
         q["leaf_score"] = leaf
         if leaf < self.s.gate_min_leaf_score:
             return {"state": "REJECTED", "reason": "NOT_A_LEAF", "quality": q}
         clf = self.models.classifier
         if clf is None:
             return {"state": "FAILED", "reason": "NO_ACTIVE_MODEL", "quality": q}
-        probs = clf.probabilities(im)
+        version = self.models.active_version or "none"
+        with metrics.model_call(SERVICE, MODEL, version):
+            probs = clf.probabilities(im)
         state, top3 = vision.decide(probs, clf.card.classes, clf.card.thresholds, crop_hint, leaf,
                                     self.s.gate_min_leaf_score)
+        if top3:
+            metrics.model_confidence(SERVICE, MODEL, version, top3[0][1])
         return {"state": state, "top3": top3, "quality": q}
 
     async def recover(self, session: AsyncSession) -> list[str]:
@@ -323,6 +334,7 @@ class DiseaseService:
                 passages = await self.search(f"{crop} disease prevention good practices", disease_code=None,
                                              crop_ids=[crop], top_k=self.s.guidance_passages)
         except AgnError:
+            record_fallback("disease-service", "knowledge-service", "Search")  # diagnosis without guidance
             return {"available": False, "passages": []}
         notice = None
         if language != "en" and self.translate is not None:
@@ -333,6 +345,7 @@ class DiseaseService:
                     p["text"] = await self.translate(p["text"], p["language"], language)
                     p["translated"] = True
                 except AgnError:
+                    record_fallback("disease-service", "speech-language-service", "Translate")
                     notice = "translation_unavailable"  # original text shown with a notice (AGN-DOC-15 §9)
         return {"available": bool(passages), "passages": passages, "notice": notice}
 

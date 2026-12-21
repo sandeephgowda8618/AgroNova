@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 import grpc
 from agn_common.errors import AgnError
 from agn_common.grpc import ServiceClient, ServiceIdentity, to_agn_error
+from agn_common.resilience import record_fallback
 from agn_proto.agronova.disease.v1 import disease_pb2 as dp
 from agn_proto.agronova.disease.v1 import disease_pb2_grpc as dpg
 from agn_proto.agronova.knowledge.v1 import knowledge_pb2 as kp
@@ -40,6 +41,7 @@ class GrpcClients:
         except AgnError as exc:
             if exc.code in PASS_THROUGH:
                 raise
+            record_fallback("assistant-service", client.callee, method)
             raise Unavailable(f"{client.callee}.{method}: {exc.code}") from exc
 
     # speech (FR-VOX-001, 002, 006)
@@ -85,7 +87,11 @@ class GrpcClients:
                 elif chunk.HasField("completion"):
                     self.llm_model_version = chunk.completion.model_version or self.llm_model_version
         except grpc.aio.AioRpcError as exc:
+            record_fallback("assistant-service", "llm-inference-service", "Generate")
             raise Unavailable(f"llm-inference-service.Generate: {to_agn_error(exc).code}") from exc
+        except AgnError as exc:  # breaker open, bulkhead full or no time left: refused before sending
+            record_fallback("assistant-service", "llm-inference-service", "Generate")
+            raise Unavailable(f"llm-inference-service.Generate: {exc.code}") from exc
 
     # tools (§10)
     async def latest_price(self, commodity_id: int, market_code: str | None, district: str | None) -> dict:

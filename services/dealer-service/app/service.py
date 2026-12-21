@@ -9,6 +9,7 @@ from agn_common.errors import AgnError
 from agn_common.ids import uuid7
 from agn_common.logging import get_logger
 from agn_common.outbox import add_event
+from agn_common.resilience import record_fallback
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -206,8 +207,10 @@ ORDER BY score DESC, km LIMIT 50"""), {"lat": lat, "lon": lon, "r": radius, "tod
         try:
             replied = await self.reply_checker(farmer_id, str(d.user_id))
         except AgnError:
+            record_fallback("dealer-service", "messaging-service", "HasDealerReplied")  # fail closed (BR-DLR-004)
             raise
         except Exception as exc:
+            record_fallback("dealer-service", "messaging-service", "HasDealerReplied")
             log.warning("has_dealer_replied_failed", error=repr(exc))
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "We could not check your conversation. Try again.") from exc
         if not replied:

@@ -2,6 +2,7 @@ from agn_common.config import ServiceSettings
 
 
 class SpeechSettings(ServiceSettings):
+    request_deadline_s: float = 15.0  # AI-backed requests (AGN-DOC-19 §4)
     service_name: str = "speech-language-service"
     grpc_port: int | None = 9107
     model_store: str = "ml/models"

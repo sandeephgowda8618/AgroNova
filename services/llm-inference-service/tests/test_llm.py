@@ -91,12 +91,12 @@ def test_ready_only_after_warm_up(tmp_path):
     import fakeredis.aioredis
     app.state.redis = app.state.redis_rl = fakeredis.aioredis.FakeRedis()
     with TestClient(app) as c:
-        assert c.get("/healthz").status_code == 200  # liveness is independent of the model
-        r = c.get("/readyz")
+        assert c.get("/health/live").status_code == 200  # liveness is independent of the model
+        r = c.get("/health/ready")
         assert r.status_code == 503 and r.json()["checks"]["model"] == "not ready"
         app.state.engine_llm.http = fake_llama()
         c.portal.call(app.state.engine_llm.warm_up)
-        assert c.get("/readyz").status_code == 200
+        assert c.get("/health/ready").status_code == 200
 
 
 async def test_grpc_generate_and_call_table(tmp_path):

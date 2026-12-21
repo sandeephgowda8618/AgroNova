@@ -5,6 +5,7 @@ Transient errors retry with 1 s, 5 s, 30 s backoff; after that, or on a permanen
 """
 import asyncio
 import json
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -12,6 +13,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from agn_common import metrics
 from agn_common.events import SchemaError, validate_payload
 from agn_common.logging import get_logger, request_id_var
 
@@ -75,17 +77,25 @@ class EventConsumer:
             await dlt.stop()
 
     async def _handle(self, rec, dlt) -> None:
+        if rec.timestamp:  # how far behind the group is: age of the record it is taking now (§9.2, NFR-PLT-OBS-005)
+            metrics.CONSUMER_LAG.labels(self.group_id, rec.topic).set(max(0.0, time.time() - rec.timestamp / 1000))
+        start = time.perf_counter()
+        outcome = await self._process(rec, dlt)
+        metrics.CONSUMER_RECORDS.labels(self.group_id, rec.topic, outcome).inc()
+        metrics.CONSUMER_LATENCY.labels(self.group_id, rec.topic).observe(time.perf_counter() - start)
+
+    async def _process(self, rec, dlt) -> str:
+        """Returns the outcome: processed, duplicate or dead_lettered."""
         reason = ""
         try:
             envelope = json.loads(rec.value)
             handler = self.handlers[rec.topic]
         except (ValueError, KeyError) as exc:
             await self._dead_letter(rec, dlt, f"undecodable: {exc!r}")
-            return
+            return "dead_lettered"
         for attempt in range(len(self.backoff_s) + 1):
             try:
-                await process_envelope(self.maker, envelope, handler)
-                return
+                return "processed" if await process_envelope(self.maker, envelope, handler) else "duplicate"
             except PermanentError as exc:
                 reason = f"permanent: {exc}"
                 break
@@ -95,6 +105,7 @@ class EventConsumer:
                     log.warning("consumer_retry", topic=rec.topic, attempt=attempt + 1, error=repr(exc))
                     await asyncio.sleep(self.backoff_s[attempt])
         await self._dead_letter(rec, dlt, reason)
+        return "dead_lettered"
 
     async def _dead_letter(self, rec, dlt, reason: str) -> None:
         log.error("consumer_dead_letter", topic=rec.topic, offset=rec.offset, reason=reason)
@@ -104,3 +115,4 @@ class EventConsumer:
             ("x-error", reason[:500].encode()),
         ]
         await dlt.send_and_wait(f"{rec.topic}.dlt", rec.value, key=rec.key, headers=headers)
+        metrics.DLT_RECORDS.labels(rec.topic).inc()
