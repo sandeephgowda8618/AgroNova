@@ -17,7 +17,7 @@ import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
-from agn_common import metrics
+from agn_common import metrics, telemetry
 from agn_common import resilience as rz
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger, request_id_var
@@ -152,15 +152,27 @@ def _instrumented(handler, service: str, method: str):
     if handler is None:
         return None
 
-    def enter(context) -> float:
+    short = service.removesuffix("-service")
+
+    def enter(context):
         left = context.time_remaining()
         if left is not None:
             rz.set_deadline(left)
-        return time.perf_counter()
+        carrier = {k: v for k, v in (context.invocation_metadata() or ()) if isinstance(v, str)}
+        sp = telemetry.span(f"grpc {short}.{method}", telemetry.SpanKind.SERVER, carrier=carrier,
+                            attributes={"rpc.system": "grpc", "rpc.method": method})
+        sp.__enter__()
+        return time.perf_counter(), sp
 
-    def leave(context, start: float, exc: BaseException | None) -> None:
-        metrics.GRPC_HANDLED.labels(service, method, _status(context, exc)).inc()
+    def leave(context, started, exc: BaseException | None) -> None:
+        start, sp = started
+        code = _status(context, exc)
+        metrics.GRPC_HANDLED.labels(service, method, code).inc()
         metrics.GRPC_LATENCY.labels(service, method).observe(time.perf_counter() - start)
+        if exc is not None and code not in ("OK",):
+            sp.__exit__(type(exc), exc, exc.__traceback__)
+        else:
+            sp.__exit__(None, None, None)
 
     if handler.unary_unary:
         inner = handler.unary_unary
@@ -224,7 +236,7 @@ class ServiceClient:
               ("x-caller-service", self.identity.name)]
         if (rid := request_id_var.get()) is not None:
             md.append(("x-request-id", rid))
-        return md
+        return telemetry.inject(md)  # traceparent in gRPC metadata (§9.3)
 
     def _admit(self, method: str) -> rz.CircuitBreaker:
         if method not in self.rule.methods:
@@ -254,6 +266,11 @@ class ServiceClient:
             breaker.success()  # the dependency answered; the request itself was wrong
 
     async def call(self, method: str, request, *, deadline_s: float | None = None):
+        with telemetry.span(f"grpc {self.callee.removesuffix('-service')}.{method}", telemetry.SpanKind.CLIENT,
+                            attributes={"rpc.system": "grpc", "rpc.method": method, "peer.service": self.callee}):
+            return await self._call(method, request, deadline_s)
+
+    async def _call(self, method: str, request, deadline_s: float | None):
         breaker = self._admit(method)
         fn = getattr(self.stub, method)
         retries = 0 if method in self.rule.non_idempotent else self.rule.retries

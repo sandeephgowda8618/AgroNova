@@ -1,0 +1,33 @@
+# AGN-DOC-19 §8: one collector receives OTLP from every service and routes each signal to its backend.
+# Development keeps every trace (services sample parent-based at 100%). Load tests use collector-loadtest.yaml.
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: 0.0.0.0:4317}
+      http: {endpoint: 0.0.0.0:4318}
+  filelog/containers:  # service stdout (JSON lines, §9.1) from the Docker log files
+    include: [/var/lib/docker/containers/*/*-json.log]
+    start_at: end
+    operators:
+      - {type: json_parser, id: docker, timestamp: {parse_from: attributes.time, layout_type: gotime, layout: "2006-01-02T15:04:05.999999999Z07:00"}}
+      - {type: move, from: attributes.log, to: body}
+      - {type: json_parser, parse_from: body, on_error: send_quiet}
+      - {type: filter, expr: 'attributes.service == nil'}   # only AgroNova services log a service field
+      - {type: trace_parser, trace_id: {parse_from: attributes.trace_id}, span_id: {parse_from: attributes.span_id}, on_error: send_quiet}
+      - {type: severity_parser, parse_from: attributes.level, on_error: send_quiet}
+      - type: move
+        from: attributes.service
+        to: resource["service.name"]
+processors:
+  memory_limiter: {check_interval: 1s, limit_mib: 120, spike_limit_mib: 30}
+  batch: {timeout: 2s}
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: {insecure: true}
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+service:
+  pipelines:
+    traces: {receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlp/tempo]}
+    logs: {receivers: [filelog/containers], processors: [memory_limiter, batch], exporters: [otlphttp/loki]}

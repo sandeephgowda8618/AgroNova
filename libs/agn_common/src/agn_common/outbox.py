@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
 
+from agn_common import telemetry
 from agn_common.events import make_envelope, validate_payload
 from agn_common.logging import get_logger
 
@@ -22,7 +23,7 @@ BATCH = 100
 async def add_event(session: AsyncSession, event_type: str, source_service: str, key: str, data: dict[str, Any]) -> str:
     """Validate and queue an event inside the caller's open transaction. Returns the CloudEvents id."""
     validate_payload(event_type, data)
-    env = make_envelope(event_type, source_service, key, data)
+    env = make_envelope(event_type, source_service, key, data, traceparent=telemetry.traceparent())
     await session.execute(
         text("INSERT INTO outbox_events (id, event_type, partition_key, payload) "
              "VALUES (:id, :t, :k, CAST(:p AS jsonb))"),

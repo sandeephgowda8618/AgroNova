@@ -135,7 +135,31 @@ services:
       - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["3000:3000"]
     mem_limit: 150m
-    depends_on: [prometheus, mailpit]
+    depends_on: [prometheus, mailpit, tempo, loki]
+    profiles: [observability, all]
+
+  otel-collector:  # receives OTLP traces; tails service logs; routes to Tempo and Loki (§8)
+    image: otel/opentelemetry-collector-contrib:0.114.0
+    command: ["--config=/etc/otel/${AGN_COLLECTOR_CONFIG:-collector.yaml}"]
+    user: "0"  # reads the Docker log files
+    volumes: [../otel:/etc/otel:ro, "/var/lib/docker/containers:/var/lib/docker/containers:ro"]
+    ports: ["4317:4317", "4318:4318"]
+    mem_limit: 150m
+    depends_on: [tempo, loki]
+    profiles: [observability, all]
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: [../tempo/tempo.yaml:/etc/tempo.yaml:ro, tempodata:/var/tempo]
+    mem_limit: 250m
+    profiles: [observability, all]
+
+  loki:
+    image: grafana/loki:3.3.0
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes: [../loki/loki.yaml:/etc/loki/loki.yaml:ro, lokidata:/loki]
+    mem_limit: 250m
     profiles: [observability, all]
 
   cadvisor:  # container memory and CPU for the host dashboard and HostMemoryPressure (RB-10)
@@ -276,6 +300,8 @@ services:
 
 volumes:
   promdata:
+  tempodata:
+  lokidata:
   pgdata: {}
   kafkadata: {}
   miniodata: {}

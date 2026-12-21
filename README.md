@@ -65,6 +65,8 @@ Alert rules and dashboards are generated from one specification, so edit `tools/
 - `promtool test rules infrastructure/prometheus/alert_rules.test.yml` replays the burn-rate findings;
 - every alert links to a runbook in [docs/runbooks.md](docs/runbooks.md).
 
+Traces go to Tempo and logs to Loki through the OpenTelemetry collector (`AGN_OTEL_ENDPOINT`); in Grafana, a trace links to its log lines and back.
+
 Health endpoints: `/health/live`, `/health/ready` and `/health/startup`. Metrics: `/metrics`, with §9.2 names.
 
 ## Test

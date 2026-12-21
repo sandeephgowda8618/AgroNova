@@ -2,14 +2,14 @@
 import asyncio
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from sqlalchemy import text
 
-from agn_common import metrics, resilience
+from agn_common import metrics, resilience, telemetry
 from agn_common.auth import JwksCache, TokenVerifier
 from agn_common.config import ServiceSettings
 from agn_common.db import make_engine, make_sessionmaker
@@ -29,7 +29,9 @@ def create_app(
     on_shutdown: Sequence[Hook] = (),
     background: Sequence[Callable[[FastAPI, asyncio.Event], Awaitable[None]]] = (),
 ) -> FastAPI:
-    configure_logging(settings.service_name, settings.log_level, settings.log_json)
+    configure_logging(settings.service_name, settings.log_level, settings.log_json, settings.service_version)
+    telemetry.setup_tracing(settings.service_name, settings.service_version, settings.otel_endpoint,
+                            settings.trace_sample_ratio)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -64,8 +66,11 @@ def create_app(
             if getattr(app.state, "engine", None) is not None:
                 await app.state.engine.dispose()
 
+    # FastAPI's native telemetry stays off: our middleware owns the server span (§9.3 naming, request id), and its
+    # log signal records validation failures with their input values, i.e. request bodies (§9.1 forbids that).
     app = FastAPI(title=settings.service_name, version=settings.service_version, lifespan=lifespan,
-                  docs_url="/docs", openapi_url="/openapi.json")
+                  docs_url="/docs", openapi_url="/openapi.json",
+                  telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False})
     install_error_handlers(app)
 
     @app.middleware("http")
@@ -76,18 +81,29 @@ def create_app(
         user_id_var.set(None)
         start = time.perf_counter()
         status = 500
-        try:
-            response: Response = await call_next(request)
-            status = response.status_code
-            response.headers["X-Request-ID"] = rid
-            return response
-        finally:
-            route = request.scope.get("route")
-            path = getattr(route, "path", "unmatched")
-            metrics.HTTP_REQUESTS.labels(settings.service_name, path, request.method, str(status)).inc()
-            metrics.HTTP_LATENCY.labels(settings.service_name, path, request.method).observe(time.perf_counter() - start)
-            resilience.request_deadline.reset(deadline_token)
-            request_id_var.reset(token)
+        traced = not request.url.path.startswith(("/health/", "/metrics"))
+        span_cm = telemetry.span(f"HTTP {request.method}", telemetry.SpanKind.SERVER, carrier=request.headers) \
+            if traced else nullcontext()
+        with span_cm as sp:
+            try:
+                response: Response = await call_next(request)
+                status = response.status_code
+                response.headers["X-Request-ID"] = rid
+                return response
+            finally:
+                route = request.scope.get("route")
+                path = getattr(route, "path", "unmatched")
+                if sp is not None:
+                    sp.update_name(f"HTTP {request.method} {path}")
+                    sp.set_attributes({"http.request.method": request.method, "http.route": path,
+                                       "http.response.status_code": status, "agn.request_id": rid})
+                    if status >= 500:
+                        telemetry.set_error(sp, str(status))
+                metrics.HTTP_REQUESTS.labels(settings.service_name, path, request.method, str(status)).inc()
+                metrics.HTTP_LATENCY.labels(settings.service_name, path, request.method).observe(
+                    time.perf_counter() - start)
+                resilience.request_deadline.reset(deadline_token)
+                request_id_var.reset(token)
 
     async def run_checks(checks: dict) -> dict[str, str]:
         out = {}

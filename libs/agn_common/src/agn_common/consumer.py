@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from agn_common import metrics
+from agn_common import metrics, telemetry
 from agn_common.events import SchemaError, validate_payload
 from agn_common.logging import get_logger, request_id_var
 
@@ -35,18 +35,27 @@ async def process_envelope(
     except (SchemaError, KeyError) as exc:
         raise PermanentError(str(exc)) from exc
     token = request_id_var.set(envelope.get("correlationid"))
+    sp_cm = telemetry.span(f"kafka consume {envelope['type']}", telemetry.SpanKind.CONSUMER,
+                           carrier={"traceparent": envelope["traceparent"]} if envelope.get("traceparent") else {},
+                           attributes={"messaging.system": "kafka", "messaging.destination.name": envelope["type"],
+                                       "messaging.message.id": envelope["id"]})
     try:
-        async with maker() as session, session.begin():
-            inserted = (await session.execute(text(
-                "INSERT INTO processed_events (event_id, event_type, status, attempts, processed_at) "
-                "VALUES (:id, :t, 'PROCESSED', 1, now()) ON CONFLICT (event_id) DO NOTHING RETURNING event_id"),
-                {"id": uuid.UUID(envelope["id"]), "t": envelope["type"]})).first()
-            if inserted is None:
-                return False
-            await handler(session, envelope)
-        return True
+        with sp_cm:
+            return await _apply(maker, envelope, handler)
     finally:
         request_id_var.reset(token)
+
+
+async def _apply(maker: async_sessionmaker[AsyncSession], envelope: dict[str, Any], handler: Handler) -> bool:
+    async with maker() as session, session.begin():
+        inserted = (await session.execute(text(
+            "INSERT INTO processed_events (event_id, event_type, status, attempts, processed_at) "
+            "VALUES (:id, :t, 'PROCESSED', 1, now()) ON CONFLICT (event_id) DO NOTHING RETURNING event_id"),
+            {"id": uuid.UUID(envelope["id"]), "t": envelope["type"]})).first()
+        if inserted is None:
+            return False
+        await handler(session, envelope)
+    return True
 
 
 class EventConsumer:

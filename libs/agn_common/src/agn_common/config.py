@@ -31,5 +31,7 @@ class ServiceSettings(BaseSettings):
 
     # AGN-DOC-19 §4: each HTTP request's budget for downstream calls (2 s ordinary, 15 s for AI-backed services).
     request_deadline_s: float = 2.0
+    otel_endpoint: str | None = None  # OTLP/HTTP collector, e.g. http://otel-collector:4318 (AGN-DOC-19 §8)
+    trace_sample_ratio: float = 1.0  # development: every trace; the collector tail-samples load tests
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
