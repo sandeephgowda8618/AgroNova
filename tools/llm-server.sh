@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ADR-016: run llama.cpp's llama-server natively on the macOS host (Metal) for MDL-01.
-# 2 parallel slots × 4,096-token context (AGN-DOC-12 §6) → total context 8,192.
+# 2 parallel slots × 4,096-token context (AGN-DOC-13 §6) → total context 8,192.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STORE=${AGN_MODEL_STORE:-$ROOT/ml/models}

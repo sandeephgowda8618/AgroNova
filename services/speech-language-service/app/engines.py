@@ -1,4 +1,4 @@
-"""Model engines for SVC-07 (AGN-DOC-12 §6, AGN-DOC-15 §4–8). Each engine loads lazily from the local model store;
+"""Model engines for SVC-07 (AGN-DOC-13 §6, AGN-DOC-15 §4–8). Each engine loads lazily from the local model store;
 a missing model makes the engine unavailable, and the caller degrades as AGN-DOC-15 §9 describes."""
 import asyncio
 import json

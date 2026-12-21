@@ -100,7 +100,7 @@ def create_app(
                 checks["database"] = "ok"
             except Exception as exc:
                 checks["database"] = f"error: {type(exc).__name__}"
-        # Model services register extra checks (AGN-DOC-12 §7: ready only after a warm-up inference succeeds).
+        # Model services register extra checks (AGN-DOC-13 §7: ready only after a warm-up inference succeeds).
         for name, check in getattr(request.app.state, "ready_checks", {}).items():
             try:
                 checks[name] = "ok" if await check() else "not ready"

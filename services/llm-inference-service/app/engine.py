@@ -1,5 +1,5 @@
 """Adapter from Generate (AGN-DOC-06 §7) to llama-server's OpenAI-compatible streaming API, with slot and queue
-limits, warm-up and model identity (AGN-DOC-12 §6–7)."""
+limits, warm-up and model identity (AGN-DOC-13 §6–7)."""
 import asyncio
 import json
 import time
@@ -44,7 +44,7 @@ class ModelInfo:
     context_length: int
 
     @property
-    def model_version(self) -> str:  # AGN-DOC-12 §7: <model-id>@<semver>
+    def model_version(self) -> str:  # AGN-DOC-13 §7: <model-id>@<semver>
         return f"{self.model_id}@{self.version}"
 
 
@@ -163,7 +163,7 @@ class LlamaEngine:
                 yield Token(item, index)
                 index += 1
         finally:
-            reader.cancel()  # caller gone or deadline passed: stop llama-server work (AGN-DOC-12 §7)
+            reader.cancel()  # caller gone or deadline passed: stop llama-server work (AGN-DOC-13 §7)
         finish, usage = state["finish"], state["usage"]
         n = usage.get("completion_tokens", index)
         if first is not None and n:

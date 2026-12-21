@@ -1,4 +1,4 @@
-"""Model download job (AGN-DOC-12 §5): read ml/models.yaml → fetch the pinned revision → verify SHA-256 →
+"""Model download job (AGN-DOC-13 §5): read ml/models.yaml → fetch the pinned revision → verify SHA-256 →
 convert → smoke test → install under ml/models/<id>/<short-sha>/ → point `current` at it.
 
 The model store is written only by this job. The committed manifest (ml/manifests/<id>.json) records
@@ -77,7 +77,7 @@ def _copy_tokenizer(src: Path, out: Path) -> None:
 
 
 def convert_onnx_int8(src: Path, out: Path, spec: dict) -> None:
-    """BGE-M3 and the mMiniLM ranker ship an fp32 ONNX graph; int8 dynamic quantisation per AGN-DOC-12 §3."""
+    """BGE-M3 and the mMiniLM ranker ship an fp32 ONNX graph; int8 dynamic quantisation per AGN-DOC-13 §3."""
     from onnxruntime.quantization import QuantType, quantize_dynamic
     quantize_dynamic(str(src / "onnx" / "model.onnx"), str(out / "model.onnx"), weight_type=QuantType.QInt8,
                      use_external_data_format=False)

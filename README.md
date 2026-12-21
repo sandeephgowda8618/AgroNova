@@ -42,6 +42,19 @@ docker compose -f infrastructure/compose/docker-compose.yml --profile core up -d
 # Gateway: http://localhost:8000 · Mailpit: http://localhost:8025 · MinIO console: http://localhost:9001
 ```
 
+## Web client
+```bash
+cd frontend && npm ci
+npm run dev        # http://localhost:5173, proxies /api and /ws to the gateway (AGN_GATEWAY, default :8000)
+npm test           # unit tests (vitest); npm run test:coverage enforces 85 % of lines in src/lib
+npm run e2e        # Playwright against the production build with a mocked API: 360 px and desktop, axe WCAG 2.1 AA
+npm run build      # fails if any UI string is untranslated (NFR-PLT-USE-001)
+```
+UI strings are written once as `t('key', 'English default')`. `npm run i18n:extract` rebuilds
+`src/i18n/locales/en.json`, and `.venv-speech/bin/python tools/translate_ui.py` machine-translates new keys into
+hi, kn, te and ta with IndicTrans2. The translations stay marked review pending until a native speaker signs
+each language off (RC-020).
+
 ## Test
 ```bash
 .venv/bin/pytest libs                                   # shared library
@@ -57,6 +70,6 @@ Integration tests use a real PostgreSQL with PostGIS and pgvector (`AGN_TEST_PG`
 | 0 | Monorepo, shared library, contracts, Compose, CI | Done |
 | 1 | identity (SVC-02), profile (SVC-03), media (SVC-15), internal gRPC | Done |
 | 2 | market-data (SVC-09), community (SVC-11), dealer (SVC-12), messaging (SVC-13), notification (SVC-14) | Done |
-| 3 | Local AI services | Planned |
-| 4 | Frontend | Planned |
+| 3 | Local AI services (SVC-04 to SVC-08, SVC-10) | Done |
+| 4 | Web client: React, TypeScript, Tailwind, PWA, 5 languages | Done (translations pending native review) |
 | 5 | Hardening and release | Planned |

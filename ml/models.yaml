@@ -1,4 +1,4 @@
-# AGN-DOC-12 §3/§5 model inventory, pinned to full Hugging Face commit SHAs (checked 2026-12-21).
+# AGN-DOC-13 §3/§5 model inventory, pinned to full Hugging Face commit SHAs (checked 2026-12-21).
 # tools/download_models.py is the only writer of the model store (ml/models, mounted read-only at /models).
 models:
   - id: qwen3-1.7b-q4km            # MDL-01

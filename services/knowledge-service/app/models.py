@@ -1,4 +1,4 @@
-"""MDL-02 BGE-M3 dense embeddings and MDL-03 bge-reranker-v2-m3 on ONNX Runtime (CPU, int8; AGN-DOC-12 §6).
+"""MDL-02 BGE-M3 dense embeddings and MDL-03 bge-reranker-v2-m3 on ONNX Runtime (CPU, int8; AGN-DOC-13 §6).
 
 HashEmbedder/LexicalReranker are deterministic stand-ins used by tests and when the model store is empty;
 they are never selected silently in production (readiness reports which model is loaded)."""
@@ -41,7 +41,7 @@ class _Onnx:
         from tokenizers import Tokenizer
 
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = threads  # AGN-DOC-12 §6: 2 intra-op threads
+        opts.intra_op_num_threads = threads  # AGN-DOC-13 §6: 2 intra-op threads
         self.session = ort.InferenceSession(str(path / "model.onnx"), opts, providers=["CPUExecutionProvider"])
         self.inputs = {i.name for i in self.session.get_inputs()}
         self.outputs = [o.name for o in self.session.get_outputs()]

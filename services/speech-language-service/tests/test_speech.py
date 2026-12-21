@@ -188,7 +188,7 @@ async def test_synthesize_speech_text_opus_and_cache():  # AGN-DOC-15 §8
     assert again["media_id"] == r["media_id"] and len(tts.calls) == 2  # cached: synthesised once
 
 
-async def test_model_slot_shares_one_load_and_unloads():  # AGN-DOC-12 §6
+async def test_model_slot_shares_one_load_and_unloads():  # AGN-DOC-13 §6
     loads = []
 
     def loader():

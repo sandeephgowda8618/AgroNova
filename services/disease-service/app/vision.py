@@ -109,7 +109,7 @@ class LeafGate:
 # ------------------------------------------------------------------ MDL-07 leaf classifier
 @dataclass
 class Card:
-    """Model card fields the service needs (AGN-DOC-16 §6, §8; AGN-DOC-12 §9.1)."""
+    """Model card fields the service needs (AGN-DOC-16 §6, §8; AGN-DOC-13 §9.1)."""
     version: str
     classes: list[str]
     temperature: float

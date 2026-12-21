@@ -80,6 +80,8 @@ services:
     environment:
       MINIO_ROOT_USER: ${AGN_MINIO_USER:-agnminio}
       MINIO_ROOT_PASSWORD: ${AGN_MINIO_PASSWORD:-agnminio-dev-secret}
+      # The browser PUTs uploads to presigned URLs and follows API-15-003's 302 here: allow only the web client.
+      MINIO_API_CORS_ALLOW_ORIGIN: ${AGN_WEB_ORIGINS:-http://localhost:5173,http://localhost:4173}
     ports: ["9000:9000", "9001:9001"]
     volumes: [miniodata:/data]
     healthcheck:
@@ -190,7 +192,7 @@ services:
     environment: {SERVICE: notification-service, PORT: "8114", AGN_SERVICE_NAME: notification-service,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_notification_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_notification"}
 
-  # Model-serving services (AGN-DOC-12): the model store is mounted read-only at /models.
+  # Model-serving services (AGN-DOC-13): the model store is mounted read-only at /models.
   llm-inference-service:
     <<: *service
     build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: llm-inference-service}}

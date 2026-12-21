@@ -62,7 +62,7 @@ async def startup(app: FastAPI) -> None:
 
 
 async def tts_reaper_job(app: FastAPI, stop: asyncio.Event) -> None:
-    """Unload Indic Parler-TTS after vox.tts.idle_unload_s without requests (AGN-DOC-12 §6)."""
+    """Unload Indic Parler-TTS after vox.tts.idle_unload_s without requests (AGN-DOC-13 §6)."""
     while not stop.is_set():
         if app.state.speech.tts.slot.reap():
             log.info("tts_unloaded")

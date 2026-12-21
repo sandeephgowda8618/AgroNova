@@ -1,4 +1,4 @@
-"""SVC-06 serving contract (AGN-DOC-12 §6–7): streaming, model identity, queue limit, readiness, call table."""
+"""SVC-06 serving contract (AGN-DOC-13 §6–7): streaming, model identity, queue limit, readiness, call table."""
 import asyncio
 import json
 
@@ -58,7 +58,7 @@ async def test_streams_tokens_then_completion_with_model_version(tmp_path):
     assert body["stop"] == ["\n\n"] and body["seed"] == 7 and body["max_tokens"] == 64
 
 
-async def test_queue_full_is_resource_exhausted(tmp_path):  # AGN-DOC-12 §6: 2 slots, queue depth 8
+async def test_queue_full_is_resource_exhausted(tmp_path):  # AGN-DOC-13 §6: 2 slots, queue depth 8
     engine = LlamaEngine(settings(tmp_path, slots=1, queue_depth=2), fake_llama(delay=0.2))
     results = await asyncio.gather(*(collect(engine) for _ in range(4)), return_exceptions=True)
     errors = [r for r in results if isinstance(r, AgnError)]
