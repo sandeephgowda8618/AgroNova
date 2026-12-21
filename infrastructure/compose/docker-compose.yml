@@ -136,6 +136,12 @@ services:
                   AGN_BOOTSTRAP_ADMIN_PASSWORD: "${AGN_ADMIN_PASSWORD:-Krishi-control-2026}"}
     volumes: [../../secrets:/run/secrets/agn:ro]
 
+  profile-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: profile-service, PORT: "8103", AGN_SERVICE_NAME: profile-service,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_profile_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_profile"}
+
 volumes:
   pgdata: {}
   kafkadata: {}

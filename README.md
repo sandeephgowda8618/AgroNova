@@ -43,13 +43,15 @@ docker compose -f infrastructure/compose/docker-compose.yml --profile core up -d
 .venv/bin/pytest libs                                   # shared library
 (cd services/identity-service && ../../.venv/bin/pytest)  # each service from its own folder
 ```
-Integration tests use a real PostgreSQL (`AGN_TEST_PG`, default `postgresql://localhost/postgres`).
+Integration tests use a real PostgreSQL with PostGIS and pgvector (`AGN_TEST_PG`, default
+`postgresql://localhost:5434/postgres`). Without Docker, `tools/dev-pg.sh start` runs one from Homebrew
+(`brew install postgresql@18 postgis pgvector`).
 
 ## Status
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Monorepo, shared library, contracts, Compose, CI | Done |
-| 1 | identity-service (SVC-02) | Done; profile (SVC-03) and media (SVC-15) next |
+| 1 | identity (SVC-02), profile (SVC-03), media (SVC-15) | identity and profile done; media next |
 | 2 | Market, community, dealer, messaging, notification | Planned |
 | 3 | Local AI services | Planned |
 | 4 | Frontend | Planned |
