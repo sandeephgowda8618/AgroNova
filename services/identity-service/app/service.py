@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from agn_common.errors import AgnError
+from agn_common.errors import AgnError, CommittingError
 from agn_common.ids import uuid7
 from agn_common.logging import get_logger, request_id_var
 from agn_common.outbox import add_event
@@ -38,10 +38,6 @@ def parse_ts(value: str) -> datetime:
 
 def iso(dt: datetime) -> str:
     return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
-
-
-class CommittingError(AgnError):
-    """A refusal whose side effects must persist (failed-login counter, token-family revocation)."""
 
 
 @dataclass

@@ -1,11 +1,11 @@
 """REST endpoints API-02-001 … API-02-016 (AGN-DOC-06 §5.2)."""
 import uuid
-from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 
 from agn_common.auth import Principal, current_principal, require_roles
 from agn_common.db import get_session
+from agn_common.db import run_tx as tx
 from agn_common.errors import AgnError
 from agn_common.idempotency import IdempotencyStore
 from agn_common.ids import uuid7
@@ -16,30 +16,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.identifiers import normalise_email, normalise_mobile, split_identifier
-from app.service import CommittingError, IdentityService, IssuedTokens
+from app.service import IdentityService, IssuedTokens
 
 router = APIRouter(prefix="/api/v1")
 REFRESH_COOKIE = "agn_refresh"
-T = TypeVar("T")
 Language = Literal["en", "hi", "kn", "te", "ta"]
 
 
 def svc(request: Request) -> IdentityService:
     return request.app.state.identity
-
-
-async def tx(session: AsyncSession, fn: Callable[[], Awaitable[T]]) -> T:
-    """Run fn in one transaction. CommittingError keeps its side effects; any other error rolls back."""
-    try:
-        result = await fn()
-        await session.commit()
-        return result
-    except CommittingError:
-        await session.commit()
-        raise
-    except BaseException:
-        await session.rollback()
-        raise
 
 
 # ---------------------------------------------------------------- schemas
