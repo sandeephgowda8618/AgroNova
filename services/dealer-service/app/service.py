@@ -219,7 +219,8 @@ ORDER BY score DESC, km LIMIT 50"""), {"lat": lat, "lon": lon, "r": radius, "tod
                               {"id": rid, "d": d.id, "f": uuid.UUID(farmer_id), "r": rating, "t": text_})
         await self._rate(session, d.id, rating, 1)  # Q-DLR-003
         await add_event(session, "dealer.review.created.v1", SERVICE, str(d.id), {
-            "review_id": str(rid), "dealer_id": str(d.id), "farmer_id": farmer_id, "rating": rating})
+            "review_id": str(rid), "dealer_id": str(d.id), "farmer_id": farmer_id, "rating": rating,
+            "dealer_user_id": str(d.user_id)})
         return await self._review(session, rid)
 
     async def _rate(self, session: AsyncSession, dealer_id: uuid.UUID, delta_sum: int, delta_count: int) -> None:

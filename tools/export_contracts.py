@@ -48,7 +48,7 @@ PAYLOADS: dict[str, list[str]] = {
                                        "moderator_id", "reason"],
     "dealer.inquiry.recorded.v1": ["inquiry_id", "dealer_id", "farmer_id", "category", "district_code",
                                    "occurred_at:ts"],
-    "dealer.review.created.v1": ["review_id", "dealer_id", "farmer_id", "rating:int"],
+    "dealer.review.created.v1": ["review_id", "dealer_id", "farmer_id", "rating:int", "dealer_user_id?"],  # RC-011
     "messaging.message.sent.v1": ["message_id", "conversation_id", "seq:int", "sender_id", "type",
                                   "recipient_ids[]", "offline_recipient_ids[]", "media_id?"],
     "messaging.message.transcribed.v1": ["message_id", "conversation_id", "transcript", "language", "confidence:num"],

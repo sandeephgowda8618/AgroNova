@@ -16,6 +16,9 @@
     },
     "rating": {
       "type": "integer"
+    },
+    "dealer_user_id": {
+      "type": "string"
     }
   },
   "required": [
