@@ -176,6 +176,12 @@ services:
                   AGN_REPLICA_ID: messaging-1,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_messaging_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_messaging"}
 
+  notification-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: notification-service, PORT: "8114", AGN_SERVICE_NAME: notification-service,
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_notification_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_notification"}
+
 volumes:
   pgdata: {}
   kafkadata: {}

@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service]
+        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f services/Dockerfile --build-arg SERVICE=${{ matrix.service }} -t agronova/${{ matrix.service }}:ci .

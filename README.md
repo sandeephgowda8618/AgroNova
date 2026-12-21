@@ -56,7 +56,7 @@ Integration tests use a real PostgreSQL with PostGIS and pgvector (`AGN_TEST_PG`
 |---|---|---|
 | 0 | Monorepo, shared library, contracts, Compose, CI | Done |
 | 1 | identity (SVC-02), profile (SVC-03), media (SVC-15), internal gRPC | Done |
-| 2 | market-data (SVC-09), community (SVC-11), dealer (SVC-12), messaging (SVC-13) done; notification | In progress |
+| 2 | market-data (SVC-09), community (SVC-11), dealer (SVC-12), messaging (SVC-13), notification (SVC-14) | Done |
 | 3 | Local AI services | Planned |
 | 4 | Frontend | Planned |
 | 5 | Hardening and release | Planned |
