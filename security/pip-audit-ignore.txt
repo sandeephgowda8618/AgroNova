@@ -1,4 +1,4 @@
-# pip-audit exceptions. Each line: advisory id, then why it does not apply. PENDING OWNER DECISION (RC-029).
+# pip-audit exceptions. Each line: advisory id, then why it does not apply. Accepted by the owner on 2026-12-21 (RC-029); review at every release.
 # transformers is pinned to 4.46.1 in the speech image because Parler-TTS 0.2.3 requires exactly that version; every
 # fix is in transformers 5.x. All of these need an attacker-supplied model repository, config, checkpoint or chat
 # template, or a code path AgroNova does not use. AgroNova loads only pinned, SHA-256-verified local files
