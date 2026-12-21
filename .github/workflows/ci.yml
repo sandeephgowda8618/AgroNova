@@ -46,6 +46,8 @@ jobs:
           /tmp/prometheus-2.55.1.linux-amd64/promtool check config infrastructure/prometheus/prometheus.yml
           /tmp/prometheus-2.55.1.linux-amd64/promtool test rules infrastructure/prometheus/alert_rules.test.yml
       - run: ruff check .
+      - name: Hash-locked dependencies cover what services declare (AGN-DOC-20 §10)
+        run: python tools/lock_deps.py --check
       - name: Test-case traceability (AGN-DOC-22 §5; no P1 case may lose its test)
         run: python tools/traceability.py --check
       - run: pytest libs tests

@@ -50,7 +50,7 @@ def create_app(
                 settings.jwt_leeway_s, redis=app.state.redis_rl)
         for hook in on_startup:
             await hook(app)
-        tasks = [asyncio.create_task(job(app, app.state.stop)) for job in background]
+        tasks = [asyncio.create_task(supervise(job, app)) for job in background]
         log.info("service_started", version=settings.service_version)
         try:
             yield
@@ -180,6 +180,28 @@ def create_app(
     for r in routers:
         app.include_router(r)
     return app
+
+
+async def supervise(job: Callable[[FastAPI, asyncio.Event], Awaitable[None]], app: FastAPI,
+                    first_delay: float = 1.0, max_delay: float = 30.0) -> None:
+    """Run a background job (outbox relay, consumers, schedulers) until shutdown. A job that raises is logged and
+    started again with exponential back-off, so one bad start (broker down, a missing library) cannot silently stop
+    the service's event flow for the rest of its life. A job that returns normally (disabled by settings) stays off."""
+    name = getattr(job, "__qualname__", repr(job))
+    delay = first_delay
+    while not app.state.stop.is_set():
+        try:
+            await job(app, app.state.stop)
+            return
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log.error("background_job_failed", job=name, error=repr(exc), retry_in_s=delay)
+            try:
+                await asyncio.wait_for(app.state.stop.wait(), delay)
+            except TimeoutError:
+                pass
+            delay = min(delay * 2, max_delay)
 
 
 def outbox_relay_job(app: FastAPI, stop: asyncio.Event):

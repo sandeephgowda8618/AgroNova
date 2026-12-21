@@ -142,7 +142,7 @@ class FakePublisher:
     def __init__(self, fail=False):
         self.sent, self.fail = [], fail
 
-    async def send_and_wait(self, topic, value, key, headers):
+    async def send_and_wait(self, topic, value, *, key, headers):
         if self.fail:
             raise ConnectionError("broker down")
         self.sent.append((topic, json.loads(value), key, dict(headers)))

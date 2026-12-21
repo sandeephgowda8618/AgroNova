@@ -34,7 +34,8 @@ async def add_event(session: AsyncSession, event_type: str, source_service: str,
 
 
 class Publisher(Protocol):
-    async def send_and_wait(self, topic: str, value: bytes, key: bytes, headers: list[tuple[str, bytes]]) -> Any: ...
+    # keyword-only, as aiokafka's fourth positional parameter is `partition`, not headers
+    async def send_and_wait(self, topic: str, value: bytes, *, key: bytes, headers: list[tuple[str, bytes]]) -> Any: ...
 
 
 async def relay_once(conn: AsyncConnection, publisher: Publisher) -> int:
@@ -49,7 +50,8 @@ async def relay_once(conn: AsyncConnection, publisher: Publisher) -> int:
             for h in ("traceparent", "correlationid"):
                 if env.get(h):
                     headers.append((h, env[h].encode()))
-            await publisher.send_and_wait(row.event_type, json.dumps(env).encode(), row.partition_key.encode(), headers)
+            await publisher.send_and_wait(row.event_type, json.dumps(env).encode(), key=row.partition_key.encode(),
+                                          headers=headers)
         if rows:
             await conn.execute(text(
                 "UPDATE outbox_events SET status = 'PUBLISHED', published_at = now() WHERE id = ANY(:ids)"),

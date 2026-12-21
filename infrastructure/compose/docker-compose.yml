@@ -79,7 +79,9 @@ services:
     command: ["sh", "-c", "pip install -q kafka-python-ng==2.2.3 && python /kafka/create_topics.py"]
 
   minio:
-    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    # MinIO stopped publishing community images (Docker Hub and quay.io refuse pulls). Chainguard builds MinIO from
+    # source; pinned by digest (AGN-DOC-20 §10). minio RELEASE.2026-12-21T00-09-29Z, includes mc for the healthcheck.
+    image: cgr.dev/chainguard/minio@sha256:c20251e189233dc49ed79646784d8ffa01ce5571f9a77754d2a53af0447ab904
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${AGN_MINIO_USER:-agnminio}
@@ -103,6 +105,10 @@ services:
       KONG_STATUS_LISTEN: 0.0.0.0:8100
       KONG_PROXY_ACCESS_LOG: /dev/stdout
       KONG_PROXY_ERROR_LOG: /dev/stderr
+      # Docker's DNS answers with long TTLs; a restarted service gets a new address, so cap the cache at 5 s or the
+      # gateway keeps sending its traffic to the old container (found when recreating identity-service).
+      KONG_DNS_VALID_TTL: "5"
+      KONG_DNS_STALE_TTL: "0"
     volumes: [../kong:/kong:ro]
     ports: ["8000:8000"]
     depends_on: {redis: {condition: service_healthy}}
@@ -145,8 +151,9 @@ services:
     volumes: [../otel:/etc/otel:ro, "/var/lib/docker/containers:/var/lib/docker/containers:ro"]
     ports: ["4317:4317", "4318:4318"]
     mem_limit: 150m
-    depends_on: [tempo, loki]
-    profiles: [observability, all]
+    # Runs with every profile: services always export to it (AGN-DOC-19 §8), so they never log export failures.
+    # Without the observability profile, Tempo and Loki are absent and the collector drops what it cannot send.
+    profiles: [core, ai, observability, all]
 
   tempo:
     image: grafana/tempo:2.6.1
