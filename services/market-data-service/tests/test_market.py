@@ -67,7 +67,7 @@ def test_validation_quarantines_each_failed_check(client, db):  # BR-MKT-001, FR
     assert db.execute("SELECT status FROM ingestion_runs WHERE id = %s", (run_id,)).fetchone()[0] == "PARTIAL"
 
 
-def test_idempotent_upsert_and_revisions(client, db):  # BR-MKT-002, FR-MKT-004, NFR-MKT-REL-001
+def test_idempotent_upsert_and_revisions(client, db):  # BR-MKT-002, FR-MKT-004, NFR-MKT-REL-001, FR-MKT-001
     recs = history_records()
     _, first = ingest(client, recs)
     _, again = ingest(client, recs)
@@ -167,7 +167,7 @@ def test_alert_limit_edit_delete(client, keys):  # BR-MKT-004 limit, API-09-009/
     assert nope.status_code == 422  # wheat is not tracked at Kolar
 
 
-def test_staleness_excludes_sundays_and_holidays(client, db):  # BR-MKT-003, Q-MKT-008
+def test_staleness_excludes_sundays_and_holidays(client, db):  # BR-MKT-003, Q-MKT-008, FR-MKT-014
     old = TODAY - timedelta(days=10)
     ingest(client, [rec(old, 2000)])
     assert db.execute("SELECT is_stale FROM series WHERE id = 'tomato:KA-hubli:modal'").fetchone()[0] is True
@@ -183,7 +183,7 @@ def test_staleness_excludes_sundays_and_holidays(client, db):  # BR-MKT-003, Q-M
     assert db.execute("SELECT is_stale FROM series WHERE id = 'tomato:KA-hubli:modal'").fetchone()[0] is False
 
 
-def test_forecast_read_model_and_explanation(client, keys):  # FR-MKT-009, 012; BR-MKT-005
+def test_forecast_read_model_and_explanation(client, keys):  # FR-MKT-009, 012; BR-MKT-005, FR-MKT-012
     h = keys.headers()
     assert client.get("/api/v1/forecasts", params={"series_id": "tomato:KA-hubli:modal"}, headers=h).status_code == 404
     from datetime import UTC, datetime
@@ -216,6 +216,9 @@ def test_admin_replay_from_raw_creates_no_duplicates(client, keys, db):  # FR-MK
         time.sleep(0.1)
     assert runs[0]["kind"] == "replay" and runs[0]["unchanged"] == n and runs[0]["upserted"] == 0
     assert db.execute("SELECT count(*) FROM price_observations").fetchone()[0] == n
+    audit = [r[0]["data"] for r in db.execute(  # BR-PLT-002: backfill and replay are audited
+        "SELECT payload FROM outbox_events WHERE event_type = 'platform.audit.recorded.v1'")]
+    assert [a["action"] for a in audit] == ["ingestion.replay"] and audit[0]["target_type"] == "ingestion_run"
     q = client.get("/api/v1/admin/ingestion/quarantine", headers=admin).json()["items"]
     assert {i["failed_check"] for i in q} == {"NON_POSITIVE_PRICE"}
 
@@ -259,3 +262,50 @@ async def test_grpc_latest_and_series(client, grpc_market):  # AGN-DOC-06 §7 ca
         series_id="tomato:KA-hubli:modal", from_date=str(TODAY - timedelta(days=21)), to_date=str(TODAY),
         granularity="weekly"))]
     assert len(pts) >= 3 and all(not p.observed for p in pts)
+
+
+def test_backfill_from_archive_csv(client, db):  # FR-MKT-002
+    """History is backfilled from downloaded archive files (ArchiveCsvSource) in a BACKFILL run; a second backfill of
+    the same file changes nothing."""
+    import csv
+    import io
+
+    from app.source import ArchiveCsvSource
+    days = [TODAY - timedelta(days=d) for d in range(400, 380, -1)]
+    buf = io.StringIO()
+    rows = [rec(d, 1500 + i * 10) for i, d in enumerate(days)]
+    w = csv.DictWriter(buf, fieldnames=list(rows[0]))
+    w.writeheader()
+    w.writerows(rows)
+    data = buf.getvalue().encode()
+    ing = Ingestor(client.app_state.sessionmaker)
+
+    async def backfill():
+        run_id = await ing.start_run("BACKFILL", "ARCHIVE", days[0], days[-1], None)
+        return await ing.execute(run_id, ArchiveCsvSource(data, "agmarknet-2025.csv"), days[0], days[-1])
+
+    first = client.portal.call(backfill)
+    assert first.records_in == len(days) and first.upserted == len(days)
+    stored = db.execute("SELECT count(*) FROM price_observations WHERE trade_date BETWEEN %s AND %s",
+                        (days[0], days[-1])).fetchone()[0]
+    assert stored == len(days)
+    again = client.portal.call(backfill)
+    assert again.upserted == 0 and again.unchanged == len(days)
+    kinds = [r[0] for r in db.execute("SELECT kind FROM ingestion_runs ORDER BY started_at")]
+    assert kinds == ["BACKFILL", "BACKFILL"]
+
+
+def test_daily_ingestion_schedule():  # FR-MKT-001, AGN-DOC-17 §3
+    from datetime import datetime
+
+    from app.main import next_run
+    from app.settings import MarketSettings
+    times = MarketSettings().ingest_schedule_ist
+    assert times == ["20:30", "23:30"]
+    from app.ingest import IST
+    morning = datetime(2026, 12, 21, 9, 0, tzinfo=IST)
+    assert next_run(morning, times) == morning.replace(hour=20, minute=30)
+    after_first = morning.replace(hour=21)
+    assert next_run(after_first, times) == morning.replace(hour=23, minute=30)
+    late = morning.replace(hour=23, minute=45)
+    assert next_run(late, times) == (morning + timedelta(days=1)).replace(hour=20, minute=30)

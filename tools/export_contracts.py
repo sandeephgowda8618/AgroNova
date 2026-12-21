@@ -1,7 +1,8 @@
 """Generate event JSON Schemas (AGN-DOC-06 §8) and the Kafka topic catalogue (AGN-DOC-11 §8).
 
 Usage: python tools/export_contracts.py
-Writes contracts/events/<event>.json, contracts/events/envelope.json and infrastructure/kafka/topics.json.
+Writes contracts/events/<event>.json, contracts/events/envelope.json, infrastructure/kafka/topics.json and
+contracts/authz_matrix.json (AGN-DOC-20 endpoint × role matrix, copied from the generator for the TS-03 tests).
 Producers and consumers come from docs/reference/generator/registry.py; payload fields are transcribed from AGN-DOC-06 §8.2.
 Notation in PAYLOADS: trailing '?' = optional, trailing '[]' = array, 'a|b' after ':' = enum.
 """
@@ -167,4 +168,8 @@ if __name__ == "__main__":
     svc_dir.write_text(json.dumps(
         {k: {"name": v[0], "database": v[1], "http_port": v[2], "grpc_port": v[3]} for k, v in SERVICES.items()},
         indent=2) + "\n")
+    matrix = json.loads((ROOT / "docs" / "reference" / "generator" / "authz_matrix.json").read_text())
+    admin_only = {r: r == "ADMIN" for r in ("ANON", "FARMER", "EXPERT", "DEALER", "MODERATOR", "ADMIN")}
+    matrix["GET /api/v1/admin/disease-models/training-export"] = admin_only  # RC-026: Q-DIS-005 retraining export
+    (ROOT / "contracts" / "authz_matrix.json").write_text(json.dumps(matrix, indent=2) + "\n")
     print(f"{len(EVENTS)} event schemas, {len(topics())} topics (incl. DLTs), services.json written")

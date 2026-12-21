@@ -63,3 +63,60 @@ class TestKeys:
 
     def headers(self, user_id: str | None = None, roles=("farmer",)) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.token(user_id, roles)}"}
+
+
+# ---------------------------------------------------------------- TS-03 authorization matrix (AGN-DOC-20, AGN-DOC-22 §6)
+MATRIX_ROLES = ("ANON", "FARMER", "EXPERT", "DEALER", "MODERATOR", "ADMIN")
+DENIED = {401, 403, 404}
+OWN_CREDENTIAL = {"POST /api/v1/auth/refresh"}  # public, but checks a refresh token of its own
+
+
+def load_authz_matrix() -> dict[str, dict[str, bool]]:
+    import json
+    import pathlib
+    path = pathlib.Path(os.environ.get("AGN_AUTHZ_MATRIX", pathlib.Path(__file__).resolve().parents[4]
+                                       / "contracts" / "authz_matrix.json"))
+    return json.loads(path.read_text())
+
+
+def api_routes(app) -> list[str]:
+    """'METHOD /path' for the public API of one app, from its OpenAPI document (FastAPI nests included routers, so
+    app.routes is not flat). WebSockets are not in OpenAPI: they authenticate in-band."""
+    methods = {"get", "post", "put", "patch", "delete"}
+    return sorted(f"{m.upper()} {path}" for path, ops in app.openapi()["paths"].items()
+                  if path.startswith("/api/v1/") for m in ops if m in methods)
+
+
+def check_authz_matrix(client, keys: TestKeys) -> dict[str, int]:
+    """Every endpoint of the app × the six roles of AGN-DOC-20. A role the matrix denies must get 401 (anonymous),
+    403 or 404, never a 2xx and never a validation error that would reveal the route accepts it. An allowed role must
+    get past authorization (anything but 401 and 403; random ids then give 404). Returns counts for the report."""
+    import re
+    import uuid as _uuid
+    matrix = load_authz_matrix()
+    norm = lambda k: re.sub(r"\{[^}]+\}", "{}", k)  # noqa: E731  the matrix and the code name parameters differently
+    matrix = {norm(k): v for k, v in matrix.items()}
+    routes = api_routes(client.app)
+    unknown = sorted(r for r in routes if norm(r) not in matrix)
+    assert not unknown, f"endpoints missing from contracts/authz_matrix.json: {unknown}"
+    failures, cases = [], 0
+    for key in routes:
+        method, path = key.split(" ", 1)
+        url = re.sub(r"\{[^}]+\}", lambda _: str(_uuid.uuid4()), path)
+        for role in MATRIX_ROLES:
+            headers = {} if role == "ANON" else keys.headers(roles=(role.lower(),))
+            body = {} if method in ("POST", "PUT", "PATCH") else None
+            r = client.request(method, url, headers=headers, json=body)
+            cases += 1
+            allowed = matrix[norm(key)][role]
+            if key in OWN_CREDENTIAL and r.status_code == 401:
+                continue  # authenticates with the credential in its body, which a random request does not carry
+            if role == "ANON" and not allowed and r.status_code != 401:
+                failures.append(f"{key} {role}: {r.status_code}, expected 401")
+            elif not allowed and r.status_code not in DENIED:
+                failures.append(f"{key} {role}: {r.status_code}, expected 401/403/404")
+            elif allowed and r.status_code in (401, 403):
+                failures.append(f"{key} {role}: {r.status_code}, expected to pass authorization")
+    assert cases > 0, "no endpoints found: the check would pass vacuously"
+    assert not failures, f"{len(failures)} of {cases} cases fail:\n" + "\n".join(failures)
+    return {"endpoints": len(routes), "cases": cases}

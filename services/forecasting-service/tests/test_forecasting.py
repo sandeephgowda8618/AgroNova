@@ -29,7 +29,7 @@ def test_gap_handling():  # §5
     assert len(seg) == 15
 
 
-def test_intermittency_rule():  # BR-MKT-006
+def test_intermittency_rule():  # BR-MKT-006, FR-MKT-011
     regular = [50.0 + (i % 7) for i in range(120)]
     assert P.classify_intermittent(regular)[0] is False
     sparse = [0.0 if i % 3 else 40.0 for i in range(120)]
@@ -43,7 +43,7 @@ def bt(model, mase):
     return P.Backtest(model, 8, mase, 0.1)
 
 
-def test_selection_tie_rule_and_publication_gate():  # §8, BR-MKT-005
+def test_selection_tie_rule_and_publication_gate():  # §8, BR-MKT-005, FR-MKT-010
     chosen, baseline = P.choose([bt("seasonal_naive", 0.9), bt("arima", 0.41), bt("lightgbm", 0.40)])
     assert chosen.model == "arima" and not baseline  # within 0.02 the simpler model wins
     chosen, _ = P.choose([bt("seasonal_naive", 0.9), bt("arima", 0.45), bt("lightgbm", 0.40)])
@@ -199,3 +199,24 @@ def test_dealer_demand_and_drift(client, keys, db, monkeypatch):  # FR-MKT-016, 
     monkeypatch.setattr(f, "execute_run", fake_execute)
     assert client.portal.call(f.retrain_drifted, TODAY) is not None and calls == [["tomato:KOLAR:modal"]]
     assert db.execute("SELECT trigger FROM training_runs ORDER BY created_at DESC LIMIT 1").fetchone()[0] == "DRIFT"
+    # BR-MKT-007 drift.max_per_day = 1 (TC-MKT-046/047): a series retrained within the day is not retrained again
+    db.execute("UPDATE model_selections SET created_at = now() - interval '23 hours' WHERE id = %s", (sel,))
+    assert client.portal.call(f.drifted, TODAY) == []
+    db.execute("UPDATE model_selections SET created_at = now() - interval '25 hours' WHERE id = %s", (sel,))
+    assert [h["series_id"] for h in client.portal.call(f.drifted, TODAY)] == ["tomato:KOLAR:modal"]
+
+
+def test_retraining_schedule_and_drift_threshold_boundaries():  # BR-MKT-007, TC-MKT-042 … 045
+    from datetime import datetime
+
+    from app.main import IST, next_weekly
+    from app.settings import ForecastSettings
+    spec = ForecastSettings().training_schedule_ist
+    assert spec == "SUN 02:00"
+    sat_night = datetime(2026, 12, 19, 23, 0, tzinfo=IST)  # a Saturday
+    run = next_weekly(sat_night, spec)
+    assert (run.weekday(), run.hour, run.minute) == (6, 2, 0)  # Sunday 02:00 IST exactly (TC-MKT-042)
+    assert next_weekly(run, spec) == run + timedelta(days=7)  # never a later hour such as 03:00 (TC-MKT-043)
+    # drift.threshold = +50 % MAPE: exactly 50 % above the backtest MAPE is allowed, 51 % triggers (TC-MKT-044/045)
+    assert P.drift([100] * 4, [70] * 4, 0.20)[0] is False  # 4-week MAPE 0.30 = 0.20 × 1.50
+    assert P.drift([100] * 4, [69.8] * 4, 0.20)[0] is True  # 0.302 = 0.20 × 1.51

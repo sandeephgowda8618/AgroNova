@@ -58,7 +58,7 @@ def search(client, query, **kw):
     return tx(client, lambda s: client.app_state.knowledge.search(s, query, **kw))
 
 
-def test_admission_rules(client, keys):  # BR-AST-005
+def test_admission_rules(client, keys):  # BR-AST-005, FR-AST-011
     body = {"title": "Blog post", "publisher": "Some Agro Blog", "language": "en", "crop_ids": ["tomato"],
             "media_id": str(uuid.uuid4()), "publication_date": "2024-01-01", "licence": "CC BY-NC 4.0"}
     r = client.post("/api/v1/admin/knowledge/documents", headers=admin(keys), json=body)
@@ -100,7 +100,7 @@ def test_pdf_extraction(client, keys):
     assert doc["status"] == "indexed" and "TOMATO__YELLOW_LEAF_CURL_VIRUS" in doc["disease_codes"]
 
 
-def test_hybrid_search_filters_and_retirement(client, keys):  # AGN-DOC-14 §4, Q-AST-005 … 008
+def test_hybrid_search_filters_and_retirement(client, keys):  # AGN-DOC-14 §4, Q-AST-005 … 008, FR-AST-011
     eb = add(client, keys, EARLY_BLIGHT, ["tomato"])
     lc = add(client, keys, LEAF_CURL, ["tomato"])
     rb = add(client, keys, RICE_BLAST, ["rice"], publisher="ICAR-National Rice Research Institute")
@@ -166,7 +166,7 @@ def test_near_duplicates_keep_newer_document(client, keys, db):  # AGN-DOC-14 §
     assert older["chunk_count"] == 0  # an older copy adds nothing
 
 
-def test_blue_green_reindex(client, keys, db):  # API-05-005, AGN-DOC-14 §3
+def test_blue_green_reindex(client, keys, db):  # API-05-005, AGN-DOC-14 §3, FR-AST-011
     add(client, keys, EARLY_BLIGHT, ["tomato"])
     add(client, keys, RICE_BLAST, ["rice"], publisher="ICAR-National Rice Research Institute")
     before = db.execute("SELECT count(*) FROM chunks").fetchone()[0]

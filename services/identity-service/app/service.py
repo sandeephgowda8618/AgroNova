@@ -156,15 +156,23 @@ class IdentityService:
         ok = passwords.verify_password(user.password_hash if user else None, password)
         if not ok or user is None or user.status in ("DELETED",):
             await self._record_ip_failure(ip)
-            if user is not None and user.status != "DELETED":
+            known = user is not None and user.status != "DELETED"
+            if known:
                 if user.locked_until is not None and user.locked_until <= t:  # lock expired: start a new window
                     await session.execute(text("UPDATE users SET failed_login_count = 0, locked_until = NULL "
                                                "WHERE id = :u"), {"u": user.id})
-                await session.execute(text(  # Q-IDN-002
+                locked = (await session.execute(text(  # Q-IDN-002
                     "UPDATE users SET failed_login_count = failed_login_count + 1, locked_until = CASE WHEN "
                     "failed_login_count + 1 >= :n THEN now() + make_interval(secs => :w) ELSE locked_until END "
-                    "WHERE id = :u"), {"u": user.id, "n": self.s.lockout_account_attempts,
-                                       "w": self.s.lockout_window_s})
+                    "WHERE id = :u RETURNING locked_until"), {"u": user.id, "n": self.s.lockout_account_attempts,
+                                                             "w": self.s.lockout_window_s})).scalar()
+            # BR-PLT-002: failures are audited without the identifier that was typed (no personal data)
+            await self.audit(session, actor_id=user.id if known else None, actor_role=None, action="user.login",
+                             target_type="user", target_id=str(user.id) if known else "unknown", outcome="failure",
+                             reason="bad_credentials")
+            if known and locked is not None and locked > t:
+                await self.audit(session, actor_id=None, actor_role=None, action="user.lockout", target_type="user",
+                                 target_id=str(user.id), reason="BR-IDN-006")
             raise CommittingError("PLT_UNAUTHENTICATED", "The mobile number, email or password is not correct.")
         if user.status == "SUSPENDED":
             raise AgnError("PLT_FORBIDDEN", "This account is suspended. Contact support.")
@@ -174,6 +182,8 @@ class IdentityService:
             await session.execute(text("UPDATE credentials SET password_hash = :h WHERE user_id = :u"),
                                   {"h": passwords.hash_password(password), "u": user.id})
         await self._enforce_session_limit(session, user.id)
+        await self.audit(session, actor_id=user.id, actor_role=None, action="user.login", target_type="user",
+                         target_id=str(user.id))
         return await self._issue(session, user.id, family_id=uuid7(), device_label=device_label)
 
     async def _enforce_session_limit(self, session: AsyncSession, user_id: uuid.UUID) -> None:
@@ -228,6 +238,8 @@ class IdentityService:
             await session.execute(text("UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = :u "
                                        "AND revoked_at IS NULL"), {"u": uuid.UUID(user_id)})
             await self._revoke_access(user_id=uuid.UUID(user_id))
+            await self.audit(session, actor_id=uuid.UUID(user_id), actor_role=None, action="user.logout_all",
+                             target_type="user", target_id=user_id)
         else:
             await session.execute(text("UPDATE refresh_tokens SET revoked_at = now() WHERE family_id = :f "
                                        "AND user_id = :u AND revoked_at IS NULL"),

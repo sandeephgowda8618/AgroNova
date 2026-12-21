@@ -1,0 +1,3934 @@
+{
+ "source": "docs/reference/AgroNova_Test_Cases.csv",
+ "cases": [
+  {
+   "id": "TC-IDN-001",
+   "item": "FR-IDN-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can register with a mobile number or email and a password. New accounts get the Farmer role.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_register_assigns_farmer_and_rejects_duplicates"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-002",
+   "item": "FR-IDN-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can log in and receive an access token and a refresh token; logout revokes the refresh token.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-003",
+   "item": "FR-IDN-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can apply to become an Expert or Dealer by submitting verification details; an Administrator approves or rejects with a reason.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-004",
+   "item": "FR-IDN-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A farmer profile holds name, preferred language, state, district, optional location, crops grown and optional land size.",
+   "tests": [
+    "services/profile-service/tests/test_profile.py::test_update_profile_validates_catalogue_and_emits_event"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-005",
+   "item": "FR-IDN-005",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "The preferred language applies to the UI, assistant answers, diagnosis guidance and notifications.",
+   "tests": [
+    "services/profile-service/tests/test_profile.py::test_update_profile_validates_catalogue_and_emits_event"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-006",
+   "item": "FR-IDN-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "An Administrator can assign or remove the Moderator role.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_suspension_blocks_tokens_and_audit_is_queryable"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-007",
+   "item": "FR-IDN-007",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can reset a forgotten password using a time-limited single-use token.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_reset_flow"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-008",
+   "item": "FR-IDN-008",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can delete their account; personal data is removed and their public content is anonymised.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_delete_account"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-009",
+   "item": "FR-IDN-009",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "An Administrator can suspend and reactivate accounts.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_suspension_blocks_tokens_and_audit_is_queryable"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-010",
+   "item": "FR-IDN-010",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Security-relevant actions (login, role change, suspension, model rollback, data replay) are written to an audit log.",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_suspension_blocks_tokens_and_audit_is_queryable"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-001",
+   "item": "FR-AST-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "A user can ask a question in text in any supported language and receive the answer in the same language.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_kannada_question_translated_in_and_out"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-002",
+   "item": "FR-AST-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "A user can ask by voice; the answer is shown as text and can be played as audio.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_low_confidence_voice_needs_confirmation",
+    "services/assistant-service/tests/test_assistant.py::test_voice_failure_leaves_text_open"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-003",
+   "item": "FR-AST-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Answers are generated only from the verified knowledge corpus and cite at least one source (title, publisher, section).",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-004",
+   "item": "FR-AST-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "When retrieval relevance is below threshold, the assistant says it does not have a reliable answer and offers to ask an expert.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_out_of_corpus_falls_back_without_llm"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-005",
+   "item": "FR-AST-005",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "A session keeps history so follow-up questions are understood in context.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_follow_up_is_rewritten_from_history"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-006",
+   "item": "FR-AST-006",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Retrieval uses the farmer's crops, district and current season to prioritise relevant documents.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_profile_and_season_reach_the_answer"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-007",
+   "item": "FR-AST-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Requests involving banned or restricted pesticides, or doses beyond label recommendations, receive a safety response with a citation.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_restricted_pesticide_gets_safety_response"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-008",
+   "item": "FR-AST-008",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "The assistant can answer price and diagnosis-history questions by calling market-service and disease-service as tools.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_price_tool_states_date_and_staleness"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-009",
+   "item": "FR-AST-009",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Answer text streams to the client as it is generated.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-010",
+   "item": "FR-AST-010",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "A user can rate an answer as helpful or not, with an optional reason.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_ratings_review_corrections_audio_and_deletion"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-011",
+   "item": "FR-AST-011",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "An Administrator can add, re-index and retire corpus documents with metadata (source, language, crops, publication date, licence).",
+   "tests": [
+    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules",
+    "services/knowledge-service/tests/test_knowledge.py::test_blue_green_reindex",
+    "services/knowledge-service/tests/test_knowledge.py::test_hybrid_search_filters_and_retirement"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-012",
+   "item": "FR-AST-012",
+   "kind": "Acceptance",
+   "priority": "P3",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "An Expert can review low-rated answers and submit a correction that becomes a corpus document after Administrator approval.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_ratings_review_corrections_audio_and_deletion"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-001",
+   "item": "FR-DIS-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can upload or capture a leaf photo (JPEG or PNG) and optionally select the crop.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_diagnosis_with_translated_guidance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-002",
+   "item": "FR-DIS-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "Images are checked for resolution, blur and brightness; failures return guidance to retake the photo.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance",
+    "services/disease-service/tests/test_disease.py::test_sync_refusals_are_recorded"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-003",
+   "item": "FR-DIS-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A gate model rejects images that are not crop leaves.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_refusals_are_recorded"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-004",
+   "item": "FR-DIS-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "The system returns the top-3 classes with confidence for the 22 supported classes.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_diagnosis_with_translated_guidance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-005",
+   "item": "FR-DIS-005",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "If top confidence is below the calibrated threshold, the result is unsure and the user is offered an expert.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_diagnosis_with_translated_guidance",
+    "services/disease-service/tests/test_disease.py::test_unsure_offers_expert_route"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-006",
+   "item": "FR-DIS-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "For a diagnosed disease, treatment and prevention guidance is retrieved from the verified corpus, with citations, in the user's language.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_diagnosis_with_translated_guidance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-007",
+   "item": "FR-DIS-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can view their diagnosis history (image, result, confidence, model version, date).",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_labels_consent_export_and_deletion"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-008",
+   "item": "FR-DIS-008",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can share a diagnosis into a conversation with an expert, image attached.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-009",
+   "item": "FR-DIS-009",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user or expert can confirm or correct a diagnosis; expert-confirmed labels are stored for retraining.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_labels_consent_export_and_deletion"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-010",
+   "item": "FR-DIS-010",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "When the inference queue is busy, the request is accepted and the result delivered by notification.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_queued_path_completes_and_notifies"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-011",
+   "item": "FR-DIS-011",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "An Administrator can see the model version in use and roll back to the previous version.",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-001",
+   "item": "FR-MKT-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "The system ingests daily prices and arrivals for in-scope commodities and markets on a schedule.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_daily_ingestion_schedule",
+    "services/market-data-service/tests/test_market.py::test_idempotent_upsert_and_revisions"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-002",
+   "item": "FR-MKT-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "The system backfills history from the public archive for all in-scope series.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_backfill_from_archive_csv"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-003",
+   "item": "FR-MKT-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "Records are validated for schema, units and consistency (min ≤ modal ≤ max); invalid records are quarantined with a reason.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_validation_quarantines_each_failed_check"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-004",
+   "item": "FR-MKT-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "Ingestion is idempotent on the natural key (date, market, commodity, variety, grade).",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_idempotent_upsert_and_revisions"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-005",
+   "item": "FR-MKT-005",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can view the latest price per commodity and market, with change versus previous trading day and week.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_latest_weighted_and_changes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-006",
+   "item": "FR-MKT-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can view price and arrival history as daily, weekly or monthly aggregates for a chosen range.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_history_weekly_and_compare"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-007",
+   "item": "FR-MKT-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can compare one commodity across markets, sorted by price or by distance from them.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_history_weekly_and_compare"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-008",
+   "item": "FR-MKT-008",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "A user can set a price alert (above or below a value) per commodity and market and is notified once per crossing.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-009",
+   "item": "FR-MKT-009",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "The system publishes weekly price forecasts (1–8 weeks) and monthly forecasts (1–6 months) with 80% and 95% prediction intervals.",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_training_run_publishes_and_supersedes",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-010",
+   "item": "FR-MKT-010",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "For each series the production model is selected by rolling-origin backtest from the candidate set in Section 4.6.",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-011",
+   "item": "FR-MKT-011",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "The system publishes weekly arrival forecasts; intermittent series use Croston, SBA or TSB.",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-012",
+   "item": "FR-MKT-012",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "Each forecast shows the model used, training date, backtest accuracy and a plain-language explanation.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-013",
+   "item": "FR-MKT-013",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "Models are retrained weekly and also when recent error exceeds a drift threshold.",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_intervals_and_drift"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-014",
+   "item": "FR-MKT-014",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "Data freshness is shown; a series is marked stale after the period defined in BR-MKT-003.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_staleness_excludes_sundays_and_holidays"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-015",
+   "item": "FR-MKT-015",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "An Administrator can view ingestion runs (counts, rejects, duration) and replay a date range.",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_admin_replay_from_raw_creates_no_duplicates"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-016",
+   "item": "FR-MKT-016",
+   "kind": "Acceptance",
+   "priority": "P3",
+   "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
+   "title": "The system forecasts dealer input demand per category from in-platform inquiry events once enough history exists.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_inquiry_event_for_demand",
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-001",
+   "item": "FR-COM-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can create a post with title, body, crop tags, language and up to 4 images.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-002",
+   "item": "FR-COM-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can comment on posts and reply to comments (one level of nesting).",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_comments_nesting_events_and_placeholders"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-003",
+   "item": "FR-COM-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can up-vote or down-vote a post or comment once, and change the vote.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_votes_once_toggle_and_no_self_vote"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-004",
+   "item": "FR-COM-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "Feeds use cursor pagination with sort (new, top, unanswered) and filters (crop, district, language).",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_feed_keyset_has_no_duplicates_during_inserts"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-005",
+   "item": "FR-COM-005",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can full-text search posts in any supported language.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_search_in_any_script"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-006",
+   "item": "FR-COM-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "An Expert can mark an answer as verified; verified answers are pinned and badged.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_expert_verification_rules"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-007",
+   "item": "FR-COM-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can report content; Moderators review a queue and can hide, restore, warn or suspend.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-008",
+   "item": "FR-COM-008",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "Posts matching blocked terms or links are held for moderation before publishing.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-009",
+   "item": "FR-COM-009",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "Authors are notified of replies and verifications.",
+   "tests": [
+    "services/notification-service/tests/test_notifications.py::test_community_recipients"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-010",
+   "item": "FR-COM-010",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "Authors can edit within a time window and delete their own content.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_comments_nesting_events_and_placeholders",
+    "services/community-service/tests/test_community.py::test_edit_window"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-011",
+   "item": "FR-COM-011",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can translate a post into their language on demand.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_translation_cached_and_degrades"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-001",
+   "item": "FR-DLR-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A dealer profile holds shop name, categories (seeds, fertiliser, pesticide, equipment), address, geolocation and opening hours.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_listing_and_verification_badge"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-002",
+   "item": "FR-DLR-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A dealer submits licence details; an Administrator verifies or rejects them.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_listing_and_verification_badge",
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-003",
+   "item": "FR-DLR-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can search dealers within a radius of their location or district centre.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-004",
+   "item": "FR-DLR-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "Results rank by distance, verification and rating, and can be filtered by category and open-now.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_open_now_filter",
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-005",
+   "item": "FR-DLR-005",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "Results can be shown as a list and on a map.",
+   "tests": [
+    "frontend/e2e/app.spec.ts › dealers: map and list, then the dealer page"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-006",
+   "item": "FR-DLR-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A farmer can rate (1–5) and review a dealer once, after at least one conversation with them.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-007",
+   "item": "FR-DLR-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can start a conversation with a dealer from the listing.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_inquiry_event_for_demand"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-008",
+   "item": "FR-DLR-008",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A user can report a dealer listing.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_messages_and_dealer_listings_can_be_reported_to_moderators"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-009",
+   "item": "FR-DLR-009",
+   "kind": "Acceptance",
+   "priority": "P3",
+   "suite": "TS-02, TS-03, TS-05",
+   "title": "A dealer can reply publicly to a review.",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_dealer_reply_once"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-001",
+   "item": "FR-MSG-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Users can hold one-to-one conversations subject to BR-MSG-001.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_permission_matrix"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-002",
+   "item": "FR-MSG-002",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Experts and Administrators can create group conversations up to the size limit in BR-MSG-002.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-003",
+   "item": "FR-MSG-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Message types: text, image, voice note, diagnosis share and dealer card.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-004",
+   "item": "FR-MSG-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Messages are delivered in real time to online recipients and stored for offline recipients.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_websocket_delivery_receipts_and_resume"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-005",
+   "item": "FR-MSG-005",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Each message shows sent, delivered and read state to its sender.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_receipts_move_forward_only"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-006",
+   "item": "FR-MSG-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Messages are ordered per conversation; client retries carrying the same client message ID do not create duplicates.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_idempotent_ordered_send_and_unread"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-007",
+   "item": "FR-MSG-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "The conversation list is sorted by latest activity with unread counts.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_idempotent_ordered_send_and_unread"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-008",
+   "item": "FR-MSG-008",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Message history loads with cursor pagination.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_history_cursor_without_gaps"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-009",
+   "item": "FR-MSG-009",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A sender can edit a message within a time window and delete it for everyone within a longer window.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_edit_and_delete_windows"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-010",
+   "item": "FR-MSG-010",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can block another user; blocked users cannot message them.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_blocking"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-011",
+   "item": "FR-MSG-011",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Voice notes are transcribed and can be translated into the reader's language.",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_voice_note_transcription_and_translation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-012",
+   "item": "FR-MSG-012",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can report a message to Moderators.",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_messages_and_dealer_listings_can_be_reported_to_moderators"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-013",
+   "item": "FR-MSG-013",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A notification centre lists price alerts, replies, verification outcomes, diagnosis results and messages received while not in that conversa",
+   "tests": [
+    "services/notification-service/tests/test_notifications.py::test_diagnosis_review_and_pagination",
+    "services/notification-service/tests/test_notifications.py::test_price_alert_once_per_event_and_badge"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-014",
+   "item": "FR-MSG-014",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "A user can turn notification types on or off.",
+   "tests": [
+    "services/notification-service/tests/test_notifications.py::test_preferences_and_always_on"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-015",
+   "item": "FR-MSG-015",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-04, TS-05",
+   "title": "Unread notification and message badges update in real time.",
+   "tests": [
+    "frontend/src/lib/hooks.test.tsx › a notification frame updates the unread badge at once (FR-MSG-015, TC-MSG-015)"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-001",
+   "item": "FR-VOX-001",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Speech-to-text for all 5 languages for audio up to the length limit in BR-VOX-001.",
+   "tests": [
+    "services/speech-language-service/tests/test_speech.py::test_transcribe_routes_and_confidence"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-002",
+   "item": "FR-VOX-002",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Spoken language is detected automatically, falling back to the user's preferred language when uncertain.",
+   "tests": [
+    "services/speech-language-service/tests/test_speech.py::test_language_choice_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-003",
+   "item": "FR-VOX-003",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Text is translated between English and each Indic language, and between Indic languages through English.",
+   "tests": [
+    "services/speech-language-service/tests/test_speech.py::test_translate_glossary_pivot_and_cache"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-004",
+   "item": "FR-VOX-004",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Assistant answers and diagnosis guidance can be played as speech.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_ratings_review_corrections_audio_and_deletion",
+    "services/speech-language-service/tests/test_speech.py::test_synthesize_speech_text_opus_and_cache"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-005",
+   "item": "FR-VOX-005",
+   "kind": "Acceptance",
+   "priority": "P2",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "An agricultural glossary keeps crop, disease and input names consistent in translation.",
+   "tests": [
+    "services/speech-language-service/tests/test_speech.py::test_glossary_covers_reference_data",
+    "services/speech-language-service/tests/test_speech.py::test_translate_glossary_pivot_and_cache"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-006",
+   "item": "FR-VOX-006",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "When transcription confidence is low, the user is asked to confirm or edit the transcript before it is used.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_low_confidence_voice_needs_confirmation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-007",
+   "item": "FR-VOX-007",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "If any voice stage fails, the user can continue in text.",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_voice_failure_leaves_text_open"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-008",
+   "item": "FR-VOX-008",
+   "kind": "Acceptance",
+   "priority": "P1",
+   "suite": "TS-02, TS-03, TS-05, TS-06",
+   "title": "Accepted audio formats are WebM/Opus, WAV and M4A, normalised to 16 kHz mono.",
+   "tests": [
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-011",
+   "item": "BR-IDN-001",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-001 is enforced",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_register_assigns_farmer_and_rejects_duplicates"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-012",
+   "item": "BR-IDN-002",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-002 password.min_length: 9 is refused (minimum 10)",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_policy"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-013",
+   "item": "BR-IDN-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-002 password.min_length: exactly 10 is accepted",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_policy"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-014",
+   "item": "BR-IDN-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-002 password.blocklist_size: exactly 10000 is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_policy"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-015",
+   "item": "BR-IDN-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-002 password.blocklist_size: 10001 exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_policy"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-016",
+   "item": "BR-IDN-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-003 token.access_ttl: exactly 15 min is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse",
+    "services/identity-service/tests/test_identity.py::test_session_limit_revokes_oldest"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-017",
+   "item": "BR-IDN-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-003 token.access_ttl: 16 min exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse",
+    "services/identity-service/tests/test_identity.py::test_session_limit_revokes_oldest"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-018",
+   "item": "BR-IDN-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-003 token.refresh_ttl: exactly 30 days is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse",
+    "services/identity-service/tests/test_identity.py::test_session_limit_revokes_oldest"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-019",
+   "item": "BR-IDN-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-003 token.refresh_ttl: 31 days exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse",
+    "services/identity-service/tests/test_identity.py::test_session_limit_revokes_oldest"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-020",
+   "item": "BR-IDN-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-003 session.max_active: exactly 5 is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse",
+    "services/identity-service/tests/test_identity.py::test_session_limit_revokes_oldest"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-021",
+   "item": "BR-IDN-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-003 session.max_active: 6 exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_login_refresh_rotation_and_reuse",
+    "services/identity-service/tests/test_identity.py::test_session_limit_revokes_oldest"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-022",
+   "item": "BR-IDN-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-004 reset.ttl: exactly 30 min is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_reset_flow"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-023",
+   "item": "BR-IDN-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-004 reset.ttl: 31 min exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_reset_flow"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-024",
+   "item": "BR-IDN-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-004 reset.max_per_hour: exactly 3 is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_reset_flow"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-025",
+   "item": "BR-IDN-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-004 reset.max_per_hour: 4 exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_password_reset_flow"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-026",
+   "item": "BR-IDN-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-005 verify.max_docs: exactly 3 is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-027",
+   "item": "BR-IDN-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-005 verify.max_docs: 4 exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-028",
+   "item": "BR-IDN-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-005 verify.max_doc_size: exactly 5 MB is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-029",
+   "item": "BR-IDN-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-005 verify.max_doc_size: 6 MB exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-030",
+   "item": "BR-IDN-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-005 verify.reapply_after: exactly 7 days is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-031",
+   "item": "BR-IDN-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-005 verify.reapply_after: 8 days exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_verification_and_admin_decision"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-032",
+   "item": "BR-IDN-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-006 lockout.account_attempts: exactly 5 / 15 min is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_account_and_ip_lockout"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-033",
+   "item": "BR-IDN-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-006 lockout.account_attempts: 6 / 15 min exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_account_and_ip_lockout"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-034",
+   "item": "BR-IDN-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-006 lockout.ip_attempts: exactly 20 / 15 min is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_account_and_ip_lockout"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-035",
+   "item": "BR-IDN-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-006 lockout.ip_attempts: 21 / 15 min exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_account_and_ip_lockout"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-036",
+   "item": "BR-IDN-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-006 lockout.duration: exactly 15 min is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_account_and_ip_lockout"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-037",
+   "item": "BR-IDN-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-006 lockout.duration: 16 min exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_account_and_ip_lockout"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-038",
+   "item": "BR-IDN-007",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-007 delete.completion: exactly 7 days is still allowed",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_delete_account",
+    "services/media-service/tests/test_media.py::test_delete_and_account_erasure",
+    "services/notification-service/tests/test_notifications.py::test_account_deletion_erases",
+    "services/profile-service/tests/test_profile.py::test_deleted_user_profile_is_removed"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-IDN-039",
+   "item": "BR-IDN-007",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-IDN-007 delete.completion: 8 days exceeds the limit",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_delete_account",
+    "services/media-service/tests/test_media.py::test_delete_and_account_erasure",
+    "services/notification-service/tests/test_notifications.py::test_account_deletion_erases",
+    "services/profile-service/tests/test_profile.py::test_deleted_user_profile_is_removed"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-013",
+   "item": "BR-AST-001",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-001 retrieval.min_relevance: 0.34 (initial) is refused (minimum 0.35 (initial))",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_out_of_corpus_falls_back_without_llm"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-014",
+   "item": "BR-AST-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-001 retrieval.min_relevance: exactly 0.35 (initial) is accepted",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_out_of_corpus_falls_back_without_llm"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-015",
+   "item": "BR-AST-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-001 retrieval.top_k: exactly 5 after rerank is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_out_of_corpus_falls_back_without_llm"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-016",
+   "item": "BR-AST-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-001 retrieval.top_k: 6 after rerank exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_out_of_corpus_falls_back_without_llm"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-017",
+   "item": "BR-AST-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-002 citation.max: exactly 5 is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_at_most_five_citations",
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations",
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_unsupported_sentence_removed"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-018",
+   "item": "BR-AST-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-002 citation.max: 6 exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_at_most_five_citations",
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations",
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_unsupported_sentence_removed"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-019",
+   "item": "BR-AST-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-002 regenerate.max: exactly 1 is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_at_most_five_citations",
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations",
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_unsupported_sentence_removed"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-020",
+   "item": "BR-AST-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-002 regenerate.max: 2 exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_at_most_five_citations",
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations",
+    "services/assistant-service/tests/test_assistant.py::test_nothing_supported_regenerates_once_then_falls_back",
+    "services/assistant-service/tests/test_assistant.py::test_unsupported_sentence_removed"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-021",
+   "item": "BR-AST-003",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-003 is enforced",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_numbers_must_come_from_cited_passage",
+    "services/assistant-service/tests/test_assistant.py::test_restricted_pesticide_gets_safety_response"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-022",
+   "item": "BR-AST-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-004 context.max_turns: exactly 10 is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_follow_up_is_rewritten_from_history"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-023",
+   "item": "BR-AST-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-004 context.max_turns: 11 exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_follow_up_is_rewritten_from_history"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-024",
+   "item": "BR-AST-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-004 context.max_tokens: exactly 3000 is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_follow_up_is_rewritten_from_history"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-025",
+   "item": "BR-AST-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-004 context.max_tokens: 3001 exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_follow_up_is_rewritten_from_history"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-026",
+   "item": "BR-AST-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-005 corpus.review_age: exactly 10 years is still allowed",
+   "tests": [
+    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-027",
+   "item": "BR-AST-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-005 corpus.review_age: 11 years exceeds the limit",
+   "tests": [
+    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-028",
+   "item": "BR-AST-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-006 rate.per_hour: exactly 30 is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_rate_limit"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-029",
+   "item": "BR-AST-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-006 rate.per_hour: 31 exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_rate_limit"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-030",
+   "item": "BR-AST-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-006 rate.per_day: exactly 200 is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_rate_limit"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-AST-031",
+   "item": "BR-AST-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-AST-006 rate.per_day: 201 exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_rate_limit"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-012",
+   "item": "BR-DIS-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-001 image.max_size: exactly 10 MB is still allowed",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_refusals_are_recorded",
+    "services/media-service/tests/test_media.py::test_image_upload_strips_exif_and_is_idempotent",
+    "services/media-service/tests/test_media.py::test_start_rejects_wrong_type_and_size"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-013",
+   "item": "BR-DIS-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-001 image.max_size: 11 MB exceeds the limit",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_refusals_are_recorded",
+    "services/media-service/tests/test_media.py::test_image_upload_strips_exif_and_is_idempotent",
+    "services/media-service/tests/test_media.py::test_start_rejects_wrong_type_and_size"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-014",
+   "item": "BR-DIS-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-001 image.client_max_px: exactly 1600 is still allowed",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_refusals_are_recorded",
+    "services/media-service/tests/test_media.py::test_image_upload_strips_exif_and_is_idempotent",
+    "services/media-service/tests/test_media.py::test_start_rejects_wrong_type_and_size"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-015",
+   "item": "BR-DIS-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-001 image.client_max_px: 1601 exceeds the limit",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_sync_refusals_are_recorded",
+    "services/media-service/tests/test_media.py::test_image_upload_strips_exif_and_is_idempotent",
+    "services/media-service/tests/test_media.py::test_start_rejects_wrong_type_and_size"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-016",
+   "item": "BR-DIS-002",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-002 quality.min_px: 223 is refused (minimum 224)",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-017",
+   "item": "BR-DIS-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-002 quality.min_px: exactly 224 is accepted",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-018",
+   "item": "BR-DIS-002",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-002 quality.min_laplacian_var: 399 (provisional) is refused (minimum 400 (provisional))",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-019",
+   "item": "BR-DIS-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-002 quality.min_laplacian_var: exactly 400 (provisional) is accepted",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-020",
+   "item": "BR-DIS-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-002 quality.brightness: exactly 40 –220 is still allowed",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-021",
+   "item": "BR-DIS-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-002 quality.brightness: 41 –220 exceeds the limit",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_quality_checks_in_order_and_blur_scale_invariance"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-022",
+   "item": "BR-DIS-003",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-003 gate.min_leaf_score: 0.49 is refused (minimum 0.5)",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_decision_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-023",
+   "item": "BR-DIS-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-003 gate.min_leaf_score: exactly 0.5 is accepted",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_decision_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-024",
+   "item": "BR-DIS-003",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-003 unsure.min_top1: 0.59 is refused (minimum 0.6)",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_decision_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-025",
+   "item": "BR-DIS-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-003 unsure.min_top1: exactly 0.6 is accepted",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_decision_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-026",
+   "item": "BR-DIS-003",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-003 unsure.min_margin: 0.14 is refused (minimum 0.15)",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_decision_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-027",
+   "item": "BR-DIS-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-003 unsure.min_margin: exactly 0.15 is accepted",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_decision_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-028",
+   "item": "BR-DIS-004",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-004 is enforced",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_labels_consent_export_and_deletion"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-029",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 promote.min_macro_f1: 0.89 is refused (minimum 0.9)",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-030",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 promote.min_macro_f1: exactly 0.9 is accepted",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-031",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 promote.max_field_drop: exactly 1 point is still allowed",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-032",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 promote.max_field_drop: 2 point exceeds the limit",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-033",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 promote.max_ece: exactly 0.05 is still allowed",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-034",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 promote.max_ece: 0.06 exceeds the limit",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-035",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 store.keep_previous: exactly 2 is still allowed",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DIS-036",
+   "item": "BR-DIS-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DIS-005 store.keep_previous: 3 exceeds the limit",
+   "tests": [
+    "services/disease-service/tests/test_disease.py::test_promotion_gate_and_rollback"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-017",
+   "item": "BR-MKT-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-001 validate.outlier_band: exactly 0.2 × – 5× of 30-day median is still allowed",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_validation_quarantines_each_failed_check"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-018",
+   "item": "BR-MKT-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-001 validate.outlier_band: 0.21 × – 5× of 30-day median exceeds the limit",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_validation_quarantines_each_failed_check"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-019",
+   "item": "BR-MKT-002",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-002 is enforced",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_idempotent_upsert_and_revisions"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-020",
+   "item": "BR-MKT-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-003 stale.after: exactly 2 trading days is still allowed",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_price_tool_states_date_and_staleness",
+    "services/market-data-service/tests/test_market.py::test_staleness_excludes_sundays_and_holidays"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-021",
+   "item": "BR-MKT-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-003 stale.after: 3 trading days exceeds the limit",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_price_tool_states_date_and_staleness",
+    "services/market-data-service/tests/test_market.py::test_staleness_excludes_sundays_and_holidays"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-022",
+   "item": "BR-MKT-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-004 alert.max_per_user: exactly 20 is still allowed",
+   "tests": [
+    "libs/agn_common/tests/test_common.py::test_app_error_envelope_roles_and_request_id",
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis",
+    "services/market-data-service/tests/test_market.py::test_alert_limit_edit_delete"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-023",
+   "item": "BR-MKT-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-004 alert.max_per_user: 21 exceeds the limit",
+   "tests": [
+    "libs/agn_common/tests/test_common.py::test_app_error_envelope_roles_and_request_id",
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis",
+    "services/market-data-service/tests/test_market.py::test_alert_limit_edit_delete"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-024",
+   "item": "BR-MKT-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-004 alert.hysteresis: exactly 2 % is still allowed",
+   "tests": [
+    "libs/agn_common/tests/test_common.py::test_app_error_envelope_roles_and_request_id",
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis",
+    "services/market-data-service/tests/test_market.py::test_alert_limit_edit_delete"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-025",
+   "item": "BR-MKT-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-004 alert.hysteresis: 3 % exceeds the limit",
+   "tests": [
+    "libs/agn_common/tests/test_common.py::test_app_error_envelope_roles_and_request_id",
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis",
+    "services/market-data-service/tests/test_market.py::test_alert_limit_edit_delete"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-026",
+   "item": "BR-MKT-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-004 alert.expiry: exactly 90 days is still allowed",
+   "tests": [
+    "libs/agn_common/tests/test_common.py::test_app_error_envelope_roles_and_request_id",
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis",
+    "services/market-data-service/tests/test_market.py::test_alert_limit_edit_delete"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-027",
+   "item": "BR-MKT-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-004 alert.expiry: 91 days exceeds the limit",
+   "tests": [
+    "libs/agn_common/tests/test_common.py::test_app_error_envelope_roles_and_request_id",
+    "services/market-data-service/tests/test_market.py::test_alert_crossing_once_and_hysteresis",
+    "services/market-data-service/tests/test_market.py::test_alert_limit_edit_delete"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-028",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 backtest.min_folds: 7 is refused (minimum 8)",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-029",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 backtest.min_folds: exactly 8 is accepted",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-030",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 publish.max_mase: exactly 1 is still allowed",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-031",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 publish.max_mase: 2 exceeds the limit",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-032",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 history.min_weeks: 103 is refused (minimum 104)",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-033",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 history.min_weeks: exactly 104 is accepted",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-034",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 history.min_months: 35 is refused (minimum 36)",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-035",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 history.min_months: exactly 36 is accepted",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-036",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 forecast.outdated_after: exactly 14 days is still allowed",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-037",
+   "item": "BR-MKT-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-005 forecast.outdated_after: 15 days exceeds the limit",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_selection_tie_rule_and_publication_gate",
+    "services/market-data-service/tests/test_market.py::test_forecast_read_model_and_explanation"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-038",
+   "item": "BR-MKT-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-006 intermittent.zero_share: exactly 30 % of 104 weeks is still allowed",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-039",
+   "item": "BR-MKT-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-006 intermittent.zero_share: 31 % of 104 weeks exceeds the limit",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-040",
+   "item": "BR-MKT-006",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-006 demand.min_weeks: 25 is refused (minimum 26)",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-041",
+   "item": "BR-MKT-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-006 demand.min_weeks: exactly 26 is accepted",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-042",
+   "item": "BR-MKT-007",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-007 retrain.schedule: exactly 2 :00 IST is still allowed",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_retraining_schedule_and_drift_threshold_boundaries"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-043",
+   "item": "BR-MKT-007",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-007 retrain.schedule: 3 :00 IST exceeds the limit",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_retraining_schedule_and_drift_threshold_boundaries"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-044",
+   "item": "BR-MKT-007",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-007 drift.threshold: exactly 50 % MAPE is still allowed",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_retraining_schedule_and_drift_threshold_boundaries"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-045",
+   "item": "BR-MKT-007",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-007 drift.threshold: 51 % MAPE exceeds the limit",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_retraining_schedule_and_drift_threshold_boundaries"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-046",
+   "item": "BR-MKT-007",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-007 drift.max_per_day: exactly 1 is still allowed",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_retraining_schedule_and_drift_threshold_boundaries"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-047",
+   "item": "BR-MKT-007",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MKT-007 drift.max_per_day: 2 exceeds the limit",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_dealer_demand_and_drift",
+    "services/forecasting-service/tests/test_forecasting.py::test_retraining_schedule_and_drift_threshold_boundaries"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-012",
+   "item": "BR-COM-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 post.title: exactly 10 –150 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-013",
+   "item": "BR-COM-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 post.title: 11 –150 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-014",
+   "item": "BR-COM-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 post.body_max: exactly 5000 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-015",
+   "item": "BR-COM-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 post.body_max: 5001 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-016",
+   "item": "BR-COM-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 post.images_max: exactly 4 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-017",
+   "item": "BR-COM-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 post.images_max: 5 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-018",
+   "item": "BR-COM-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 comment.max: exactly 2000 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-019",
+   "item": "BR-COM-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 comment.max: 2001 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-020",
+   "item": "BR-COM-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 rate.posts_per_day: exactly 10 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-021",
+   "item": "BR-COM-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 rate.posts_per_day: 11 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-022",
+   "item": "BR-COM-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 rate.comments_per_day: exactly 100 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-023",
+   "item": "BR-COM-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-001 rate.comments_per_day: 101 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-024",
+   "item": "BR-COM-002",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-002 is enforced",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_votes_once_toggle_and_no_self_vote"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-025",
+   "item": "BR-COM-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-003 edit.window: exactly 30 min is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_edit_window"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-026",
+   "item": "BR-COM-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-003 edit.window: 31 min exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_edit_window"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-027",
+   "item": "BR-COM-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-004 verify.max_per_post: exactly 3 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_expert_verification_rules"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-028",
+   "item": "BR-COM-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-004 verify.max_per_post: 4 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_expert_verification_rules"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-029",
+   "item": "BR-COM-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-005 hold.new_account_link_age: exactly 7 days is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links",
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-030",
+   "item": "BR-COM-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-005 hold.new_account_link_age: 8 days exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links",
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-031",
+   "item": "BR-COM-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-005 autohide.reports: exactly 3 in 24 h is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links",
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-032",
+   "item": "BR-COM-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-005 autohide.reports: 4 in 24 h exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links",
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-033",
+   "item": "BR-COM-005",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-005 report.per_day: exactly 20 is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links",
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-034",
+   "item": "BR-COM-005",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-005 report.per_day: 21 exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_holds_for_blocked_terms_and_new_account_links",
+    "services/community-service/tests/test_community.py::test_reports_autohide_and_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-035",
+   "item": "BR-COM-006",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-006 sanction.window: exactly 90 days is still allowed",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_moderation_ladder_and_posting_suspension",
+    "services/identity-service/tests/test_identity.py::test_community_sanction_becomes_timed_suspension",
+    "services/messaging-service/tests/test_messaging.py::test_timed_suspension_blocks_sending"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-COM-036",
+   "item": "BR-COM-006",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-COM-006 sanction.window: 91 days exceeds the limit",
+   "tests": [
+    "services/community-service/tests/test_community.py::test_moderation_ladder_and_posting_suspension",
+    "services/identity-service/tests/test_identity.py::test_community_sanction_becomes_timed_suspension",
+    "services/messaging-service/tests/test_messaging.py::test_timed_suspension_blocks_sending"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-010",
+   "item": "BR-DLR-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-001 radius.default: exactly 10 km is still allowed",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-011",
+   "item": "BR-DLR-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-001 radius.default: 11 km exceeds the limit",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-012",
+   "item": "BR-DLR-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-001 radius.options: exactly 5 , 10, 25, 50 km is still allowed",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-013",
+   "item": "BR-DLR-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-001 radius.options: 6 , 10, 25, 50 km exceeds the limit",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-014",
+   "item": "BR-DLR-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-002 rank.weights: exactly 0.5 distance, 0.3 rating, 0.2 verified is still allowed",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters",
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-015",
+   "item": "BR-DLR-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-002 rank.weights: 0.51 distance, 0.3 rating, 0.2 verified exceeds the limit",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters",
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-016",
+   "item": "BR-DLR-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-002 rank.prior_mean: exactly 3 is still allowed",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters",
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-017",
+   "item": "BR-DLR-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-002 rank.prior_mean: 4 exceeds the limit",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters",
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-018",
+   "item": "BR-DLR-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-002 rank.prior_weight: exactly 5 is still allowed",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters",
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-019",
+   "item": "BR-DLR-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-002 rank.prior_weight: 6 exceeds the limit",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_radius_ranking_and_filters",
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-020",
+   "item": "BR-DLR-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-003 review.text_max: exactly 1000 is still allowed",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes",
+    "services/messaging-service/tests/test_messaging.py::test_has_dealer_replied"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-021",
+   "item": "BR-DLR-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-003 review.text_max: 1001 exceeds the limit",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_review_eligibility_once_and_bayes",
+    "services/messaging-service/tests/test_messaging.py::test_has_dealer_replied"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-DLR-022",
+   "item": "BR-DLR-004",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-DLR-004 is enforced",
+   "tests": [
+    "services/dealer-service/tests/test_dealer.py::test_listing_and_verification_badge"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-016",
+   "item": "BR-MSG-001",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-001 is enforced",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_permission_matrix"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-017",
+   "item": "BR-MSG-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-002 group.max_participants: exactly 50 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-018",
+   "item": "BR-MSG-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-002 group.max_participants: 51 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-019",
+   "item": "BR-MSG-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-002 group.max_admins: exactly 3 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-020",
+   "item": "BR-MSG-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-002 group.max_admins: 4 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-021",
+   "item": "BR-MSG-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-002 group.max_per_user: exactly 20 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-022",
+   "item": "BR-MSG-002",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-002 group.max_per_user: 21 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_group_limits"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-023",
+   "item": "BR-MSG-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-003 edit.window: exactly 15 min is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_edit_and_delete_windows"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-024",
+   "item": "BR-MSG-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-003 edit.window: 16 min exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_edit_and_delete_windows"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-025",
+   "item": "BR-MSG-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-003 delete_all.window: exactly 60 min is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_edit_and_delete_windows"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-026",
+   "item": "BR-MSG-003",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-003 delete_all.window: 61 min exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_edit_and_delete_windows"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-027",
+   "item": "BR-MSG-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-004 text.max: exactly 4000 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-028",
+   "item": "BR-MSG-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-004 text.max: 4001 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-029",
+   "item": "BR-MSG-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-004 attachments.max: exactly 1 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-030",
+   "item": "BR-MSG-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-004 attachments.max: 2 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-031",
+   "item": "BR-MSG-004",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-004 rate.per_minute: exactly 30 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-032",
+   "item": "BR-MSG-004",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-004 rate.per_minute: 31 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_limits_types_and_rate"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-033",
+   "item": "BR-MSG-005",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-005 is enforced",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_receipts_move_forward_only"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-034",
+   "item": "BR-MSG-006",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-006 is enforced",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_blocking"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-035",
+   "item": "BR-MSG-007",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-007 is enforced",
+   "tests": [
+    "services/notification-service/tests/test_notifications.py::test_preferences_and_always_on",
+    "services/notification-service/tests/test_notifications.py::test_price_alert_once_per_event_and_badge"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-036",
+   "item": "BR-MSG-008",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-008 expert_suggest.max: exactly 5 is still allowed",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_expert_suggestions_order"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MSG-037",
+   "item": "BR-MSG-008",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-MSG-008 expert_suggest.max: 6 exceeds the limit",
+   "tests": [
+    "services/messaging-service/tests/test_messaging.py::test_expert_suggestions_order"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-009",
+   "item": "BR-VOX-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-001 audio.max_seconds: exactly 60 is still allowed",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-010",
+   "item": "BR-VOX-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-001 audio.max_seconds: 61 exceeds the limit",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-011",
+   "item": "BR-VOX-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-001 audio.max_size: exactly 5 MB is still allowed",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-012",
+   "item": "BR-VOX-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-001 audio.max_size: 6 MB exceeds the limit",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-013",
+   "item": "BR-VOX-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-001 audio.formats: exactly 4 A is still allowed",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-014",
+   "item": "BR-VOX-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-001 audio.formats: 5 A exceeds the limit",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-015",
+   "item": "BR-VOX-002",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-002 stt.min_confidence: 0.69 (initial) is refused (minimum 0.7 (initial))",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_low_confidence_voice_needs_confirmation",
+    "services/speech-language-service/tests/test_speech.py::test_transcribe_routes_and_confidence"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-016",
+   "item": "BR-VOX-002",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-002 stt.min_confidence: exactly 0.7 (initial) is accepted",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_low_confidence_voice_needs_confirmation",
+    "services/speech-language-service/tests/test_speech.py::test_transcribe_routes_and_confidence"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-017",
+   "item": "BR-VOX-003",
+   "kind": "Boundary (below)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-003 langid.min_probability: 0.79 is refused (minimum 0.8)",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_kannada_question_translated_in_and_out",
+    "services/speech-language-service/tests/test_speech.py::test_language_choice_rule",
+    "services/speech-language-service/tests/test_speech.py::test_real_whisper_language_id_and_english_stt"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-VOX-018",
+   "item": "BR-VOX-003",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-VOX-003 langid.min_probability: exactly 0.8 is accepted",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_kannada_question_translated_in_and_out",
+    "services/speech-language-service/tests/test_speech.py::test_language_choice_rule",
+    "services/speech-language-service/tests/test_speech.py::test_real_whisper_language_id_and_english_stt"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-001",
+   "item": "BR-PLT-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-PLT-001 rate.user_per_min: exactly 120 is still allowed",
+   "tests": [
+    "tests/test_gateway.py::test_authenticated_users_get_120_per_minute",
+    "tests/test_gateway.py::test_unauthenticated_endpoints_get_30_per_minute_per_ip"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-002",
+   "item": "BR-PLT-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-PLT-001 rate.user_per_min: 121 exceeds the limit",
+   "tests": [
+    "tests/test_gateway.py::test_authenticated_users_get_120_per_minute",
+    "tests/test_gateway.py::test_unauthenticated_endpoints_get_30_per_minute_per_ip"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-003",
+   "item": "BR-PLT-001",
+   "kind": "Boundary (at)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-PLT-001 rate.anon_ip_per_min: exactly 30 is still allowed",
+   "tests": [
+    "tests/test_gateway.py::test_authenticated_users_get_120_per_minute",
+    "tests/test_gateway.py::test_unauthenticated_endpoints_get_30_per_minute_per_ip"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-004",
+   "item": "BR-PLT-001",
+   "kind": "Boundary (over)",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-PLT-001 rate.anon_ip_per_min: 31 exceeds the limit",
+   "tests": [
+    "tests/test_gateway.py::test_authenticated_users_get_120_per_minute",
+    "tests/test_gateway.py::test_unauthenticated_endpoints_get_30_per_minute_per_ip"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-005",
+   "item": "BR-PLT-002",
+   "kind": "Rule",
+   "priority": "P1",
+   "suite": "TS-01, TS-02",
+   "title": "BR-PLT-002 is enforced",
+   "tests": [
+    "services/identity-service/tests/test_identity.py::test_security_actions_are_audited_without_personal_data",
+    "services/market-data-service/tests/test_market.py::test_admin_replay_from_raw_creates_no_duplicates"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-006",
+   "item": "NFR-PLT-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Ordinary API requests (non-AI)",
+   "tests": [
+    "infrastructure/prometheus/alert_rules.test.yml"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-007",
+   "item": "NFR-PLT-PERF-002",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Cached reads (latest prices, feeds)",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-MSG-038",
+   "item": "NFR-MSG-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Message delivery to an online recipient",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-AST-032",
+   "item": "NFR-AST-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Assistant time to first streamed token",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-AST-033",
+   "item": "NFR-AST-PERF-002",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Assistant complete answer of about 200 tokens",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-DIS-037",
+   "item": "NFR-DIS-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Disease inference including gate and quality checks",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-VOX-019",
+   "item": "NFR-VOX-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Transcription of 30 s of audio",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-DLR-023",
+   "item": "NFR-DLR-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Radius search over 10,000 dealers",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-MKT-048",
+   "item": "NFR-MKT-PERF-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-07",
+   "title": "Daily ingestion run for all in-scope series",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-008",
+   "item": "NFR-PLT-SCAL-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-07",
+   "title": "Concurrent users on reference environment",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-009",
+   "item": "NFR-PLT-SCAL-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-07",
+   "title": "Business services are stateless and can run as multiple replicas",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-010",
+   "item": "NFR-PLT-SCAL-003",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-07",
+   "title": "Kafka topics partitioned by key so ordering holds per conversation, series or user",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-011",
+   "item": "NFR-PLT-REL-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "Kafka consumers are idempotent",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-012",
+   "item": "NFR-PLT-REL-002",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "Transient failures are retried with exponential backoff; exhausted messages go to a dead-letter topic",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-013",
+   "item": "NFR-PLT-REL-003",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "Inter-service calls use timeouts and circuit breakers",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-014",
+   "item": "NFR-PLT-REL-004",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "Graceful degradation: LLM down → retrieved sources only; TTS down → text; forecasting down → last published forecast",
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_llm_unavailable_returns_sources"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-015",
+   "item": "NFR-PLT-REL-005",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "No lost events between database writes and Kafka (transactional outbox)",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-MKT-049",
+   "item": "NFR-MKT-REL-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "Zero duplicate market records under retry and replay",
+   "tests": [
+    "services/market-data-service/tests/test_market.py::test_idempotent_upsert_and_revisions"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-016",
+   "item": "NFR-PLT-REL-006",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-08, TS-04",
+   "title": "Every service exposes liveness and readiness endpoints",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-017",
+   "item": "NFR-PLT-SEC-001",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "Short-lived access tokens with rotating refresh tokens",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-018",
+   "item": "NFR-PLT-SEC-002",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "Role-based access enforced at gateway and inside each service",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-019",
+   "item": "NFR-PLT-SEC-003",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "OWASP Top 10 risks addressed",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-020",
+   "item": "NFR-PLT-SEC-004",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "Rate limiting per user and per IP at the gateway",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-021",
+   "item": "NFR-PLT-SEC-005",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "Uploads validated by type, size and content; images re-encoded",
+   "tests": [
+    "services/media-service/tests/test_media.py::test_type_is_decided_by_content_not_declaration"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-022",
+   "item": "NFR-PLT-SEC-006",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "Passwords hashed with Argon2id; no secrets committed to the repository",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-023",
+   "item": "NFR-PLT-SEC-007",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "No unresolved critical or high vulnerabilities in dependencies or images at release",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-024",
+   "item": "NFR-PLT-SEC-008",
+   "kind": "Measurement",
+   "priority": "P1",
+   "suite": "TS-09",
+   "title": "Location shown to other users only at district level unless the user opts in",
+   "tests": [
+    "services/profile-service/tests/test_profile.py::test_public_profile_hides_exact_location_unless_opted_in"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-025",
+   "item": "NFR-PLT-USE-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-11, TS-05",
+   "title": "Full UI in all 5 languages",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-026",
+   "item": "NFR-PLT-USE-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-11, TS-05",
+   "title": "Voice input reachable from the home screen in one tap",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-027",
+   "item": "NFR-PLT-USE-003",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-11, TS-05",
+   "title": "WCAG 2.1 AA",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-028",
+   "item": "NFR-PLT-USE-004",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-11, TS-05",
+   "title": "Layouts work from 360 px width",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-029",
+   "item": "NFR-PLT-USE-005",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-11, TS-05",
+   "title": "First load on simulated 4G",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-030",
+   "item": "NFR-PLT-MNT-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-13, TS-10",
+   "title": "Unit and integration test coverage of core services",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-031",
+   "item": "NFR-PLT-MNT-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-13, TS-10",
+   "title": "All services follow the shared service template",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-032",
+   "item": "NFR-PLT-MNT-003",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-13, TS-10",
+   "title": "APIs and event schemas are versioned and backward compatible within a major version",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-033",
+   "item": "NFR-PLT-MNT-004",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-13, TS-10",
+   "title": "Every database migration is reversible",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-034",
+   "item": "NFR-PLT-MNT-005",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-13, TS-10",
+   "title": "Semantic versioning and generated changelog for every service",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-035",
+   "item": "NFR-PLT-MNT-006",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-13, TS-10",
+   "title": "Significant decisions recorded as ADRs",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-AST-034",
+   "item": "NFR-AST-AIQ-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Retrieval Recall@5 on curated question set",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-AST-035",
+   "item": "NFR-AST-AIQ-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Answer faithfulness to retrieved sources",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-AST-036",
+   "item": "NFR-AST-AIQ-003",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Factual answers with a supporting citation",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-DIS-038",
+   "item": "NFR-DIS-AIQ-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Macro F1 on held-out test set",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-DIS-039",
+   "item": "NFR-DIS-AIQ-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Macro F1 on field-style test set",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-DIS-040",
+   "item": "NFR-DIS-AIQ-003",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Non-leaf images rejected by gate",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-DIS-041",
+   "item": "NFR-DIS-AIQ-004",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Calibration (expected calibration error)",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-MKT-050",
+   "item": "NFR-MKT-AIQ-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Production forecasts beat seasonal naive",
+   "tests": [
+    "services/forecasting-service/tests/test_forecasting.py::test_pipeline_beats_baseline_with_calibrated_intervals"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-MKT-051",
+   "item": "NFR-MKT-AIQ-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Prediction interval coverage",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-VOX-020",
+   "item": "NFR-VOX-AIQ-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Speech and translation quality per language",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-036",
+   "item": "NFR-PLT-AIQ-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-06",
+   "title": "Every model has a model card, version, checksum and licence entry",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-037",
+   "item": "NFR-PLT-OBS-001",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-12",
+   "title": "Correlation ID carried through HTTP, gRPC and Kafka headers",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-038",
+   "item": "NFR-PLT-OBS-002",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-12",
+   "title": "Structured JSON logs with service, version, level and correlation ID",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-039",
+   "item": "NFR-PLT-OBS-003",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-12",
+   "title": "Rate, errors and duration metrics for every endpoint and consumer",
+   "tests": [],
+   "status": "measured"
+  },
+  {
+   "id": "TC-PLT-040",
+   "item": "NFR-PLT-OBS-004",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-12",
+   "title": "Model metrics: latency, confidence distribution, fallback rate",
+   "tests": [
+    "infrastructure/prometheus/alert_rules.test.yml"
+   ],
+   "status": "automated"
+  },
+  {
+   "id": "TC-PLT-041",
+   "item": "NFR-PLT-OBS-005",
+   "kind": "Measurement",
+   "priority": "P2",
+   "suite": "TS-12",
+   "title": "Kafka consumer lag visible",
+   "tests": [],
+   "status": "measured"
+  }
+ ],
+ "summary": {
+  "automated": 278,
+  "measured": 47
+ },
+ "p1_missing": []
+}

@@ -76,8 +76,6 @@ async def me(request: Request, p: Principal = Depends(require_roles("dealer")),
 @router.put("/dealers/me")  # API-12-004
 async def put_me(body: DealerIn, request: Request, p: Principal = Depends(require_roles("dealer")),
                  session: AsyncSession = Depends(get_session)):
-    if "dealer" not in p.roles:  # administrators pass role checks but do not own shops
-        raise AgnError("PLT_FORBIDDEN")
     return await run_tx(session, lambda: svc(request).upsert_me(session, p.user_id, body.model_dump()))
 
 

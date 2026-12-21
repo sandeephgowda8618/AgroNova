@@ -98,7 +98,7 @@ def tx(client, fn):
 
 
 # ------------------------------------------------------------------ pure rules
-def test_quality_checks_in_order_and_blur_scale_invariance():  # BR-DIS-002
+def test_quality_checks_in_order_and_blur_scale_invariance():  # BR-DIS-002, FR-DIS-002
     def q(data):
         return vision.quality(vision.decode(data, 10 * 1024 * 1024))[0]
     assert q(leaf()) is None
@@ -129,7 +129,7 @@ def test_decision_rule():  # BR-DIS-003
 
 
 # ------------------------------------------------------------------ API-08-001 sync path
-def test_sync_diagnosis_with_translated_guidance(client, keys, db):  # FR-DIS-001 … 006, SD-03
+def test_sync_diagnosis_with_translated_guidance(client, keys, db):  # FR-DIS-001, FR-DIS-004, FR-DIS-005, FR-DIS-006, SD-03
     setup(client, FakeClassifier(probs(TOMATO__EARLY_BLIGHT=0.86, TOMATO__SEPTORIA_LEAF_SPOT=0.06)))
     user = uid()
     r = client.post("/api/v1/diagnoses", headers=keys.headers(user), params={"language": "kn"},
@@ -147,7 +147,7 @@ def test_sync_diagnosis_with_translated_guidance(client, keys, db):  # FR-DIS-00
                       ).fetchone()[0] == 0
 
 
-def test_sync_refusals_are_recorded(client, keys, db):  # BR-DIS-001/002/003
+def test_sync_refusals_are_recorded(client, keys, db):  # BR-DIS-001/002/003, FR-DIS-002, FR-DIS-003
     setup(client, FakeClassifier(probs(TOMATO__EARLY_BLIGHT=0.9)))
     h = keys.headers(uid())
     dark = client.post("/api/v1/diagnoses", headers=h, json={"media_id": upload(client, leaf(brightness=20))})
@@ -175,7 +175,7 @@ def test_unsure_offers_expert_route(client, keys):  # FR-DIS-005
 
 
 # ------------------------------------------------------------------ queued path (SD-04)
-def test_queued_path_completes_and_notifies(client, keys, db):
+def test_queued_path_completes_and_notifies(client, keys, db):  # FR-DIS-010
     d = setup(client, FakeClassifier(probs(TOMATO__HEALTHY=0.92)))
     d.inflight = d.s.max_inflight
     user = uid()
@@ -198,8 +198,10 @@ def test_queued_path_completes_and_notifies(client, keys, db):
 
 
 # ------------------------------------------------------------------ feedback, consent, deletion
-def test_labels_consent_export_and_deletion(client, keys, db):  # FR-DIS-009, BR-DIS-004, Q-DIS-005
+def test_labels_consent_export_and_deletion(client, keys, db):  # FR-DIS-009, BR-DIS-004, Q-DIS-005, FR-DIS-007
     setup(client, FakeClassifier(probs(TOMATO__EARLY_BLIGHT=0.9)))
+    db.execute("INSERT INTO model_versions (id, model_name, version, status, mlflow_run_id, metrics, thresholds, licence, "
+               "checksum) VALUES (%s, 'leaf-classifier', '1.0.0', 'ACTIVE', 'r1', '{}', '{}', 'Apache-2.0', 'x')", (uid(),))
     farmer, other, expert = uid(), uid(), uid()
     did = client.post("/api/v1/diagnoses", headers=keys.headers(farmer),
                       json={"media_id": upload(client, leaf())}).json()["diagnosis_id"]
@@ -207,7 +209,7 @@ def test_labels_consent_export_and_deletion(client, keys, db):  # FR-DIS-009, BR
                       json={"class_code": "TOMATO__LATE_BLIGHT"})
     assert own.status_code == 201 and own.json()["labeller_role"] == "farmer"
     assert client.post(f"/api/v1/diagnoses/{did}/labels", headers=keys.headers(other),
-                       json={"class_code": "TOMATO__LATE_BLIGHT"}).status_code == 403
+                       json={"class_code": "TOMATO__LATE_BLIGHT"}).status_code == 404  # invisible (AGN-DOC-20 §5.2)
     assert client.post(f"/api/v1/diagnoses/{did}/labels", headers=keys.headers(expert, roles=["expert"]),
                        json={"class_code": "TOMATO__LATE_BLIGHT", "note": "water-soaked lesions"}).status_code == 201
     assert client.post(f"/api/v1/diagnoses/{did}/labels", headers=keys.headers(farmer),
@@ -219,6 +221,8 @@ def test_labels_consent_export_and_deletion(client, keys, db):  # FR-DIS-009, BR
     assert len(items) == 1 and items[0]["class_code"] == "TOMATO__LATE_BLIGHT"  # expert labels only
     history = client.get("/api/v1/diagnoses", headers=keys.headers(farmer)).json()["items"]
     assert [h["diagnosis_id"] for h in history] == [did]
+    # FR-DIS-007: image, result, confidence, model version and date
+    assert all(history[0][k] for k in ("media_id", "top_class", "confidence", "model_version", "created_at"))
     assert client.delete(f"/api/v1/diagnoses/{did}", headers=keys.headers(farmer)).status_code == 204
     assert db.execute("SELECT count(*) FROM labels").fetchone()[0] == 0
 

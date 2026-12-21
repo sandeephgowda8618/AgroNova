@@ -130,10 +130,12 @@ async def current_principal(principal: Principal | None = Depends(optional_princ
 
 
 def require_roles(*roles: str):
-    """Dependency: caller must hold one of the roles. Administrators pass every role check (AGN-DOC-06 §5)."""
+    """Dependency: caller must hold one of the named roles. Administrators may call every User endpoint (AGN-DOC-06
+    §5), which `current_principal` already allows, but a named-role endpoint admits them only when it names "admin"
+    (AGN-DOC-20 §5.1 matrix: e.g. farmer-only alerts, expert-only corrections, moderator-only queue)."""
 
     async def _check(principal: Principal = Depends(current_principal)) -> Principal:
-        if not (principal.has(*roles) or principal.is_admin):
+        if not principal.has(*roles):
             raise AgnError("PLT_FORBIDDEN")
         return principal
 

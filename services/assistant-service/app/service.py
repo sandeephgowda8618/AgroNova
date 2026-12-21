@@ -6,8 +6,9 @@ import json
 import time
 import uuid
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from agn_common import metrics
 from agn_common.errors import AgnError
@@ -20,6 +21,14 @@ from app.settings import AssistantSettings
 
 log = get_logger(__name__)
 LANGS = ("en", "hi", "kn", "te", "ta")
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def season_of(day: date) -> str:
+    """Indian cropping season of a date: kharif June–October, rabi November–March, zaid April–May."""
+    return "kharif" if 6 <= day.month <= 10 else "zaid" if day.month in (4, 5) else "rabi"
+
 DETECT_MIN = 0.80  # BR-VOX-003: below this the profile (session) language is used
 
 
@@ -145,7 +154,8 @@ class AssistantService:
             "SELECT seq, question_text, answer_text FROM turns WHERE session_id = :i ORDER BY seq DESC LIMIT :n"),
             {"i": s.id, "n": self.s.context_turns}))
         req["history"] = [{"question": h.question_text, "answer": h.answer_text} for h in reversed(hist)]
-        req["profile"] = await self.clients.profile_of(user_id)
+        # AGN-DOC-14 §5.1: crops, district, state and the current cropping season (FR-AST-006)
+        req["profile"] = await self.clients.profile_of(user_id) | {"season": season_of(datetime.now(IST).date())}
         return req
 
     async def ask(self, req: dict) -> AsyncIterator[str]:

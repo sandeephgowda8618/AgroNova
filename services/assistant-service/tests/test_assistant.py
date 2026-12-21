@@ -2,6 +2,7 @@
 scope, BR-AST-004 and 006, ratings, expert review and corrections, spoken answers (API-04-001 … 009)."""
 import json
 import uuid
+from datetime import date, datetime
 
 from app.graph import Unavailable
 
@@ -44,7 +45,7 @@ GOOD = ("Remove and destroy infected leaves and fruits [1]. Spray mancozeb 75% W
 
 
 # ------------------------------------------------------------------ §14 scenarios
-def test_grounded_english_answer_with_citations(client, keys, db):  # FR-AST-003, BR-AST-002
+def test_grounded_english_answer_with_citations(client, keys, db):  # FR-AST-003, FR-AST-009 (streamed), BR-AST-002
     f = fake(client)
     f.drafts = [GOOD]
     user, sid = start(client, keys)
@@ -134,7 +135,7 @@ def test_llm_unavailable_returns_sources(client, keys, db):  # NFR-PLT-REL-004, 
     assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "FALLBACK_LLM_UNAVAILABLE"
 
 
-def test_low_confidence_voice_needs_confirmation(client, keys, db):  # BR-VOX-002, UC-AST-02
+def test_low_confidence_voice_needs_confirmation(client, keys, db):  # BR-VOX-002, UC-AST-02, FR-AST-002, FR-VOX-006
     f = fake(client)
     f.transcript = {**f.transcript, "confidence": 0.55}
     user, sid = start(client, keys)
@@ -257,7 +258,7 @@ def test_rate_limit(client, keys):  # BR-AST-006
     assert r.json()["error"]["rule"] == "BR-AST-006"
 
 
-def test_ratings_review_corrections_audio_and_deletion(client, keys, db):  # FR-AST-010, 012, API-04-004, 006
+def test_ratings_review_corrections_audio_and_deletion(client, keys, db):  # FR-AST-010, FR-AST-012, API-04-004/006, FR-VOX-004
     f = fake(client)
     f.drafts = [GOOD]
     user, sid = start(client, keys, language="kn")
@@ -292,3 +293,33 @@ def test_ratings_review_corrections_audio_and_deletion(client, keys, db):  # FR-
         async with client.app_state.sessionmaker() as s, s.begin():
             return await client.app_state.assistant.purge(s)
     assert client.portal.call(purge) == 1  # Q-AST-004
+
+
+def test_profile_and_season_reach_the_answer(client, keys, monkeypatch):  # FR-AST-006
+    """Passages on the farmer's crops are preferred, and crops, district and the current season go to the generator
+    (AGN-DOC-14 §5.1, §6). The corpus carries no season metadata (RC-027), so season informs the answer only."""
+    from app import service
+    assert [service.season_of(date(2026, m, 1)) for m in (1, 4, 6, 10, 11)] == ["rabi", "zaid", "kharif", "kharif",
+                                                                               "rabi"]
+    f = fake(client)
+    f.drafts = [GOOD]
+    user, sid = start(client, keys)
+    ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    prompt = next(c[2] for c in f.calls if c[0] == "generate")
+    assert "FARMER PROFILE:" in prompt and f"season={service.season_of(datetime.now(service.IST).date())}" in prompt
+
+
+def test_voice_failure_leaves_text_open(client, keys, monkeypatch):  # FR-VOX-007, FR-AST-002
+    """When speech-to-text is unavailable the ask is refused with a message to type instead, and the same session
+    then answers a typed question; answers to voice questions can still be played (audio_url)."""
+    f = fake(client)
+    user, sid = start(client, keys)
+
+    async def down(media_id, hint):
+        raise Unavailable("stt down")
+    monkeypatch.setattr(f, "transcribe", down)
+    r, _ = ask(client, keys, user, sid, media_id=str(uuid.uuid4()))
+    assert r.status_code == 503 and "type" in r.json()["error"]["message"].lower()
+    f.drafts = [GOOD]
+    r, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
+    assert r.status_code == 200 and ev[-1][1]["outcome"] == "answered" and ev[-1][1]["audio_url"].endswith("/audio")

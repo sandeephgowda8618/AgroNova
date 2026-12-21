@@ -57,7 +57,7 @@ def events(db, type_):
                                              (type_,))]
 
 
-def test_permission_matrix(client, keys):  # BR-MSG-001
+def test_permission_matrix(client, keys):  # BR-MSG-001, FR-MSG-001
     farmer, farmer2, expert, dealer, dealer2, mod = (person(client, r) for r in (
         ["farmer"], ["farmer"], ["farmer", "expert"], ["dealer"], ["dealer"], ["moderator"]))
     assert open_direct(client, keys, farmer, farmer2).status_code == 201
@@ -154,10 +154,18 @@ def test_limits_types_and_rate(client, keys, monkeypatch):  # BR-MSG-004, FR-MSG
     card = client.post(f"/api/v1/conversations/{conv}/messages", headers=H(keys, a), json={
         "client_message_id": uid(), "message_type": "dealer_card", "card": {"dealer_id": uid(), "shop_name": "Raita"}})
     assert card.status_code == 201 and card.json()["content"]["card"]["shop_name"] == "Raita"
+    # FR-DIS-008: a diagnosis is shared as a card that names the diagnosis and carries its image
+    share = client.post(f"/api/v1/conversations/{conv}/messages", headers=H(keys, a), json={
+        "client_message_id": uid(), "message_type": "diagnosis_share",
+        "card": {"diagnosis_id": uid(), "top_class": "TOMATO__LATE_BLIGHT", "confidence": 0.91, "media_id": uid()}})
+    assert share.status_code == 201 and share.json()["content"]["card"]["top_class"] == "TOMATO__LATE_BLIGHT"
+    no_id = client.post(f"/api/v1/conversations/{conv}/messages", headers=H(keys, a), json={
+        "client_message_id": uid(), "message_type": "diagnosis_share", "card": {"top_class": "x"}})
+    assert no_id.status_code == 422
     bad = client.post(f"/api/v1/conversations/{conv}/messages", headers=H(keys, a), json={
         "client_message_id": uid(), "message_type": "image"})
     assert bad.status_code == 422
-    for i in range(29):  # the card above was message 1 of 30 this minute
+    for i in range(28):  # the two cards above were messages 1 and 2 of 30 this minute
         assert send(client, keys, a, conv, text=f"r{i}").status_code == 201
     flood = send(client, keys, a, conv, text="too many")
     assert flood.status_code == 429 and flood.json()["error"]["rule"] == "BR-MSG-004"

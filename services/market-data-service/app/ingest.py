@@ -114,6 +114,12 @@ class Ingestor:
                 "VALUES (:id, CAST(:k AS ingestion_kind), CAST(:s AS data_source), 'RUNNING', :f, :t, :by, now())"),
                 {"id": run_id, "k": kind, "s": source, "f": range_from, "t": range_to,
                  "by": uuid.UUID(requested_by) if requested_by else None})
+            if requested_by:  # BR-PLT-002: backfills and replays requested by an administrator are audited
+                await add_event(s, "platform.audit.recorded.v1", SERVICE, requested_by, {
+                    "actor_id": requested_by, "actor_role": "admin", "action": f"ingestion.{kind.lower()}",
+                    "target_type": "ingestion_run", "target_id": str(run_id), "outcome": "success",
+                    "reason": f"{source} {range_from.isoformat()}..{range_to.isoformat()}",
+                    "occurred_at": _iso(datetime.now(UTC))})
         return run_id
 
     async def execute(self, run_id: uuid.UUID, source: MarketSource, range_from: date, range_to: date) -> RunStats:

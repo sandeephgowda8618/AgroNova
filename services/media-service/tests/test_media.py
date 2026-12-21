@@ -107,7 +107,8 @@ def test_signed_url_access_policy(client, keys):  # API-15-003
     mine = client.get(f"/api/v1/media/{diag.json()['media_id']}", headers=keys.headers(owner))
     loc = mine.headers["location"]
     assert mine.status_code == 302 and "attachment" in loc and "X-Amz-Expires=600" in loc
-    assert client.get(f"/api/v1/media/{diag.json()['media_id']}", headers=keys.headers(other)).status_code == 403
+    # a private object the caller cannot read is not found, so ids cannot be probed (AGN-DOC-20 §5.2)
+    assert client.get(f"/api/v1/media/{diag.json()['media_id']}", headers=keys.headers(other)).status_code == 404
     assert client.get(f"/api/v1/media/{post_img.json()['media_id']}", headers=keys.headers(other)).status_code == 302
     assert client.get(f"/api/v1/media/{uuid.uuid4()}", headers=keys.headers(owner)).status_code == 404
 
@@ -117,7 +118,7 @@ def test_delete_and_account_erasure(client, keys, db):  # API-15-004, BR-IDN-007
     diag, _ = upload(client, keys, owner, "diagnosis_image", "image/jpeg", jpeg_with_gps())
     post_img, _ = upload(client, keys, owner, "community_image", "image/jpeg", jpeg_with_gps())
     voice, _ = upload(client, keys, owner, "voice_note", "audio/wav", wav(2))
-    assert client.delete(f"/api/v1/media/{diag.json()['media_id']}", headers=keys.headers()).status_code == 403
+    assert client.delete(f"/api/v1/media/{diag.json()['media_id']}", headers=keys.headers()).status_code == 404
     assert client.delete(f"/api/v1/media/{diag.json()['media_id']}", headers=keys.headers(owner)).status_code == 204
     assert db.execute("SELECT count(*) FROM outbox_events WHERE event_type = 'platform.audit.recorded.v1'").fetchone()[0] == 1
 

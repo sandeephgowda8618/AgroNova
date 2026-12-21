@@ -123,7 +123,7 @@ def test_password_reset_flow(client, db):  # TC-IDN-007, BR-IDN-004
     assert len(mails) == 3  # 3 per hour in total: 1 earlier + 2 more delivered, the 4th silently capped
 
 
-def test_verification_and_admin_decision(client, db):  # TC-IDN-003, BR-IDN-005, UC-IDN-05
+def test_verification_and_admin_decision(client, db):  # TC-IDN-003, BR-IDN-005, UC-IDN-05, FR-DLR-002
     farmer = register(client).json()
     h = auth(farmer["access_token"])
     bad = client.post("/api/v1/verifications", json={"role": "expert", "evidence": {}, "document_media_ids": []},
@@ -155,7 +155,7 @@ def test_verification_and_admin_decision(client, db):  # TC-IDN-003, BR-IDN-005,
     assert evt[0]["data"]["categories"] == ["seed"] and evt[0]["data"]["decision"] == "approved"
 
 
-def test_suspension_blocks_tokens_and_audit_is_queryable(client, db):  # FR-IDN-009, FR-IDN-010
+def test_suspension_blocks_tokens_and_audit_is_queryable(client, db):  # FR-IDN-009, FR-IDN-010, FR-IDN-006
     farmer = register(client).json()
     ah = auth(admin_token(client))
     r = client.post(f"/api/v1/admin/users/{farmer['user_id']}/suspension", json={"reason": "spam reports"}, headers=ah)
@@ -167,12 +167,15 @@ def test_suspension_blocks_tokens_and_audit_is_queryable(client, db):  # FR-IDN-
     m = client.patch(f"/api/v1/admin/users/{farmer['user_id']}/roles", json={"grant": ["moderator"]}, headers=ah)
     assert m.json()["roles"] == ["farmer", "moderator"]
     page = client.get("/api/v1/admin/audit", params={"target_id": farmer["user_id"], "limit": 2}, headers=ah).json()
-    assert [i["action"] for i in page["items"]] == ["role.grant", "user.reactivate"]
+    assert [i["action"] for i in page["items"]] == ["role.grant", "user.login"]
     nxt = client.get("/api/v1/admin/audit", params={"target_id": farmer["user_id"], "limit": 2,
                                                     "cursor": page["next_cursor"]}, headers=ah).json()
-    assert [i["action"] for i in nxt["items"]][:1] == ["user.suspend"]
+    assert [i["action"] for i in nxt["items"]] == ["user.reactivate", "user.suspend"]
     types = [r[0] for r in db.execute("SELECT event_type FROM outbox_events ORDER BY seq")]
     assert types.count("identity.user.suspended.v1") == 2 and "identity.role.changed.v1" in types
+    # FR-IDN-006: the moderator role can be removed again
+    m = client.patch(f"/api/v1/admin/users/{farmer['user_id']}/roles", json={"revoke": ["moderator"]}, headers=ah)
+    assert m.status_code == 200 and m.json()["roles"] == ["farmer"]
 
 
 def test_delete_account(client, db):  # TC-IDN-008, BR-IDN-007
@@ -228,3 +231,19 @@ def test_community_sanction_becomes_timed_suspension(client, db):  # BR-COM-006,
     actions = [r[0] for r in db.execute("SELECT action FROM audit_log WHERE target_id = %s ORDER BY occurred_at",
                                         (farmer["user_id"],))]
     assert "community.hide.warn" in actions and "community.hide.suspend_24h" in actions
+
+
+def test_security_actions_are_audited_without_personal_data(client, db):  # BR-PLT-002, TC-PLT-005
+    farmer = register(client).json()
+    for _ in range(5):
+        login(client, "ravi@example.in", "Wrong-pass-123", ip="10.0.0.9")
+    login(client, "nobody@example.in", "Wrong-pass-123", ip="10.0.0.8")
+    client.post("/api/v1/auth/logout", params={"all": "true"}, headers=auth(farmer["access_token"]))
+    rows = db.execute("SELECT action, outcome, target_id, reason, correlation_id FROM audit_log "
+                      "WHERE action LIKE 'user.%%' ORDER BY occurred_at").fetchall()
+    mine = [(a, o) for a, o, t, _, _ in rows if t == farmer["user_id"]]
+    assert mine.count(("user.login", "failure")) == 5 and ("user.lockout", "success") in mine
+    assert ("user.logout_all", "success") in mine
+    assert ("user.login", "failure", "unknown") in [(a, o, t) for a, o, t, _, _ in rows]
+    assert all(r[4] for r in rows if r[0] == "user.login")  # correlation id recorded
+    assert not any("example.in" in str(v) for r in rows for v in r)  # the typed identifier is never stored

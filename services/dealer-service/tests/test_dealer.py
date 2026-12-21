@@ -44,7 +44,7 @@ def events(db, type_):
                                              (type_,))]
 
 
-def test_listing_and_verification_badge(client, keys):  # FR-DLR-001, BR-DLR-004
+def test_listing_and_verification_badge(client, keys):  # FR-DLR-001, BR-DLR-004, FR-DLR-002
     dealer = uid()
     assert client.get("/api/v1/dealers/me", headers=keys.headers(dealer, roles=["dealer"])).json()["listing"] is None
     verify(client, dealer, date.today() + timedelta(days=365))
@@ -64,7 +64,7 @@ def test_listing_and_verification_badge(client, keys):  # FR-DLR-001, BR-DLR-004
     assert old["verified"] is False and old["verification"] == "expired"
 
 
-def test_radius_ranking_and_filters(client, keys):  # BR-DLR-001, BR-DLR-002, FR-DLR-004
+def test_radius_ranking_and_filters(client, keys):  # BR-DLR-001, BR-DLR-002, FR-DLR-004, FR-DLR-003
     near, far, verified_far = uid(), uid(), uid()
     shop(client, keys, near, name="Near shop", where={"lat": 12.53, "lon": 76.90})                 # ~0.8 km
     shop(client, keys, far, name="Far shop", where={"lat": 12.60, "lon": 76.95})                   # ~10 km
@@ -111,7 +111,7 @@ def test_inquiry_event_for_demand(client, keys, db):  # FR-DLR-007, FR-MKT-016
     assert no.status_code == 422
 
 
-def test_review_eligibility_once_and_bayes(client, keys, db):  # BR-DLR-003, BR-DLR-002
+def test_review_eligibility_once_and_bayes(client, keys, db):  # BR-DLR-003, BR-DLR-002, FR-DLR-006
     dealer, farmer = uid(), uid()
     listing = shop(client, keys, dealer)
     path = f"/api/v1/dealers/{listing['dealer_id']}/reviews"

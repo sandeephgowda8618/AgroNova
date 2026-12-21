@@ -72,6 +72,7 @@ test.describe('signed in', () => {
   })
 
   test('dealers: map and list, then the dealer page', async ({ page }) => {
+  // FR-DLR-005: results as a list and on a map
     await mockApi(page)
     await page.goto('/dealers')
     await expect(page.getByRole('link', { name: /sri ganesh agro centre/i }).last()).toBeVisible()

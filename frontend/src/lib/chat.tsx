@@ -27,6 +27,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const offFrames = socket.on((f) => {
       if (f.type === 'message' || f.type === 'receipt' || f.type === 'message_updated' || f.type === 'transcript') {
         void qc.invalidateQueries({ queryKey: ['conversations'] })
+      } else if (f.type === 'notification') {  // FR-MSG-015: the badge follows the server's count at once
+        qc.setQueryData(['notifications', 'unread'], { unread_count: f.unread_count })
+        void qc.invalidateQueries({ queryKey: ['notifications'], exact: false, refetchType: 'none' })
       }
     })
     return () => { offState(); offFrames() }

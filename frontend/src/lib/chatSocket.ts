@@ -10,6 +10,9 @@ export type Frame =
   | { type: 'message_updated'; message_id: string; conversation_id: string; [k: string]: unknown }
   | { type: 'transcript'; message_id: string; transcript: string; [k: string]: unknown }
   | { type: 'error'; code: string; message: string; client_message_id?: string }
+  // AGN-DOC-12 §8: messaging forwards notification.notification.created.v1 so badges update in real time (FR-MSG-015)
+  | { type: 'notification'; notification_id: string; title: string; body: string; link: string | null;
+      unread_count: number; [k: string]: unknown }
   | { type: 'ping' } | { type: 'pong' }
 
 type Handler = (f: Frame) => void

@@ -19,7 +19,14 @@ ROUTES = {
     "SVC-14": ["/api/v1/notifications", "/api/v1/notification-preferences"],
     "SVC-15": ["/api/v1/media"],
 }
-PUBLIC_UNAUTH = ["/api/v1/auth"]  # BR-PLT-001: 30/min per IP on unauthenticated endpoints
+# BR-PLT-001: 30/min per IP on unauthenticated endpoints, i.e. those the AGN-DOC-20 matrix opens to ANON. They get
+# their own, more specific routes (Kong matches the longest path) whose plugin replaces the global per-user limit.
+IP_LIMIT = "            config: {minute: 30, limit_by: ip, policy: redis, redis: {host: redis, database: 1}}"
+
+
+def public_paths() -> list[str]:
+    matrix = json.loads((ROOT / "contracts" / "authz_matrix.json").read_text())
+    return sorted({k.split(" ", 1)[1] for k, roles in matrix.items() if roles["ANON"]})
 
 
 def main() -> None:
@@ -31,9 +38,11 @@ def main() -> None:
                 "    connect_timeout: 2000", "    read_timeout: 60000", "    routes:",
                 f"      - name: {s['name']}-routes", "        strip_path: false", "        paths:"]
         out += [f"          - {p}" for p in prefixes]
-        if sid in ("SVC-02",):
-            out += ["        plugins:", "          - name: rate-limiting",
-                    "            config: {minute: 30, limit_by: ip, policy: redis, redis: {host: redis, database: 1}}"]
+        public = [p for p in public_paths() if any(p.startswith(x) for x in prefixes)]
+        if public:
+            out += [f"      - name: {s['name']}-public", "        strip_path: false", "        paths:"]
+            out += [f"          - {p}" for p in public]
+            out += ["        plugins:", "          - name: rate-limiting", IP_LIMIT]
     out += ["", "plugins:",
             "  - name: correlation-id",
             "    config: {header_name: X-Request-ID, generator: uuid, echo_downstream: true}",

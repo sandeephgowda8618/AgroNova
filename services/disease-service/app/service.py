@@ -380,7 +380,7 @@ class DiseaseService:
         d = await self._row(session, diagnosis_id)
         expert = "expert" in roles
         if not expert and str(d.user_id) != user_id:
-            raise AgnError("PLT_FORBIDDEN")  # farmers label only their own diagnoses
+            raise AgnError("PLT_NOT_FOUND")  # farmers see and label only their own diagnoses (AGN-DOC-20 §5.2)
         if (await session.execute(text("SELECT 1 FROM disease_classes WHERE code = :c"), {"c": class_code})).first() is None:
             raise AgnError("PLT_VALIDATION_FAILED", details=[{"field": "class_code", "reason": "UNKNOWN"}])
         lid = uuid7()
@@ -415,6 +415,7 @@ class DiseaseService:
 
 def diagnosis_json(d) -> dict[str, Any]:
     return {"diagnosis_id": str(d.id), "status": d.status.lower(), "crop_hint": d.crop_hint,
+            "media_id": str(d.media_id),  # FR-DIS-007: the history shows the image
             "top_class": d.top_class_code, "confidence": round(d.top_probability, 4) if d.top_probability else None,
             "rejection_reason": d.rejection_reason, "quality": d.quality,
             "model_version": f"{MODEL}@{d.model_version}" if d.model_version else None,

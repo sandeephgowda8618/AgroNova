@@ -16,6 +16,15 @@ services:
           - /api/v1/admin/verifications
           - /api/v1/admin/users
           - /api/v1/admin/audit
+      - name: identity-service-public
+        strip_path: false
+        paths:
+          - /api/v1/auth/jwks.json
+          - /api/v1/auth/login
+          - /api/v1/auth/password-reset/confirm
+          - /api/v1/auth/password-reset/request
+          - /api/v1/auth/refresh
+          - /api/v1/auth/register
         plugins:
           - name: rate-limiting
             config: {minute: 30, limit_by: ip, policy: redis, redis: {host: redis, database: 1}}
@@ -29,6 +38,14 @@ services:
         paths:
           - /api/v1/profiles
           - /api/v1/catalogue
+      - name: profile-service-public
+        strip_path: false
+        paths:
+          - /api/v1/catalogue/crops
+          - /api/v1/catalogue/districts
+        plugins:
+          - name: rate-limiting
+            config: {minute: 30, limit_by: ip, policy: redis, redis: {host: redis, database: 1}}
   - name: assistant-service
     url: http://assistant-service:8104
     connect_timeout: 2000

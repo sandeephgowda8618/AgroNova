@@ -204,6 +204,21 @@ describe('ChatProvider', () => {
     act(() => WS.all[0].onmessage?.({ data: JSON.stringify({ type: 'message', conversation_id: 'c1', seq: 1 }) }))
   })
 
+  it('a notification frame updates the unread badge at once (FR-MSG-015, TC-MSG-015)', async () => {
+    fetchMock.mockImplementation(async (url: string) => (url.endsWith('/refresh') ? json(200, token) : json(201, {})))
+    const qc = new QueryClient()
+    qc.setQueryData(['notifications', 'unread'], { unread_count: 2 })
+    renderHook(() => useChat(), {
+      wrapper: ({ children }) => <QueryClientProvider client={qc}><AuthProvider><ChatProvider>{children}</ChatProvider></AuthProvider></QueryClientProvider>,
+    })
+    await waitFor(() => expect(WS.all.length).toBeGreaterThan(0))
+    const ws = WS.all[WS.all.length - 1]  // a socket left reconnecting by an earlier test may also be listed
+    act(() => { ws.readyState = 1; ws.onopen?.() })
+    act(() => ws.onmessage?.({ data: JSON.stringify({ type: 'notification', notification_id: 'n1', title: 'Price alert',
+      body: 'Onion above ₹2,000', link: '/prices', unread_count: 3 }) }))
+    await waitFor(() => expect(qc.getQueryData(['notifications', 'unread'])).toEqual({ unread_count: 3 }))
+  })
+
   it('sendRest posts media messages without a text field', async () => {
     fetchMock.mockImplementation(async () => json(201, {}))
     setSession(sessionFromToken(token))

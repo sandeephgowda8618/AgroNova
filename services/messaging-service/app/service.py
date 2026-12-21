@@ -208,7 +208,9 @@ class MessagingService:
             raise AgnError("PLT_NOT_FOUND")
         me = (await session.execute(text("SELECT role FROM participants WHERE conversation_id = :c AND user_id = :u "
                                          "AND left_at IS NULL"), {"c": cid, "u": actor})).first()
-        if not is_admin and (me is None or me.role not in ("OWNER", "ADMIN")):
+        if not is_admin and me is None:  # AGN-DOC-20 §5.2: a group the caller cannot see is not found
+            raise AgnError("PLT_NOT_FOUND")
+        if not is_admin and me.role not in ("OWNER", "ADMIN"):
             raise AgnError("PLT_FORBIDDEN", "Only the group owner or admins can change participants.")
         owner = (await session.execute(text("SELECT user_id FROM participants WHERE conversation_id = :c "
                                             "AND role = 'OWNER'"), {"c": cid})).scalar()
@@ -246,8 +248,8 @@ class MessagingService:
     async def _participant(self, session: AsyncSession, cid: uuid.UUID, user_id: str, allow_admin: bool = False):
         row = (await session.execute(text("SELECT * FROM participants WHERE conversation_id = :c AND user_id = :u "
                                           "AND left_at IS NULL"), {"c": cid, "u": uuid.UUID(user_id)})).first()
-        if row is None and not allow_admin:
-            raise AgnError("PLT_FORBIDDEN", "You are not in this conversation.")
+        if row is None and not allow_admin:  # AGN-DOC-20 §5.2: 404, so conversation ids cannot be probed
+            raise AgnError("PLT_NOT_FOUND")
         return row
 
     async def conversation(self, session: AsyncSession, user_id: str, conversation_id: str,
@@ -473,6 +475,11 @@ class MessagingService:
         if m is None:
             raise AgnError("PLT_NOT_FOUND")
         if str(m.sender_id) != user_id:
+            seen = (await session.execute(text(
+                "SELECT 1 FROM participants WHERE conversation_id = :c AND user_id = :u AND left_at IS NULL"),
+                {"c": m.conversation_id, "u": uuid.UUID(user_id)})).first()
+            if seen is None:  # AGN-DOC-20 §5.2: a message the caller cannot see is not found
+                raise AgnError("PLT_NOT_FOUND")
             raise AgnError("PLT_FORBIDDEN", "You can only change your own messages.")
         return m
 

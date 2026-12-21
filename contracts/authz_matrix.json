@@ -1,0 +1,882 @@
+{
+  "POST /api/v1/auth/register": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/auth/login": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/auth/refresh": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/auth/logout": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/auth/password-reset/request": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/auth/password-reset/confirm": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/auth/jwks.json": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/users/me": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/verifications": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "GET /api/v1/verifications/me": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/verifications": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/verifications/{id}/decision": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "PATCH /api/v1/admin/users/{id}/roles": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/users/{id}/suspension": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/admin/users/{id}/suspension": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/audit": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/profiles/me": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PATCH /api/v1/profiles/me": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/profiles/{user_id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/catalogue/crops": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/catalogue/districts": {
+    "ANON": true,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/assistant/sessions": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/assistant/sessions": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/assistant/sessions/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/assistant/sessions/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/assistant/sessions/{id}/ask": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/assistant/turns/{id}/audio": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/assistant/turns/{id}/rating": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/assistant/low-rated": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/assistant/corrections": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "POST /api/v1/admin/knowledge/documents": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/knowledge/documents": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/knowledge/documents/{id}": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/knowledge/documents/{id}/retire": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/knowledge/reindex": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/diagnoses": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/diagnoses": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/diagnoses/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/diagnoses/{id}/guidance/audio": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/diagnoses/{id}/labels": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "PUT /api/v1/diagnoses/training-consent": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/diagnoses/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/disease-models": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/disease-models/{version}/promote": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/disease-models/rollback": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/markets": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/commodities": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/prices/latest": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/prices/history": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/prices/compare": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/forecasts": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/alerts": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "POST /api/v1/alerts": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "PATCH /api/v1/alerts/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "DELETE /api/v1/alerts/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "GET /api/v1/admin/ingestion/runs": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/ingestion/replays": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/ingestion/quarantine": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/forecasting/runs": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/admin/forecasting/runs": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/forecasting/series/{id}/selection": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "POST /api/v1/posts": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/posts": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/posts/search": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/posts/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PATCH /api/v1/posts/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/posts/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/posts/{id}/translation": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/posts/{id}/comments": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PATCH /api/v1/comments/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/comments/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PUT /api/v1/votes": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/comments/{id}/verification": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "DELETE /api/v1/comments/{id}/verification": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": true,
+    "ADMIN": false
+  },
+  "POST /api/v1/reports": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/moderation/queue": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": true,
+    "ADMIN": false
+  },
+  "POST /api/v1/moderation/actions": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": true,
+    "ADMIN": false
+  },
+  "GET /api/v1/dealers/search": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/dealers/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/dealers/me": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": true,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "PUT /api/v1/dealers/me": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": true,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "POST /api/v1/dealers/{id}/inquiries": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "GET /api/v1/dealers/{id}/reviews": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/dealers/{id}/reviews": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "PATCH /api/v1/reviews/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "POST /api/v1/reviews/{id}/reply": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": true,
+    "MODERATOR": false,
+    "ADMIN": false
+  },
+  "GET /api/v1/conversations": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/conversations": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/conversations/groups": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "PATCH /api/v1/conversations/{id}/participants": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": true,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  },
+  "GET /api/v1/conversations/{id}/messages": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/conversations/{id}/messages": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PATCH /api/v1/messages/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/messages/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/conversations/{id}/read": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/experts/suggestions": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PUT /api/v1/blocks/{user_id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/blocks/{user_id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /ws": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/notifications": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/notifications/{id}/read": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/notifications/read-all": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/notifications/unread-count": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/notification-preferences": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "PUT /api/v1/notification-preferences": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/media/uploads": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "POST /api/v1/media/uploads/{id}/complete": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/media/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "DELETE /api/v1/media/{id}": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/admin/disease-models/training-export": {
+    "ANON": false,
+    "FARMER": false,
+    "EXPERT": false,
+    "DEALER": false,
+    "MODERATOR": false,
+    "ADMIN": true
+  }
+}

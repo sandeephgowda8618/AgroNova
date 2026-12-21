@@ -316,7 +316,8 @@ def prompt(state: S, d: Deps, strict: bool) -> list[dict]:
         blocks.append(f"[{i}] ({where}) {p['text']}")
     prof = state.get("profile") or {}
     profile = "; ".join(f"{k}={v}" for k, v in (("crops", ",".join(prof.get("crops") or [])),
-                                                ("district", prof.get("district_code")), ("state", prof.get("state_code")))
+                                                ("district", prof.get("district_code")), ("state", prof.get("state_code")),
+                                                ("season", prof.get("season")))
                         if v)
     msgs = [{"role": "system", "content": SYSTEM + (STRICT if strict else "")}]
     budget = d.s.context_tokens * 4

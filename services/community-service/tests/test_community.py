@@ -35,7 +35,7 @@ def register(client, user_id, days_ago=30):
         s, user_id, event_time=when, roles=["farmer"], status="active", language="en", identity_version=1))
 
 
-def test_post_limits_and_daily_rate(client, keys, db):  # BR-COM-001
+def test_post_limits_and_daily_rate(client, keys, db):  # BR-COM-001, FR-COM-001
     author = uid()
     assert new_post(client, keys, author).status_code == 201
     short = new_post(client, keys, author, title="Help")
@@ -92,7 +92,7 @@ def test_search_in_any_script(client, keys):  # FR-COM-005
     assert len(kn) == 1 and kn[0]["language"] == "kn" and len(en) == 1
 
 
-def test_comments_nesting_events_and_placeholders(client, keys, db):  # FR-COM-002, 009, 010
+def test_comments_nesting_events_and_placeholders(client, keys, db):  # FR-COM-002, 009, 010, FR-COM-010
     author, a, b = uid(), uid(), uid()
     post = new_post(client, keys, author).json()
     c1 = client.post(f"/api/v1/posts/{post['post_id']}/comments", headers=keys.headers(a), json={"body": "Spray copper"})
@@ -119,7 +119,7 @@ def test_comments_nesting_events_and_placeholders(client, keys, db):  # FR-COM-0
     assert client.get(f"/api/v1/posts/{lone['post_id']}", headers=keys.headers()).status_code == 404
 
 
-def test_edit_window(client, keys, db):  # BR-COM-003
+def test_edit_window(client, keys, db):  # BR-COM-003, FR-COM-010
     author = uid()
     post = new_post(client, keys, author).json()
     ok = client.patch(f"/api/v1/posts/{post['post_id']}", headers=keys.headers(author),
@@ -262,3 +262,15 @@ def test_directory_events_are_version_ordered_and_deletion(client, keys, db):  #
     apply("identity.user.deleted.v1", {"user_id": user})
     shown = client.get(f"/api/v1/posts/{post['post_id']}", headers=keys.headers()).json()
     assert shown["title"] == "[deleted]" and shown["author_id"] is None
+
+
+def test_messages_and_dealer_listings_can_be_reported_to_moderators(client, keys):  # FR-MSG-012, FR-DLR-008
+    message_id, dealer_id = uid(), uid()
+    for target_type, target_id in (("message", message_id), ("dealer", dealer_id)):
+        r = client.post("/api/v1/reports", headers=keys.headers(uid()),
+                        json={"target_type": target_type, "target_id": target_id, "reason": "abuse"})
+        assert r.status_code == 201, r.text
+    queue = client.get("/api/v1/moderation/queue", headers=keys.headers(roles=["moderator"])).json()["items"]
+    seen = {(i["target_type"], i["target_id"]) for i in queue}
+    assert {("message", message_id), ("dealer", dealer_id)} <= seen
+    assert client.get("/api/v1/moderation/queue", headers=keys.headers()).status_code == 403

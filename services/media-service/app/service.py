@@ -166,7 +166,7 @@ class MediaService:
                                   roles: frozenset[str]) -> str:
         row = await self._object(session, media_id)
         if not self.may_read(row, user_id, roles):
-            raise AgnError("PLT_FORBIDDEN")
+            raise AgnError("PLT_NOT_FOUND")  # AGN-DOC-20 §5.2: invisible objects are not found
         return await self._sign(row, self.s.signed_url_ttl_s)
 
     async def signed_url(self, session: AsyncSession, media_id: str, ttl_s: int | None) -> tuple[str, datetime]:
@@ -208,7 +208,8 @@ class MediaService:
                      internal: bool = False) -> bool:
         row = await self._object(session, media_id)
         if not internal and str(row.owner_id) != actor_id:
-            raise AgnError("PLT_FORBIDDEN")
+            # visible but not yours: 403; invisible: 404, so ids cannot be probed (AGN-DOC-20 §5.2)
+            raise AgnError("PLT_FORBIDDEN" if self.may_read(row, actor_id or "", roles) else "PLT_NOT_FOUND")
         await session.execute(text("UPDATE media_objects SET deleted_at = now(), row_version = row_version + 1 "
                                    "WHERE id = :i"), {"i": row.id})
         await self.store.delete(row.bucket, row.object_key)

@@ -34,7 +34,7 @@ def tone(seconds: float, fmt: str = "wav", codec: str | None = None, silence: fl
 LIMITS = dict(max_bytes=5 * 1024 * 1024, max_s=60.0, padding_s=0.5, min_speech_s=1.0)
 
 
-def test_intake_accepts_and_refuses():  # BR-VOX-001
+def test_intake_accepts_and_refuses():  # BR-VOX-001, FR-VOX-008
     a = intake(tone(3), **LIMITS)
     assert a.source_format == "WAV" and 2.5 < a.speech_s <= 3.05 and a.samples.dtype == np.float32
     assert intake(tone(3, "webm", "libopus"), **LIMITS).source_format == "WebM/Opus"
@@ -68,7 +68,8 @@ class FakeConformer:
     version, available = "indic-conformer-600m@1.0.0", True
 
     async def transcribe(self, samples, language):
-        return {"hi": "मेरे टमाटर पर अर्ली ब्लाइट है", "kn": "ನನ್ನ ಟೊಮ್ಯಾಟೊ ಎಲೆ"}[language], 0.62
+        return {"hi": "मेरे टमाटर पर अर्ली ब्लाइट है", "kn": "ನನ್ನ ಟೊಮ್ಯಾಟೊ ಎಲೆ", "te": "నా టమాటా ఆకు",
+                "ta": "என் தக்காளி இலை"}[language], 0.62
 
 
 class FakeMT:
@@ -126,7 +127,7 @@ def service(**engines):
     return s
 
 
-def test_language_choice_rule():  # BR-VOX-003
+def test_language_choice_rule():  # BR-VOX-003, FR-VOX-002
     s = service()
     assert s.choose_language({"kn": 0.91, "en": 0.05}, "hi", "te") == ("kn", 0.91, "detected")
     assert s.choose_language({"mr": 0.85, "hi": 0.10}, None, "hi") == ("hi", 0.10, "preferred_fallback")  # unsupported
@@ -135,7 +136,7 @@ def test_language_choice_rule():  # BR-VOX-003
     assert s.choose_language({"hi": 0.55, "ta": 0.15}, "ta", "en")[2] == "preferred_fallback"
 
 
-async def test_transcribe_routes_and_confidence():  # BR-VOX-002, AGN-DOC-15 §5
+async def test_transcribe_routes_and_confidence():  # BR-VOX-002, AGN-DOC-15 §5, FR-VOX-001
     en = service(whisper=FakeWhisper({"en": 0.97}), conformer=FakeConformer())
     r = await en.transcribe("m1", "en")
     assert r["language"] == "en" and r["model_version"].startswith("whisper") and not r["needs_confirmation"]
@@ -144,6 +145,9 @@ async def test_transcribe_routes_and_confidence():  # BR-VOX-002, AGN-DOC-15 §5
     assert r["language"] == "hi" and r["model_version"].startswith("indic-conformer")
     assert r["text"] == "मेरे टमाटर पर अगेती झुलसा है"  # alias corrected to the glossary term
     assert r["needs_confirmation"] is True  # 0.62 < 0.70
+    for lang in ("kn", "te", "ta"):  # FR-VOX-001: every Indic language goes to IndicConformer
+        r = await service(whisper=FakeWhisper({lang: 0.9}), conformer=FakeConformer()).transcribe("m1", lang)
+        assert r["language"] == lang and r["model_version"].startswith("indic-conformer") and r["text"]
     down = service(whisper=FakeWhisper({"kn": 0.9}), conformer=Down())
     with pytest.raises(AgnError) as exc:
         await down.transcribe("m1", "kn")
@@ -155,7 +159,7 @@ async def test_transcribe_routes_and_confidence():  # BR-VOX-002, AGN-DOC-15 §5
     assert exc.value.code == "VOX_AUDIO_INVALID" and exc.value.details[0]["reason"] == "too_short"
 
 
-async def test_translate_glossary_pivot_and_cache():  # FR-VOX-003/005, agn:speech:tr cache
+async def test_translate_glossary_pivot_and_cache():  # FR-VOX-003/005, agn:speech:tr cache, FR-VOX-005
     mt = FakeMT()
     s = service(mt=mt)
     r = await s.translate("Spray mancozeb for early blight. Remove old leaves.", "en", "kn")
@@ -176,7 +180,7 @@ async def test_translate_glossary_pivot_and_cache():  # FR-VOX-003/005, agn:spee
     assert exc.value.code == "PLT_SERVICE_UNAVAILABLE"
 
 
-async def test_synthesize_speech_text_opus_and_cache():  # AGN-DOC-15 §8
+async def test_synthesize_speech_text_opus_and_cache():  # AGN-DOC-15 §8, FR-VOX-004
     tts = FakeTTS()
     s = service(tts=tts)
     r = await s.synthesize("Spray 2.5 g per l [1]. Sell at ₹2,050 per qtl [2].", "en")
@@ -200,7 +204,7 @@ async def test_model_slot_shares_one_load_and_unloads():  # AGN-DOC-13 §6
     assert slot.reap(now=slot.last + 599) is False and slot.reap(now=slot.last + 601) is True and slot.model is None
 
 
-def test_glossary_covers_reference_data():  # AGN-DOC-15 §7 coverage check
+def test_glossary_covers_reference_data():  # AGN-DOC-15 §7 coverage check, FR-VOX-005
     from app.glossary import LANGS
     d = yaml.safe_load((Path(__file__).parents[1] / "app" / "glossary.yaml").read_text())
     codes = {c for e in d["entries"] for c in e.get("codes", [])}

@@ -73,7 +73,7 @@ async def direct(body: DirectIn, request: Request, response: Response, p: Princi
 
 
 @router.post("/api/v1/conversations/groups", status_code=201)  # API-13-003
-async def group(body: GroupIn, request: Request, p: Principal = Depends(require_roles("expert")),
+async def group(body: GroupIn, request: Request, p: Principal = Depends(require_roles("expert", "admin")),
                 session: AsyncSession = Depends(get_session)):
     return await run_tx(session, lambda: svc(request.app).create_group(session, p.user_id, body.title,
                                                                        body.participant_ids, body.admin_ids))
@@ -81,7 +81,7 @@ async def group(body: GroupIn, request: Request, p: Principal = Depends(require_
 
 @router.patch("/api/v1/conversations/{conversation_id}/participants")  # API-13-004
 async def participants(conversation_id: str, body: ParticipantsPatch, request: Request,
-                       p: Principal = Depends(require_roles("expert")), session: AsyncSession = Depends(get_session)):
+                       p: Principal = Depends(require_roles("expert", "admin")), session: AsyncSession = Depends(get_session)):
     return await run_tx(session, lambda: svc(request.app).update_participants(
         session, p.user_id, "admin" in p.roles, conversation_id, body.add, body.remove, body.make_admin,
         body.revoke_admin))
