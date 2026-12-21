@@ -172,7 +172,13 @@ class AssistantService:
         t0 = time.perf_counter()
         turn_id = uuid.uuid4()
 
+        first = True
+
         async def emit(event: str, data: dict) -> None:
+            nonlocal first
+            if event == "token" and first:
+                first = False
+                metrics.ASSISTANT_FIRST_TOKEN.labels(req["language"]).observe(time.perf_counter() - t0)
             await queue.put((event, data))
 
         try:
@@ -196,6 +202,7 @@ class AssistantService:
                 await emit("error", {"error": {"code": "PLT_SERVICE_UNAVAILABLE",
                                                "message": "The knowledge service is unavailable. Please try again."}})
             else:
+                metrics.ASSISTANT_ANSWER.labels(req["language"]).observe(time.perf_counter() - t0)
                 await emit("done", {"turn_id": str(turn_id), "model_version": model_version,
                                     "citations_count": len(state.get("citations") or []), "outcome": state["outcome"].lower(),
                                     "audio_url": f"/api/v1/assistant/turns/{turn_id}/audio"})

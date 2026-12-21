@@ -20,3 +20,6 @@ ml/data/
 mlruns/
 .DS_Store
 ml/runs/
+
+# Load-test fixtures written by tools/seed_loadtest.py
+tests/load/fixtures/

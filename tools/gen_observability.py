@@ -209,9 +209,11 @@ def dashboards() -> dict[str, dict]:
              options={"calculate": False, "yAxis": {"unit": "percentunit"}})
         .add("timeseries", "Requests by outcome",
              [("sum by (model, outcome) (rate(model_requests_total[5m]))", "{{model}} {{outcome}}")], unit="reqps")
-        .add("timeseries", "LLM time to first token p95 (SLO 3 s)",
-             [("histogram_quantile(0.95, sum by (le) (rate(agn_llm_time_to_first_token_seconds_bucket[1h])))",
-               "p95")], unit="s")
+        .add("timeseries", "Assistant first token and full answer p95 (SLO 3 s / 15 s)",
+             [("histogram_quantile(0.95, sum by (le) (rate(assistant_first_token_seconds_bucket[1h])))", "first token"),
+              ("histogram_quantile(0.95, sum by (le) (rate(assistant_answer_seconds_bucket[1h])))", "full answer"),
+              ("histogram_quantile(0.95, sum by (le) (rate(agn_llm_time_to_first_token_seconds_bucket[1h])))",
+               "LLM alone")], unit="s")
         .add("timeseries", "Diagnoses and assistant turns by outcome",
              [("sum by (outcome) (increase(diagnoses_total[1h]))", "diagnosis {{outcome}}"),
               ("sum by (outcome) (increase(assistant_answers_total[1h]))", "assistant {{outcome}}")]))

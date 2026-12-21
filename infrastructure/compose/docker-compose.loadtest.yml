@@ -1,0 +1,12 @@
+# TS-07 load-test profile (AGN-DOC-22 §8). Use with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.loadtest.yml --profile all up -d
+# - identity-service is published on 127.0.0.1 only, so k6 and tools/seed_loadtest.py can log in many accounts
+#   without meeting the gateway's 30/min-per-IP limit for unauthenticated requests (BR-PLT-001). All other traffic
+#   goes through the gateway as in production.
+# - The collector keeps every failed or slow (> 1 s) trace and 20 % of the rest (AGN-DOC-19 §8).
+services:
+  identity-service:
+    ports: ["127.0.0.1:8102:8102"]
+  otel-collector:
+    environment: {AGN_COLLECTOR_CONFIG: collector-loadtest.yaml}
+    command: ["--config=/etc/otel/collector-loadtest.yaml"]

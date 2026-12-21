@@ -46,11 +46,19 @@ GOOD = ("Remove and destroy infected leaves and fruits [1]. Spray mancozeb 75% W
 
 # ------------------------------------------------------------------ §14 scenarios
 def test_grounded_english_answer_with_citations(client, keys, db):  # FR-AST-003, FR-AST-009 (streamed), BR-AST-002
+    from prometheus_client import REGISTRY
+
+    def count(name):
+        return REGISTRY.get_sample_value(f"{name}_count", {"language": "en"}) or 0
+    names = ("assistant_first_token_seconds", "assistant_answer_seconds")
+    before = [count(n) for n in names]
     f = fake(client)
     f.drafts = [GOOD]
     user, sid = start(client, keys)
     r, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
     assert r.status_code == 200
+    # NFR-AST-PERF-001/002 are measured from the question: one first-token and one full-answer sample per turn
+    assert [count(n) - b for n, b in zip(names, before, strict=True)] == [1, 1]
     assert kinds(ev)[0] == "meta" and kinds(ev)[-1] == "done"
     assert kinds(ev)[1:3] == ["token", "citation"] and "token" in kinds(ev)[3:]
     done = ev[-1][1]

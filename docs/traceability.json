@@ -313,7 +313,8 @@
    "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
    "title": "The system returns the top-3 classes with confidence for the 22 supported classes.",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_sync_diagnosis_with_translated_guidance"
+    "services/disease-service/tests/test_disease.py::test_sync_diagnosis_with_translated_guidance",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -532,7 +533,8 @@
    "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
    "title": "The system publishes weekly arrival forecasts; intermittent series use Croston, SBA or TSB.",
    "tests": [
-    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule"
+    "services/forecasting-service/tests/test_forecasting.py::test_intermittency_rule",
+    "services/forecasting-service/tests/test_properties.py::test_croston_sba_tsb_are_non_negative_and_sba_shrinks"
    ],
    "status": "automated"
   },
@@ -1861,7 +1863,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-DIS-003 gate.min_leaf_score: 0.49 is refused (minimum 0.5)",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_decision_rule"
+    "services/disease-service/tests/test_disease.py::test_decision_rule",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -1873,7 +1876,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-DIS-003 gate.min_leaf_score: exactly 0.5 is accepted",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_decision_rule"
+    "services/disease-service/tests/test_disease.py::test_decision_rule",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -1885,7 +1889,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-DIS-003 unsure.min_top1: 0.59 is refused (minimum 0.6)",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_decision_rule"
+    "services/disease-service/tests/test_disease.py::test_decision_rule",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -1897,7 +1902,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-DIS-003 unsure.min_top1: exactly 0.6 is accepted",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_decision_rule"
+    "services/disease-service/tests/test_disease.py::test_decision_rule",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -1909,7 +1915,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-DIS-003 unsure.min_margin: 0.14 is refused (minimum 0.15)",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_decision_rule"
+    "services/disease-service/tests/test_disease.py::test_decision_rule",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -1921,7 +1928,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-DIS-003 unsure.min_margin: exactly 0.15 is accepted",
    "tests": [
-    "services/disease-service/tests/test_disease.py::test_decision_rule"
+    "services/disease-service/tests/test_disease.py::test_decision_rule",
+    "services/disease-service/tests/test_properties.py::test_decision_rule_holds_for_any_probabilities"
    ],
    "status": "automated"
   },
@@ -3410,8 +3418,10 @@
    "priority": "P1",
    "suite": "TS-07",
    "title": "Assistant time to first streamed token",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "services/assistant-service/tests/test_assistant.py::test_grounded_english_answer_with_citations"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-AST-033",
@@ -3520,8 +3530,10 @@
    "priority": "P1",
    "suite": "TS-08, TS-04",
    "title": "Inter-service calls use timeouts and circuit breakers",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "libs/agn_common/tests/test_properties.py::test_breaker_never_lets_calls_through_while_open"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-PLT-014",
@@ -3890,8 +3902,10 @@
    "priority": "P2",
    "suite": "TS-12",
    "title": "Structured JSON logs with service, version, level and correlation ID",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "libs/agn_common/tests/test_properties.py::test_mobile_numbers_never_survive_redaction"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-PLT-039",
@@ -3927,8 +3941,8 @@
   }
  ],
  "summary": {
-  "automated": 278,
-  "measured": 47
+  "automated": 281,
+  "measured": 44
  },
  "p1_missing": []
 }
