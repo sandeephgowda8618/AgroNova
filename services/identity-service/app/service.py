@@ -119,7 +119,7 @@ class IdentityService:
         await session.execute(text("INSERT INTO role_assignments (id, user_id, role) VALUES (:id, :u, 'FARMER')"),
                               {"id": uuid7(), "u": user_id})
         await self._user_state_event(session, "identity.user.registered.v1", user_id,
-                                     language=language.lower(), registered_at=iso(now()))
+                                     language=language.lower(), registered_at=iso(now()), display_name=display_name)
         await self.audit(session, actor_id=user_id, actor_role="farmer", action="user.register",
                          target_type="user", target_id=str(user_id))
         return user_id

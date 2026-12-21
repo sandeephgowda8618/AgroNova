@@ -15,7 +15,8 @@ import infra  # noqa: E402
 from registry import EVENTS, SERVICES  # noqa: E402
 
 PAYLOADS: dict[str, list[str]] = {
-    "identity.user.registered.v1": ["user_id", "roles[]", "status", "language", "identity_version:int", "registered_at:ts"],
+    "identity.user.registered.v1": ["user_id", "roles[]", "status", "language", "identity_version:int", "registered_at:ts",
+                                    "display_name?"],  # RC-001
     "identity.role.changed.v1": ["user_id", "roles[]", "status", "identity_version:int", "changed_by", "reason"],
     "identity.verification.decided.v1": ["user_id", "application_id", "role", "decision:approved|rejected", "reason",
                                          "licence_expiry?:date", "categories[]?"],
