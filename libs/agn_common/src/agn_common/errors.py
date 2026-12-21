@@ -37,6 +37,22 @@ DEFAULT_MESSAGES = {
 log = get_logger(__name__)
 
 
+# Domain codes (AGN-DOC-06 §4.2). Codes listed with "422 / 429" default to 422; rate cases pass 429 explicitly.
+DOMAIN_STATUS = {
+    "AST_DOCUMENT_REJECTED": 422, "AST_RATE_LIMITED": 429,
+    "COM_ALREADY_REPORTED": 409, "COM_EDIT_WINDOW_CLOSED": 409, "COM_LIMIT_EXCEEDED": 422, "COM_SELF_VOTE": 403,
+    "COM_VERIFY_FORBIDDEN": 403,
+    "DIS_NOT_A_LEAF": 422, "DIS_POOR_QUALITY": 422, "DIS_PROMOTION_REFUSED": 409, "DIS_UNSUPPORTED_IMAGE": 415,
+    "DLR_INVALID_RADIUS": 422, "DLR_REVIEW_NOT_ELIGIBLE": 403,
+    "IDN_ACCOUNT_LOCKED": 423, "IDN_CONFIRMATION_FAILED": 403, "IDN_DUPLICATE_ACCOUNT": 409,
+    "IDN_EVIDENCE_INVALID": 422, "IDN_RESET_TOKEN_INVALID": 400, "IDN_TOKEN_EXPIRED": 401, "IDN_TOKEN_REUSED": 401,
+    "IDN_WEAK_PASSWORD": 422,
+    "MKT_ALERT_LIMIT": 409,
+    "MSG_GROUP_LIMIT": 409, "MSG_LIMIT_EXCEEDED": 422, "MSG_NOT_PERMITTED": 403, "MSG_WINDOW_CLOSED": 409,
+    "VOX_AUDIO_INVALID": 422,
+}
+
+
 class AgnError(Exception):
     """Raise anywhere in a service; rendered as the AGN-DOC-06 §4 error body."""
 
@@ -51,7 +67,7 @@ class AgnError(Exception):
         headers: dict[str, str] | None = None,
     ) -> None:
         self.code = code
-        self.http_status = http_status or PLATFORM_STATUS.get(code, 400)
+        self.http_status = http_status or PLATFORM_STATUS.get(code) or DOMAIN_STATUS.get(code, 400)
         self.message = message or DEFAULT_MESSAGES.get(code, code)
         self.details = details or []
         self.rule = rule
