@@ -150,6 +150,13 @@ services:
                   AGN_MINIO_ENDPOINT: "minio:9000", AGN_MINIO_PUBLIC_ENDPOINT: "localhost:9000",
                   AGN_MINIO_ACCESS_KEY: "${AGN_MINIO_USER:-agnminio}", AGN_MINIO_SECRET_KEY: "${AGN_MINIO_PASSWORD:-agnminio-dev-secret}"}
 
+  market-data-service:
+    <<: *service
+    profiles: [core, all]
+    environment: {SERVICE: market-data-service, PORT: "8109", AGN_SERVICE_NAME: market-data-service, AGN_GRPC_PORT: "9109",
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_market_data_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_market_data",
+                  AGN_DATAGOV_API_KEY: "${AGN_DATAGOV_API_KEY:-}"}
+
 volumes:
   pgdata: {}
   kafkadata: {}

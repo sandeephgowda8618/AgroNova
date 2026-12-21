@@ -1,0 +1,114 @@
+"""Provisional market catalogue (RC-005) -> SQL seed migrations for market-data-service and profile-service.
+
+PRD §4.4 rule: 6 commodities x 8 markets, at least 3 Karnataka markets per commodity where they qualify, the rest
+from high-volume national markets. The final list is computed from completeness after backfill (AGN-DOC-17 to
+publish it); until then this list is flagged provisional (completeness NULL). Market ids are AgroNova surrogate ids:
+the data.gov.in API reports market names, not AGMARKNET numeric ids.
+Usage: python tools/market_catalogue.py
+"""
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+# AGMARKNET commodity code -> (crop code, AGMARKNET commodity name as the API reports it)
+COMMODITIES = {78: ("tomato", "Tomato"), 23: ("onion", "Onion"), 24: ("potato", "Potato"),
+               2: ("rice", "Paddy(Dhan)(Common)"), 4: ("maize", "Maize"), 1: ("wheat", "Wheat")}
+
+# id, code, AGMARKNET market name, state name (as the API reports it), district code, lat, lon, crops
+MARKETS = [
+    (101, "KA-kolar", "Kolar", "Karnataka", "KA-KLR", 13.137, 78.129, ["tomato"]),
+    (102, "KA-chintamani", "Chintamani", "Karnataka", "KA-CKB", 13.400, 78.057, ["tomato"]),
+    (103, "KA-bangalore", "Bangalore", "Karnataka", "KA-BLU", 12.971, 77.594, ["tomato", "onion", "potato"]),
+    (104, "KA-hubli", "Hubli (Amaragol)", "Karnataka", "KA-DWD", 15.364, 75.124, ["tomato", "onion", "potato", "maize", "wheat"]),
+    (105, "KA-mysore", "Mysore (Bandipalya)", "Karnataka", "KA-MYS", 12.276, 76.682, ["tomato", "onion"]),
+    (106, "KA-davangere", "Davangere", "Karnataka", "KA-DVG", 14.464, 75.921, ["rice", "maize"]),
+    (107, "KA-haveri", "Haveri", "Karnataka", "KA-HVR", 14.793, 75.404, ["maize"]),
+    (108, "KA-raichur", "Raichur", "Karnataka", "KA-RCR", 16.205, 77.356, ["rice", "maize"]),
+    (109, "KA-gangavathi", "Gangavathi", "Karnataka", "KA-KPL", 15.432, 76.529, ["rice"]),
+    (110, "KA-shimoga", "Shimoga", "Karnataka", "KA-SMG", 13.929, 75.568, ["rice", "maize"]),
+    (111, "KA-belgaum", "Belgaum", "Karnataka", "KA-BGM", 15.850, 74.498, ["onion", "potato"]),
+    (112, "KA-hassan", "Hassan", "Karnataka", "KA-HSN", 13.007, 76.096, ["potato"]),
+    (113, "KA-mandya", "Mandya", "Karnataka", "KA-MDY", 12.524, 76.895, ["rice"]),
+    (114, "KA-gadag", "Gadag", "Karnataka", "KA-GDG", 15.432, 75.635, ["maize"]),
+    (201, "MH-lasalgaon", "Lasalgaon", "Maharashtra", "MH-NSK", 20.149, 74.233, ["onion"]),
+    (202, "MH-pimpalgaon", "Pimpalgaon", "Maharashtra", "MH-NSK", 20.166, 73.988, ["tomato", "onion"]),
+    (203, "DL-azadpur", "Azadpur", "NCT of Delhi", "DL-NW", 28.707, 77.177, ["tomato", "onion", "potato"]),
+    (204, "UP-agra", "Agra", "Uttar Pradesh", "UP-AGR", 27.177, 78.008, ["potato", "wheat"]),
+    (205, "UP-farrukhabad", "Farrukhabad", "Uttar Pradesh", "UP-FRK", 27.390, 79.580, ["potato"]),
+    (206, "MP-indore", "Indore", "Madhya Pradesh", "MP-IDR", 22.720, 75.858, ["onion", "potato", "wheat"]),
+    (207, "MP-ujjain", "Ujjain", "Madhya Pradesh", "MP-UJN", 23.180, 75.785, ["wheat"]),
+    (208, "RJ-kota", "Kota", "Rajasthan", "RJ-KOT", 25.180, 75.833, ["wheat"]),
+    (209, "PB-khanna", "Khanna", "Punjab", "PB-LDH", 30.705, 76.222, ["rice", "wheat"]),
+    (210, "HR-karnal", "Karnal", "Haryana", "HR-KNL", 29.686, 76.990, ["rice", "wheat"]),
+    (211, "AP-madanapalli", "Madanapalli", "Andhra Pradesh", "AP-ANM", 13.550, 78.503, ["tomato"]),
+    (212, "TG-nizamabad", "Nizamabad", "Telangana", "TG-NZB", 18.672, 78.094, ["rice", "maize"]),
+    (213, "BR-gulabbagh", "Gulabbagh", "Bihar", "BR-PRN", 25.778, 87.475, ["maize"]),
+    (214, "GJ-rajkot", "Rajkot", "Gujarat", "GJ-RJT", 22.303, 70.802, ["wheat"]),
+]
+
+# Districts outside Karnataka that host a market (profile-service catalogue), with local-language names.
+DISTRICTS = {
+    "MH-NSK": ("MH", {"en": "Nashik", "hi": "नाशिक"}, 20.00, 73.79),
+    "DL-NW": ("DL", {"en": "North West Delhi", "hi": "उत्तर पश्चिम दिल्ली"}, 28.71, 77.10),
+    "UP-AGR": ("UP", {"en": "Agra", "hi": "आगरा"}, 27.18, 78.01),
+    "UP-FRK": ("UP", {"en": "Farrukhabad", "hi": "फ़र्रुख़ाबाद"}, 27.39, 79.58),
+    "MP-IDR": ("MP", {"en": "Indore", "hi": "इंदौर"}, 22.72, 75.86),
+    "MP-UJN": ("MP", {"en": "Ujjain", "hi": "उज्जैन"}, 23.18, 75.78),
+    "RJ-KOT": ("RJ", {"en": "Kota", "hi": "कोटा"}, 25.18, 75.83),
+    "PB-LDH": ("PB", {"en": "Ludhiana", "hi": "लुधियाना"}, 30.90, 75.85),
+    "HR-KNL": ("HR", {"en": "Karnal", "hi": "करनाल"}, 29.69, 76.99),
+    "AP-ANM": ("AP", {"en": "Annamayya", "hi": "अन्नमय्या", "te": "అన్నమయ్య"}, 13.55, 78.50),
+    "TG-NZB": ("TG", {"en": "Nizamabad", "hi": "निज़ामाबाद", "te": "నిజామాబాద్"}, 18.67, 78.10),
+    "BR-PRN": ("BR", {"en": "Purnia", "hi": "पूर्णिया"}, 25.78, 87.47),
+    "GJ-RJT": ("GJ", {"en": "Rajkot", "hi": "राजकोट"}, 22.30, 70.80),
+}
+
+
+def q(s: str) -> str:
+    return "'" + s.replace("'", "''") + "'"
+
+
+def market_sql() -> str:
+    crop_to_id = {c: i for i, (c, _) in COMMODITIES.items()}
+    lines = ["-- Generated by tools/market_catalogue.py (provisional list, RC-005). Do not edit by hand.",
+             "INSERT INTO commodities (id, crop_code, name) VALUES"]
+    lines.append(",\n".join(f" ({i}, {q(c)}, {q(n)})" for i, (c, n) in COMMODITIES.items()) + ";")
+    lines.append("INSERT INTO markets (id, code, name, district_code, location, in_scope, completeness) VALUES")
+    lines.append(",\n".join(
+        f" ({i}, {q(code)}, {q(name)}, {q(d)}, ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography, true, NULL)"
+        for i, code, name, _, d, lat, lon, _ in MARKETS) + ";")
+    series = []
+    for i, code, *_rest, crops in MARKETS:
+        for crop in crops:
+            for measure in ("modal", "arrivals"):
+                series.append(f" ({q(f'{crop}:{code}:{measure}')}, {crop_to_id[crop]}, {i}, {q(measure.upper())})")
+    lines.append("INSERT INTO series (id, commodity_id, market_id, measure) VALUES")
+    lines.append(",\n".join(series) + ";")
+    return "\n".join(lines) + "\n"
+
+
+def district_sql() -> str:
+    rows = ",\n".join(
+        f" ({q(code)}, {q(state)}, {q(json.dumps(names, ensure_ascii=False))}::jsonb, "
+        f"ST_SetSRID(ST_MakePoint({lon}, {lat}), 4326)::geography)"
+        for code, (state, names, lat, lon) in DISTRICTS.items())
+    return ("-- Generated by tools/market_catalogue.py: districts that host an in-scope market (RC-005).\n"
+            f"INSERT INTO districts (code, state_code, names, centroid) VALUES\n{rows};\n")
+
+
+def market_names() -> dict:
+    """(state, market name) -> market id, for mapping source records (written next to the service code)."""
+    return {f"{state}|{name}": i for i, _c, name, state, *_ in MARKETS}
+
+
+if __name__ == "__main__":
+    per_crop = {c: sum(c in m[7] for m in MARKETS) for c, _ in COMMODITIES.values()}
+    assert all(n == 8 for n in per_crop.values()), per_crop
+    (ROOT / "services/market-data-service/migrations/sql/0002_seed_catalogue.sql").write_text(market_sql())
+    (ROOT / "services/profile-service/migrations/sql/0003_market_districts.sql").write_text(district_sql())
+    out = ROOT / "services/market-data-service/app/market_names.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"markets": market_names(),
+                               "commodities": {n: i for i, (_, n) in COMMODITIES.items()}}, indent=1) + "\n")
+    print(f"{len(MARKETS)} markets, {sum(len(m[7]) for m in MARKETS) * 2} series, per crop {per_crop}")

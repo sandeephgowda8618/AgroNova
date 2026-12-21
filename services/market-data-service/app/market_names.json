@@ -1,0 +1,40 @@
+{
+ "markets": {
+  "Karnataka|Kolar": 101,
+  "Karnataka|Chintamani": 102,
+  "Karnataka|Bangalore": 103,
+  "Karnataka|Hubli (Amaragol)": 104,
+  "Karnataka|Mysore (Bandipalya)": 105,
+  "Karnataka|Davangere": 106,
+  "Karnataka|Haveri": 107,
+  "Karnataka|Raichur": 108,
+  "Karnataka|Gangavathi": 109,
+  "Karnataka|Shimoga": 110,
+  "Karnataka|Belgaum": 111,
+  "Karnataka|Hassan": 112,
+  "Karnataka|Mandya": 113,
+  "Karnataka|Gadag": 114,
+  "Maharashtra|Lasalgaon": 201,
+  "Maharashtra|Pimpalgaon": 202,
+  "NCT of Delhi|Azadpur": 203,
+  "Uttar Pradesh|Agra": 204,
+  "Uttar Pradesh|Farrukhabad": 205,
+  "Madhya Pradesh|Indore": 206,
+  "Madhya Pradesh|Ujjain": 207,
+  "Rajasthan|Kota": 208,
+  "Punjab|Khanna": 209,
+  "Haryana|Karnal": 210,
+  "Andhra Pradesh|Madanapalli": 211,
+  "Telangana|Nizamabad": 212,
+  "Bihar|Gulabbagh": 213,
+  "Gujarat|Rajkot": 214
+ },
+ "commodities": {
+  "Tomato": 78,
+  "Onion": 23,
+  "Potato": 24,
+  "Paddy(Dhan)(Common)": 2,
+  "Maize": 4,
+  "Wheat": 1
+ }
+}
