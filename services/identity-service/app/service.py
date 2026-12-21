@@ -365,6 +365,17 @@ class IdentityService:
                          action="user.suspend" if suspended else "user.reactivate", target_type="user",
                          target_id=user_id, reason=reason)
 
+    async def posting_suspension(self, session: AsyncSession, user_id: str, until: datetime, reason: str) -> None:
+        """BR-COM-006 timed sanction: account stays ACTIVE (sign-in allowed); consumers block posting and messaging
+        until `until`."""
+        uid = uuid.UUID(user_id)
+        row = (await session.execute(text("SELECT status FROM users WHERE id = :u"), {"u": uid})).first()
+        if row is None or row.status == "DELETED":
+            return
+        await self._bump_version(session, uid)
+        await self._user_state_event(session, "identity.user.suspended.v1", uid, suspended=True, until=iso(until),
+                                     reason=reason)
+
     # ------------------------------------------------------------------ UC-IDN-04/05 verification
     @staticmethod
     def validate_evidence(role: str, evidence: dict[str, Any], media_ids: list[str]) -> None:

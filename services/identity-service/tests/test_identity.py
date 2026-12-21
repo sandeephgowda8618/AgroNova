@@ -199,3 +199,32 @@ def test_jwks_and_health(client):
     keys = client.get("/api/v1/auth/jwks.json").json()["keys"]
     assert keys[0]["crv"] == "Ed25519" and keys[0]["alg"] == "EdDSA"
     assert client.get("/readyz").json()["ready"] is True
+
+
+def test_community_sanction_becomes_timed_suspension(client, db):  # BR-COM-006, RC-007
+    from agn_common.db import run_tx
+    from app.consumers import moderation_handler
+
+    farmer = register(client).json()
+    handle = moderation_handler(client.app_state.identity)
+    moderator = jwt.decode(admin_token(client), options={"verify_signature": False})["sub"]
+
+    def deliver(sanction):
+        env = {"id": str(uuid.uuid4()), "time": "2026-12-21T10:00:00Z", "source": "agronova/community-service",
+               "data": {"target_type": "post", "target_id": str(uuid.uuid4()), "author_id": farmer["user_id"],
+                        "action": "hide", "sanction": sanction, "moderator_id": moderator, "reason": "spam"}}
+
+        async def go():
+            async with client.app_state.sessionmaker() as s:
+                await run_tx(s, lambda: handle(s, env))
+        client.portal.call(go)
+
+    deliver("warn")
+    deliver("suspend_24h")
+    rows = [r[0]["data"] for r in db.execute("SELECT payload FROM outbox_events WHERE event_type = "
+                                             "'identity.user.suspended.v1' ORDER BY seq")]
+    assert len(rows) == 1 and rows[0]["until"] == "2026-12-22T10:00:00Z" and rows[0]["status"] == "active"
+    assert login(client, "ravi@example.in").status_code == 200  # sign-in still allowed
+    actions = [r[0] for r in db.execute("SELECT action FROM audit_log WHERE target_id = %s ORDER BY occurred_at",
+                                        (farmer["user_id"],))]
+    assert "community.hide.warn" in actions and "community.hide.suspend_24h" in actions

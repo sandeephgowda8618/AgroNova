@@ -9,7 +9,7 @@ from agn_common.scheduler import LeaderLock
 from fastapi import FastAPI
 
 from app.api import router
-from app.consumers import audit_handler
+from app.consumers import audit_handler, moderation_handler
 from app.keys import KeyRing
 from app.mailer import Mailer
 from app.service import IdentityService
@@ -60,7 +60,8 @@ async def audit_consumer_job(app: FastAPI, stop: asyncio.Event) -> None:
     if not s.kafka_enabled:
         return
     consumer = EventConsumer(bootstrap=s.kafka_bootstrap, group_id="identity-service.platform",
-                             handlers={"platform.audit.recorded.v1": audit_handler(app.state.identity)},
+                             handlers={"platform.audit.recorded.v1": audit_handler(app.state.identity),
+                                       "community.content.moderated.v1": moderation_handler(app.state.identity)},
                              maker=app.state.sessionmaker)
     while not stop.is_set():
         try:
