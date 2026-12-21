@@ -1,3 +1,4 @@
+import os
 import pathlib
 
 import fakeredis.aioredis
@@ -34,7 +35,8 @@ def client(db_url, keys):
     from app.settings import KnowledgeSettings
 
     app = build(KnowledgeSettings(database_url=async_url(db_url), kafka_enabled=False, log_json=False, grpc_port=None,
-                                    reindex_enabled=False, model_store="/nonexistent", environment="test"))
+                                    reindex_enabled=False, environment="test",
+                                    model_store=os.environ.get("AGN_TEST_MODEL_STORE", "/nonexistent")))
     app.state.redis = app.state.redis_rl = fakeredis.aioredis.FakeRedis()
     app.state.token_verifier = keys.verifier()
     with TestClient(app) as c:

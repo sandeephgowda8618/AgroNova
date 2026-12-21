@@ -120,6 +120,43 @@ def test_hybrid_search_filters_and_retirement(client, keys):  # AGN-DOC-14 §4, 
     assert [d["document_id"] for d in listed["items"]] == [lc["document_id"]]
 
 
+def test_two_stage_rerank(client, keys):  # RC-014: ranker orders all candidates, MDL-03 re-scores the best
+    from app.models import LexicalReranker
+
+    class Recording(LexicalReranker):
+        def __init__(self, name, fixed=None):
+            self.model_version, self.fixed, self.calls = name, fixed, []
+
+        def score(self, query, passages):
+            self.calls.append(list(passages))
+            return [self.fixed(p) for p in passages] if self.fixed else super().score(query, passages)
+
+    for body in (EARLY_BLIGHT, LEAF_CURL, RICE_BLAST):
+        add(client, keys, body, ["tomato"] if body != RICE_BLAST else ["rice"])
+    k = client.app_state.knowledge
+    plain = search(client, "spots on leaves", top_k=5)
+    assert len(plain["passages"]) >= 1
+    client.app_state.knowledge.s.verify_min = 2
+    ranker = Recording("ranker@test", fixed=lambda p: 1.0 if "blast" in p.lower() else 0.1)  # prefers blast
+    verifier = Recording("verifier@test", fixed=lambda p: 0.42)
+    old = k.ranker, k.reranker
+    k.ranker, k.reranker = ranker, verifier
+    try:
+        r = search(client, "spots on leaves", top_k=1)
+        n_candidates = len(ranker.calls[0])
+        assert n_candidates > 2 and len(verifier.calls) == 1 and len(verifier.calls[0]) == 2  # max(top_k, verify_min)
+        assert all("blast" in p.lower() for p in verifier.calls[0][:1])  # verifier sees the ranker's best first
+        assert len(r["passages"]) == 1 and r["passages"][0]["rerank_score"] == 0.42  # scores come from MDL-03
+        assert "blast" in r["passages"][0]["text"].lower()
+        ranker.calls.clear()
+        verifier.calls.clear()
+        search(client, "spots on leaves", top_k=30)  # depth ≥ candidates: MDL-03 scores everything, no ranker pass
+        assert ranker.calls == [] and len(verifier.calls[0]) == n_candidates
+    finally:
+        k.ranker, k.reranker = old
+        k.s.verify_min = 5
+
+
 def test_near_duplicates_keep_newer_document(client, keys, db):  # AGN-DOC-14 §3 stage 6
     old = add(client, keys, LEAF_CURL, ["tomato"], published=date(2019, 1, 1))
     new = add(client, keys, LEAF_CURL, ["tomato"], published=date(2025, 1, 1), title="Leaf curl advisory 2025")

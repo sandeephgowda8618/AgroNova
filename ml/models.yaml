@@ -35,6 +35,17 @@ models:
     quantisation: int8-dynamic
     convert: optimum_onnx_int8_reranker
     service: knowledge-service
+  - id: mmarco-mminilm-l12         # MDL-03 first stage (RC-014): ranks the candidates; bge-reranker-v2-m3 re-scores the top
+    version: 1.0.0
+    repo: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+    revision: 1427fd652930e4ba29e8149678df786c240d8825
+    allow: [onnx/model.onnx, config.json, tokenizer.json, tokenizer_config.json, special_tokens_map.json, README.md]
+    licence: Apache-2.0           # weights; trained on mMARCO (MS MARCO terms: see RC-014)
+    gated: false
+    format: onnx
+    quantisation: int8-dynamic
+    convert: onnx_int8
+    service: knowledge-service
   - id: whisper-small-ct2          # MDL-04E (CTranslate2 conversion of openai/whisper-small, RC-012)
     version: 1.0.0
     repo: Systran/faster-whisper-small
@@ -85,7 +96,7 @@ models:
     version: 1.0.0
     repo: ai4bharat/indictrans2-en-indic-dist-200M
     revision: 2cfd0a20057756d756bf3e53528f492afc52f91a
-    allow: [model.safetensors, "*.json", "*.model", "*.py", "dict.*", README.md, LICENSE]
+    allow: [model.safetensors, "*.json", model.SRC, model.TGT, "*.py", README.md, LICENSE]  # tokenizer: model.SRC/TGT + dict.*.json
     licence: MIT
     gated: true
     format: safetensors
@@ -96,7 +107,7 @@ models:
     version: 1.0.0
     repo: ai4bharat/indictrans2-indic-en-dist-200M
     revision: d66a2122ad6d28184f3dc3797b652bd80ae3f65f
-    allow: [model.safetensors, "*.json", "*.model", "*.py", "dict.*", README.md, LICENSE]
+    allow: [model.safetensors, "*.json", model.SRC, model.TGT, "*.py", README.md, LICENSE]  # tokenizer: model.SRC/TGT + dict.*.json
     licence: MIT
     gated: true
     format: safetensors

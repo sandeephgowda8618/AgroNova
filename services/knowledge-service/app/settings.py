@@ -6,7 +6,8 @@ class KnowledgeSettings(ServiceSettings):
     grpc_port: int | None = 9105
     model_store: str = "ml/models"
     embedding_model: str = "bge-m3"  # MDL-02
-    reranker_model: str = "bge-reranker-v2-m3"  # MDL-03
+    reranker_model: str = "bge-reranker-v2-m3"  # MDL-03: calibrated scores (gate, Score RPC, rerank_score)
+    ranker_model: str = "mmarco-mminilm-l12"  # RC-014 first stage: orders the candidates, ~7× faster than MDL-03
     media_grpc_target: str = "media-service:9115"
     # AGN-DOC-14 §3–4
     chunk_tokens: int = 350
@@ -16,10 +17,12 @@ class KnowledgeSettings(ServiceSettings):
     candidates: int = 50
     rrf_k: int = 60
     fused_keep: int = 30
-    # RC-014: MDL-03 on CPU needs ~7 s for 30 × 512 tokens; depth, length and threads are tunable (AGN-DOC-14 §13).
-    rerank_top: int = 20
-    rerank_max_tokens: int = 320
+    # AGN-DOC-14 §4: 30 candidates × 512 tokens. RC-014: the first-stage ranker scores all of them (~0.45 s on CPU);
+    # MDL-03 re-scores only the best max(verify_min, top_k), so returned scores stay on its calibrated scale.
+    rerank_top: int = 30
+    rerank_max_tokens: int = 512
     rerank_threads: int = 4
+    verify_min: int = 5
     dedupe_jaccard: float = 0.9
     review_age_years: int = 10  # BR-AST-005 (ast.corpus.review_age)
     ocr_min_chars: int = 50

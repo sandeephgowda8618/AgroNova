@@ -1,0 +1,48 @@
+{
+  "model_id": "indic-parler-tts",
+  "version": "1.0.0",
+  "source": {
+    "repo": "ai4bharat/indic-parler-tts",
+    "revision": "660bc53c64ae83150613264111708a0465211237",
+    "files": [
+      "README.md",
+      "config.json",
+      "generation_config.json",
+      "model.safetensors",
+      "preprocessor_config.json",
+      "special_tokens_map.json",
+      "tokenizer.json",
+      "tokenizer.model",
+      "tokenizer_config.json"
+    ]
+  },
+  "sha256": {
+    "README.md": "48f22f1d8db473abdcecdba448e24fef0fee26810beb38ccb3d4f1bff4b47652",
+    "config.json": "14b8b2352e854758fc2c6ad8bf72fb8330a8361cdcf79d7eb52a3f665e904cd2",
+    "generation_config.json": "86d035c0fd9589d60fb763aad1feafeee2040fb9cf51515a0144816cec4d029d",
+    "model.safetensors": "c68daecb60f80c8f1faf0a6d2e6ddd6de8e224fb19750f3e9a33bca43c552c90",
+    "preprocessor_config.json": "c7d295758ce5777d6d88fef1996e94adc8ef3e2237ddfc5ecc24d1407aaddd7d",
+    "special_tokens_map.json": "4859e5dbde90e059988a0a2136d8df3f2773d4d2fc4c4543690028f0b2166e7f",
+    "tokenizer.json": "8b5f3a5080f95e5333930b57181cd2a9bf387632bd7b277af5d4fea59acb58de",
+    "tokenizer.model": "bc8fa773221597d09cfadb23a2b1bd717488a0481505469ea56d42cb044de9b5",
+    "tokenizer_config.json": "47baa70cba964a32daa581a4af50b4f2c77edaa18bec2257660133ab204ca36f"
+  },
+  "installed": {
+    "README.md": 24886,
+    "config.json": 7338,
+    "generation_config.json": 223,
+    "model.safetensors": 3751321772,
+    "preprocessor_config.json": 206,
+    "special_tokens_map.json": 552,
+    "tokenizer.json": 10272460,
+    "tokenizer.model": 1795391,
+    "tokenizer_config.json": 990
+  },
+  "licence": "Apache-2.0",
+  "training_data_terms": "see model card",
+  "gated": true,
+  "format": "safetensors",
+  "quantisation": "fp32",
+  "service": "speech-language-service",
+  "smoke": "files present"
+}

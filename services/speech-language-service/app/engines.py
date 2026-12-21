@@ -26,7 +26,10 @@ class Unavailable(Exception):
 
 
 def model_dir(store: str, model_id: str) -> Path:
-    return Path(store) / model_id / "current"
+    """The installed version's own directory (the `current` link resolved): models loaded with trust_remote_code get
+    their module name from the directory, so two models must never share the name `current`."""
+    link = Path(store) / model_id / "current"
+    return link.resolve() if link.exists() else link
 
 
 def model_version(path: Path, fallback: str) -> str:
@@ -178,6 +181,9 @@ class IndicTrans2:
         torch.set_num_threads(self.threads)
         tok = AutoTokenizer.from_pretrained(str(path), trust_remote_code=True)
         model = AutoModelForSeq2SeqLM.from_pretrained(str(path), trust_remote_code=True).eval()
+        # IndicTrans2's remote code reads the KV cache as legacy tuples; without this, transformers ≥ 4.5x hands it a
+        # Cache object and generation fails (or, with use_cache=False, runs ~6× slower). Output verified identical.
+        model._supports_default_dynamic_cache = lambda: False
         try:
             from IndicTransToolkit.processor import IndicProcessor
             proc = IndicProcessor(inference=True)

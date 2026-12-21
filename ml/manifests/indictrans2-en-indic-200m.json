@@ -1,0 +1,57 @@
+{
+  "model_id": "indictrans2-en-indic-200m",
+  "version": "1.0.0",
+  "source": {
+    "repo": "ai4bharat/indictrans2-en-indic-dist-200M",
+    "revision": "2cfd0a20057756d756bf3e53528f492afc52f91a",
+    "files": [
+      "LICENSE",
+      "README.md",
+      "config.json",
+      "configuration_indictrans.py",
+      "dict.SRC.json",
+      "dict.TGT.json",
+      "generation_config.json",
+      "model.safetensors",
+      "modeling_indictrans.py",
+      "special_tokens_map.json",
+      "tokenization_indictrans.py",
+      "tokenizer_config.json"
+    ]
+  },
+  "sha256": {
+    "LICENSE": "383258420065a19d9fef0daf00d10792d3f8a5ccf783d94a91f5d6755386615b",
+    "README.md": "facd405782577b68ec1b0703fe42e947009c05a2387d5d70ab1f74d2d4a387f3",
+    "config.json": "1429519f3b36f8bab631ed632b328a3422c19c4225c825dcde27c545746f475e",
+    "configuration_indictrans.py": "d7e4ce84efacc18981228f5071b00dba6e3bf165f8ea7bcc8ecdada8942e1a52",
+    "dict.SRC.json": "c6f65113581422c8777991d3770123c63447fe63dc5f3e8f4187eeff7553a689",
+    "dict.TGT.json": "f7817850c9e4b99c59fad57d0611c7720f1921f215e6f247cf25d52eff7f1146",
+    "generation_config.json": "6c8b29ae72e680d5a2d9e849567f6f556d3f4e9bbd42434964a646f49b556972",
+    "model.safetensors": "0039e4304e9889acc5c8350a193311d07aa5399b6d9fb0445e8fde19e3533bb5",
+    "modeling_indictrans.py": "99a90c287f959ad4ad30c2dcfbd0bb0675e8658d6d40c1db3a218615a08f706f",
+    "special_tokens_map.json": "9046da57c270c8e74d0f38832b4adce269c9d914ef21d2a0925e7772152dd793",
+    "tokenization_indictrans.py": "35396cf65b9fdc21379f8bc12cd658eec32fbe5de87a25fa5f4df190c5ffc4e3",
+    "tokenizer_config.json": "283f76ffdd7e553ec7f108ad8eeb0124052db4bdadd924b3c291c591c8dd6625"
+  },
+  "installed": {
+    "LICENSE": 1128,
+    "README.md": 4595,
+    "config.json": 1371,
+    "configuration_indictrans.py": 14155,
+    "dict.SRC.json": 645314,
+    "dict.TGT.json": 3390440,
+    "generation_config.json": 163,
+    "model.safetensors": 1098427592,
+    "modeling_indictrans.py": 79786,
+    "special_tokens_map.json": 96,
+    "tokenization_indictrans.py": 8044,
+    "tokenizer_config.json": 1106
+  },
+  "licence": "MIT",
+  "training_data_terms": "see model card",
+  "gated": true,
+  "format": "safetensors",
+  "quantisation": "fp32",
+  "service": "speech-language-service",
+  "smoke": "files present"
+}

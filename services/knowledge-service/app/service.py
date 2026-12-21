@@ -51,8 +51,9 @@ def vec(v: np.ndarray) -> str:
 
 class KnowledgeService:
     def __init__(self, settings: KnowledgeSettings, embedder: Embedder, reranker: Reranker,
-                 fetch_media: MediaFetcher | None = None) -> None:
+                 fetch_media: MediaFetcher | None = None, ranker: Reranker | None = None) -> None:
         self.s, self.embedder, self.reranker, self.fetch_media = settings, embedder, reranker, fetch_media
+        self.ranker = ranker  # RC-014 first stage; None → MDL-03 scores every candidate
 
     # ------------------------------------------------------------------ index versions
     async def ensure_active_version(self, session: AsyncSession) -> uuid.UUID:
@@ -236,8 +237,15 @@ class KnowledgeService:
         # RC-014: each passage is scored with the query in its own language (q_en for English passages, q_orig for
         # passages in the user's language); cross-lingual pairs score far lower on MDL-03 and would fail the gate.
         queries = [q_orig if rows[c].language == language else q_en for c in top]
+        keep = max(1, min(top_k or 5, 30))
+        if self.ranker is not None and len(top) > max(keep, self.s.verify_min):
+            # RC-014 cascade: the fast ranker orders all candidates; MDL-03 re-scores the best ones, so every returned
+            # rerank_score is on MDL-03's calibrated scale (the assistant's relevance gate depends on it).
+            first = await asyncio.to_thread(self.ranker.score, queries, [rows[c].text for c in top])
+            best = sorted(range(len(top)), key=lambda i: first[i], reverse=True)[:max(keep, self.s.verify_min)]
+            top, queries = [top[i] for i in best], [queries[i] for i in best]
         scores = await asyncio.to_thread(self.reranker.score, queries, [rows[c].text for c in top])
-        order = sorted(zip(top, scores, strict=True), key=lambda x: x[1], reverse=True)[:max(1, min(top_k or 5, 30))]
+        order = sorted(zip(top, scores, strict=True), key=lambda x: x[1], reverse=True)[:keep]
         return {"index_version": await self.version_number(session, vid), "passages": [
             {"chunk_id": str(cid), "document_id": str(rows[cid].document_id), "text": rows[cid].text,
              "title": rows[cid].title, "publisher": rows[cid].publisher, "section": rows[cid].section or "",

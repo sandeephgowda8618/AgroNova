@@ -77,7 +77,7 @@ def _copy_tokenizer(src: Path, out: Path) -> None:
 
 
 def convert_onnx_int8(src: Path, out: Path, spec: dict) -> None:
-    """BGE-M3 ships an fp32 ONNX graph; int8 dynamic quantisation per AGN-DOC-12 §3."""
+    """BGE-M3 and the mMiniLM ranker ship an fp32 ONNX graph; int8 dynamic quantisation per AGN-DOC-12 §3."""
     from onnxruntime.quantization import QuantType, quantize_dynamic
     quantize_dynamic(str(src / "onnx" / "model.onnx"), str(out / "model.onnx"), weight_type=QuantType.QInt8,
                      use_external_data_format=False)
@@ -161,6 +161,26 @@ def smoke(spec: dict, out: Path) -> str:
         import numpy as np
         res = sess.run(None, {k: np.array(v, dtype=np.int64) for k, v in feed.items() if k in names})
         return f"out {_digest(res[0].ravel()[:8])} shape {list(res[0].shape)}"
+    if kind == "mmarco-mminilm-l12":  # the ranker must put the relevant passage first, in English and in Hindi
+        import numpy as np
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        tok = Tokenizer.from_file(str(out / "tokenizer.json"))
+        sess = ort.InferenceSession(str(out / "model.onnx"), providers=["CPUExecutionProvider"])
+        names = {i.name for i in sess.get_inputs()}
+
+        def logit(q: str, p: str) -> float:
+            enc = tok.encode(q, p)
+            feed = {"input_ids": [enc.ids], "attention_mask": [enc.attention_mask], "token_type_ids": [enc.type_ids]}
+            return float(sess.run(None, {k: np.array(v, dtype=np.int64) for k, v in feed.items() if k in names})[0].ravel()[0])
+        cases = [("what spreads tomato leaf curl", "Whiteflies spread the tomato leaf curl virus.",
+                  "Irrigate wheat three weeks after sowing."),
+                 ("टमाटर में पत्ती मोड़ने वाला रोग कौन फैलाता है", "सफेद मक्खी टमाटर में पत्ती मोड़ने वाला विषाणु फैलाती है।",
+                  "गेहूं की बुवाई के तीन सप्ताह बाद सिंचाई करें।")]
+        margins = [logit(q, good) - logit(q, bad) for q, good, bad in cases]
+        if min(margins) <= 0:
+            raise RuntimeError(f"ranker ordering failed: margins {margins}")
+        return "margins " + ", ".join(f"{m:.2f}" for m in margins)
     if kind == "whisper-small-ct2":
         import numpy as np
         from faster_whisper import WhisperModel
@@ -181,6 +201,27 @@ def smoke(spec: dict, out: Path) -> str:
         q, mean = pipe.predict_quantiles(torch.arange(60, dtype=torch.float32)[None], prediction_length=7,
                                          quantile_levels=[0.1, 0.5, 0.9])
         return f"median {_digest(mean[0].numpy())}"
+    if kind.startswith("indictrans2"):  # load the tokenizer and model and translate one sentence
+        import torch
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+        src, tgt = ("eng_Latn", "hin_Deva") if "en-indic" in kind else ("hin_Deva", "eng_Latn")
+        text = "Water the field in the evening." if src == "eng_Latn" else "शाम को खेत में पानी दें।"
+        tok = AutoTokenizer.from_pretrained(str(out), trust_remote_code=True)
+        model = AutoModelForSeq2SeqLM.from_pretrained(str(out), trust_remote_code=True).eval()
+        model._supports_default_dynamic_cache = lambda: False  # legacy KV cache, as in speech-language-service
+        enc = tok([f"{src} {tgt} {text}"], return_tensors="pt")
+        with torch.inference_mode():
+            ids = model.generate(**enc, num_beams=1, max_length=64)
+        with tok.as_target_tokenizer():
+            res = tok.batch_decode(ids, skip_special_tokens=True)[0]
+        if not res.strip():
+            raise RuntimeError("empty translation")
+        return f"translated {len(res)} chars"
+    if kind == "indic-conformer-600m":
+        names = {p.name for p in out.iterdir()}
+        if not names & {"model.onnx", "assets"} and not any(n.endswith(".onnx") for n in names):
+            raise RuntimeError(f"no ONNX weights in {sorted(names)[:10]}")
+        return f"{len(names)} files"
     return "files present"
 
 

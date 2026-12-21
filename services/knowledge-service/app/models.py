@@ -141,11 +141,16 @@ class LexicalReranker:
         return out
 
 
-def load(store: str, embedding_id: str, reranker_id: str, rerank_max_tokens: int = 512,
-         rerank_threads: int = 2) -> tuple[Embedder, Reranker]:
+def load(store: str, embedding_id: str, reranker_id: str, rerank_max_tokens: int = 512, rerank_threads: int = 2,
+         ranker_id: str | None = None) -> tuple[Embedder, Reranker, Reranker | None]:
+    """Embedder, MDL-03 reranker and the optional first-stage ranker (RC-014); None when the ranker is not installed,
+    in which case MDL-03 scores every candidate."""
     root = Path(store)
     emb_path, rr_path = root / embedding_id / "current", root / reranker_id / "current"
     embedder = OnnxEmbedder(emb_path) if (emb_path / "model.onnx").exists() else HashEmbedder()
     reranker = (OnnxReranker(rr_path, max_len=rerank_max_tokens, threads=rerank_threads)
                 if (rr_path / "model.onnx").exists() else LexicalReranker())
-    return embedder, reranker
+    rk_path = root / ranker_id / "current" if ranker_id else None
+    ranker = (OnnxReranker(rk_path, max_len=rerank_max_tokens, threads=rerank_threads)
+              if rk_path is not None and (rk_path / "model.onnx").exists() else None)
+    return embedder, reranker, ranker
