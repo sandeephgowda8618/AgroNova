@@ -102,11 +102,14 @@ def test_app_error_envelope_roles_and_request_id(signing_key):
         farmer = {"Authorization": f"Bearer {token(key, ['farmer'])}"}
         assert c.get("/api/v1/expert-only", headers=farmer).status_code == 403
         admin = {"Authorization": f"Bearer {token(key, ['admin'])}"}
-        assert c.get("/api/v1/expert-only", headers=admin).status_code == 200
+        expert = {"Authorization": f"Bearer {token(key, ['expert'])}"}
+        # AGN-DOC-06 §5 / AGN-DOC-20 matrix: administrators call every User endpoint, not named-role ones
+        assert c.get("/api/v1/expert-only", headers=admin).status_code == 403
+        assert c.get("/api/v1/expert-only", headers=expert).status_code == 200
         assert c.get("/nope").json()["error"]["code"] == "PLT_NOT_FOUND"
         assert c.get("/health/live").json()["status"] == "ok"
         body = c.get("/metrics").content.decode()
-        assert 'http_server_requests_total{method="GET",route="/api/v1/expert-only",service="test",status="200"}' in body
+        assert 'http_server_requests_total{method="GET",route="/api/v1/expert-only",service="test",status="403"}' in body
         assert "health_ready" in body and "http_server_request_duration_seconds_bucket" in body
 
 
