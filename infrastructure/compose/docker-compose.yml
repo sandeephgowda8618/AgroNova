@@ -227,6 +227,15 @@ services:
                   AGN_MODEL_STORE: /models, AGN_REPLICA_ID: disease-1,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_disease_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_disease"}
 
+  forecasting-service:
+    <<: *service
+    build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: forecasting-service}}
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: forecasting-service, PORT: "8110", AGN_SERVICE_NAME: forecasting-service, AGN_MODEL_STORE: /models,
+                  AGN_MARKET_GRPC_TARGET: "market-data-service:9109",
+                  AGN_DATABASE_URL: "postgresql+asyncpg://agn_forecasting_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_forecasting"}
+
 volumes:
   pgdata: {}
   kafkadata: {}

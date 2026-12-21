@@ -454,7 +454,8 @@ def latency_p95(path: Path, rows: list[dict], n: int = 120) -> float:
 def log_mlflow(arch: str, version: str, metrics: dict, thresholds: dict, temperature: float, audit_info: dict) -> str:
     try:
         import mlflow
-        mlflow.set_tracking_uri(f"file://{ROOT / 'ml' / 'runs'}")
+        (ROOT / "ml" / "runs").mkdir(parents=True, exist_ok=True)
+        mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'ml' / 'runs' / 'mlflow.db'}")
         mlflow.set_experiment("leaf-classifier")
         with mlflow.start_run(run_name=f"{arch}-{version}") as run:
             params = {"arch": arch, "version": version, "manifest_sha": audit_info["manifest_sha"], "seed": SEED,

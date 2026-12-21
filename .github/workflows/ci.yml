@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service, llm-inference-service, knowledge-service, speech-language-service, disease-service]
+        service: [identity-service, profile-service, media-service, market-data-service, community-service, dealer-service, messaging-service, notification-service, llm-inference-service, knowledge-service, speech-language-service, disease-service, forecasting-service]
     steps:
       - uses: actions/checkout@v4
       - run: |
