@@ -1,0 +1,31 @@
+{
+  "version": "0.1.0",
+  "_review": "pending: machine-translated with MDL-05 by tools/translate_templates.py; native-speaker review required (RC-020, RC-040)",
+  "entries": [
+    {
+      "id": "price.latest",
+      "en": "The modal price of {{crop}} at {{place}} was Rs {{modal}} per quintal on {{date}} (range Rs {{min}} to {{max}}).",
+      "slots": {
+        "crop": "crop",
+        "place": "place",
+        "modal": "number",
+        "date": "date",
+        "min": "number",
+        "max": "number"
+      },
+      "hi": "{{place}} पर {{crop}} का मॉडल मूल्य {{date}} (रुपये {{min}} से {{max}} तक) पर रुपये {{modal}} प्रति क्विंटाल था।",
+      "kn": "{{place}} ನಲ್ಲಿ {{crop}} ನ ಮಾದರಿ ಬೆಲೆ {{date}} ನಲ್ಲಿ ಪ್ರತಿ ಕ್ವಿಂಟಲ್ಗೆ ರೂ. {{modal}} ಆಗಿತ್ತು (ರೂ. {{min}} ನಿಂದ {{max}} ವರೆಗೆ).",
+      "te": "{{place}} వద్ద {{crop}} మోడల్ ధర {{date}} పై క్వింటాల్కు రూ. {{modal}} (రూ. {{min}} నుండి {{max}} వరకు).",
+      "ta": "{{place}} இல் {{crop}} இன் மாதிரி விலை {{date}} இல் ஒரு குவிண்டாலுக்கு ரூ. {{modal}} ஆக இருந்தது (வரம்பு ரூ. {{min}} முதல் {{max}} வரை)."
+    },
+    {
+      "id": "price.stale",
+      "en": "This price is older than two trading days.",
+      "slots": {},
+      "hi": "यह कीमत दो कारोबारी दिनों से भी पुरानी है।",
+      "kn": "ಈ ಬೆಲೆ ಎರಡು ವಹಿವಾಟಿನ ದಿನಗಳಿಗಿಂತ ಹಳೆಯದಾಗಿದೆ.",
+      "te": "ఈ ధర రెండు ట్రేడింగ్ రోజుల కంటే పాతది.",
+      "ta": "இந்த விலை இரண்டு வர்த்தக நாட்களை விட பழையது."
+    }
+  ]
+}

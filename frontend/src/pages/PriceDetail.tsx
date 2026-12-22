@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
+import { FieldConditions } from '@/components/FieldConditions'
 import { PriceChart } from '@/components/PriceChart'
 import { Change } from '@/components/PriceTile'
 import { ErrorNote, Field, Notice, PageHeader, Segmented, Spinner } from '@/components/ui'
@@ -86,6 +87,8 @@ export default function PriceDetail() {
             {history.data && <p className="text-sm text-pewter">{history.data.attribution}</p>}
           </div>
         </section>
+
+        <FieldConditions market={market} crop={crop} />
 
         <AlertForm crop={crop} market={market} current={p?.modal} />
       </div>

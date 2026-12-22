@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from agn_common import metrics
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger
+from agn_common.resilience import start_detached
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -206,6 +207,9 @@ class AssistantService:
                 await emit("done", {"turn_id": str(turn_id), "model_version": model_version,
                                     "citations_count": len(state.get("citations") or []), "outcome": state["outcome"].lower(),
                                     "audio_url": f"/api/v1/assistant/turns/{turn_id}/audio"})
+                answer = " ".join(state.get("answer") or [])
+                if req.get("input_mode") == "VOICE" and answer:  # asked by voice: likely listened to (FR-VOX-004)
+                    start_detached(self._prepare_audio(turn_id, answer, req["language"]))
             metrics.ASSISTANT_ANSWERS.labels(state["outcome"], req["language"]).inc()
             log.info("turn_done", turn_id=str(turn_id), outcome=state.get("outcome"), route=state.get("route"),
                      latency_ms=latency, calls=state.get("calls"))
@@ -248,26 +252,25 @@ class AssistantService:
                 {"s": req["session_id"], "t": req["question"][:120]})
 
     # ------------------------------------------------------------------ spoken answer (API-04-006)
-    async def audio(self, session: AsyncSession, turn_id: str, user_id: str) -> dict:
+    async def audio(self, session: AsyncSession, turn_id: str, user_id: str, part: int = 0) -> dict:
         t = await self.owned_turn(session, turn_id, user_id)
         if not t.answer_text:
             raise AgnError("PLT_NOT_FOUND", "This turn has no answer to read aloud.")
-        key = f"agn:ast:audio:{t.id}"
+        # Not cached here: the answer carries a signed URL that expires (AGN-DOC-20). speech-language-service caches
+        # the recording itself by its text, so asking again is quick and always returns a fresh URL (RC-035).
         try:
-            if cached := await self.redis.get(key):
-                return json.loads(cached)
-        except Exception:
-            pass
-        try:
-            out = await self.clients.synthesize(t.answer_text, t.question_language.lower())
+            out = await self.clients.synthesize(t.answer_text, t.question_language.lower(), part)
         except G.Unavailable as exc:
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "Spoken answers are unavailable right now.") from exc
-        out = {"turn_id": str(t.id), **out}
+        return {"turn_id": str(t.id), **out}
+
+    async def _prepare_audio(self, turn_id: uuid.UUID, answer: str, language: str) -> None:
+        """Start the spoken answer as soon as a voice question is answered (RC-035): its first chunk is often ready
+        before the farmer taps Listen, and speech-language-service reads ahead through the rest. Best effort."""
         try:
-            await self.redis.set(key, json.dumps(out), ex=7 * 86400)
-        except Exception:
-            pass
-        return out
+            await self.clients.synthesize(answer, language.lower(), 0)  # cached by speech-language-service
+        except Exception as exc:  # noqa: BLE001 - the Listen request will try again and report it
+            log.info("audio_prepare_failed", turn_id=str(turn_id), error=type(exc).__name__)
 
     async def owned_turn(self, session: AsyncSession, turn_id: str, user_id: str):
         try:

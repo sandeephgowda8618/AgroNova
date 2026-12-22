@@ -56,12 +56,13 @@ def clients(app: FastAPI):
                                                           use_glossary=True))
         return r.text
 
-    async def synthesize(text_: str, language: str) -> dict:
+    async def synthesize(text_: str, language: str, part: int = 0) -> dict:
         from agn_proto.agronova.speech.v1 import speech_pb2 as sp
         from agn_proto.agronova.speech.v1 import speech_pb2_grpc as spg
         c = client("speech-language-service", s.speech_grpc_target, spg.SpeechStub)
-        r = await c.call("Synthesize", sp.SynthesizeRequest(text=text_, language=language))
-        return {"media_id": r.media_id, "duration_s": round(r.duration_s, 2), "model_version": r.model_version}
+        r = await c.call("Synthesize", sp.SynthesizeRequest(text=text_, language=language, part=part))
+        return {"media_id": r.media_id, "duration_s": round(r.duration_s, 2), "model_version": r.model_version,
+                "part": r.part, "parts": r.parts, "text": r.text, "audio_url": r.audio_url}
 
     return get_image, search, translate, synthesize
 

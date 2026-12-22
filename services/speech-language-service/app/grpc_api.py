@@ -36,8 +36,10 @@ class SpeechServicer(pbg.SpeechServicer):
 
     async def Synthesize(self, request, context):
         try:
-            r = await self.speech.synthesize(request.text, request.language, request.voice or None)
+            part = request.part if request.HasField("part") else None
+            r = await self.speech.synthesize(request.text, request.language, request.voice or None, part)
         except AgnError as exc:
             await raise_grpc(context, exc)
             return
-        return pb.SynthesizeResponse(media_id=r["media_id"], duration_s=r["duration_s"], model_version=r["model_version"])
+        return pb.SynthesizeResponse(media_id=r["media_id"], duration_s=r["duration_s"], model_version=r["model_version"],
+                                     part=r["part"], parts=r["parts"], text=r["text"], audio_url=r.get("audio_url", ""))

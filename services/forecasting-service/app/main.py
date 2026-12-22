@@ -84,7 +84,8 @@ async def training_job(app: FastAPI, stop: asyncio.Event) -> None:
 
 
 async def drift_job(app: FastAPI, stop: asyncio.Event) -> None:
-    """FR-MKT-013: daily drift check; drifted series retrain at most once a day."""
+    """FR-MKT-013: daily drift check; drifted series retrain at most once a day. RC-039: an incremental run of the
+    series with new prices (after the 20:30 and 23:30 ingestions) goes first."""
     s: ForecastSettings = app.state.settings
     if not s.training_enabled:
         return
@@ -94,6 +95,13 @@ async def drift_job(app: FastAPI, stop: asyncio.Event) -> None:
         if not await lock.acquire():
             continue
         try:
+            if s.incremental_enabled:  # RC-039: the series that received new prices since their last run
+                try:
+                    async with app.state.sessionmaker() as session, session.begin():
+                        run = await f.start_run(session, "INCREMENTAL")
+                    await f.execute_run(run["run_id"], incremental=True)
+                except Exception as exc:
+                    log.error("incremental_run_failed", error=repr(exc))
             await f.retrain_drifted()
         except Exception as exc:
             log.error("drift_check_failed", error=repr(exc))

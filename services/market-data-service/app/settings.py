@@ -17,3 +17,5 @@ class MarketSettings(ServiceSettings):
     alert_hysteresis: float = 0.02
     stale_after_trading_days: int = 2  # BR-MKT-003
     forecast_outdated_days: int = 14  # BR-MKT-005
+    covariates_enabled: bool = True  # RC-038: Open-Meteo forecast + ERA5 refresh, SoilGrids once per market
+    covariates_schedule_ist: list[str] = ["05:30"]

@@ -92,6 +92,18 @@ models:
     quantisation: fp32
     convert: none
     service: speech-language-service
+  - id: indic-conformer-600m-int8  # MDL-04 encoder in dynamic INT8, CTC path only (RC-036)
+    version: 1.0.0
+    repo: ai4bharat/indic-conformer-600m-multilingual
+    revision: 2a77d305038dfc502fd9464e7d028b90381976cb
+    from_installed: indic-conformer-600m  # quantised from the installed checkpoint: nothing is downloaded
+    allow: ["*"]
+    licence: MIT
+    gated: true
+    format: onnx
+    quantisation: int8
+    convert: conformer_int8
+    service: speech-language-service
   - id: indictrans2-en-indic-200m  # MDL-05
     version: 1.0.0
     repo: ai4bharat/indictrans2-en-indic-dist-200M
@@ -130,4 +142,16 @@ models:
     format: safetensors
     quantisation: fp32
     convert: none
+    service: speech-language-service
+  - id: indic-parler-tts-codec     # MDL-06 audio codec (DAC 44 kHz decoder) as ONNX (RC-035)
+    version: 1.0.0
+    repo: ai4bharat/indic-parler-tts
+    revision: 660bc53c64ae83150613264111708a0465211237
+    from_installed: indic-parler-tts  # the codec weights are in the installed checkpoint: nothing is downloaded
+    allow: [model.safetensors, config.json]
+    licence: Apache-2.0
+    gated: true
+    format: onnx
+    quantisation: fp32
+    convert: parler_codec_onnx
     service: speech-language-service

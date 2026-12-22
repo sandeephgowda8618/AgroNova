@@ -1,6 +1,8 @@
 """SVC-10 forecasting-service (AGN-DOC-17 §6–§11): series registry, training runs, per-series selection and
 publication (Q-MKT-011), dealer demand signals (Q-MKT-012, Q-MKT-013) and drift-triggered retraining."""
 import asyncio
+import gc
+import hashlib
 import json
 import math
 import uuid
@@ -9,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from agn_common.errors import AgnError
 from agn_common.logging import get_logger
 from agn_common.outbox import add_event
@@ -26,6 +29,9 @@ UNIT = {"PRICE": "Rs/quintal", "ARRIVAL": "tonnes", "DEMAND": "inquiries"}
 
 # (series_id, granularity, from, to, measure) → [(period ISO date, value or None)]
 SeriesFetcher = Callable[[str, str, date, date, str], Awaitable[list[tuple[str, float | None]]]]
+
+
+WEATHER_MEASURES = ("rain", "temp_max", "et0", "soil_moisture")  # RC-039, market-data-service GetSeries measures
 
 
 def iso(d: datetime | None) -> str | None:
@@ -164,8 +170,51 @@ class ForecastService:
         points = [p for p in points if date.fromisoformat(p[0]) <= end]
         return [p[0] for p in points], [p[1] for p in points]
 
-    async def execute_run(self, run_id: str, series_ids: list[str] | None = None, today: date | None = None) -> str:
-        """FR-MKT-009 … 013: every in-scope series and granularity is backtested, selected and published."""
+    async def weather(self, series_id: str, gran: str, periods: list[str]) -> np.ndarray | None:
+        """RC-039: rain, highest temperature, evaporation and topsoil moisture at the series' market for each period and
+        the next one (n + 1 rows; NaN where missing), from market-data-service GetSeries; None when there is none."""
+        if not self.s.weather_enabled or not periods:
+            return None
+        last = date.fromisoformat(periods[-1])
+        to = add_periods(last, 1, gran) + timedelta(days=6 if gran == "WEEKLY" else 27)
+        cols = []
+        try:
+            for measure in WEATHER_MEASURES:
+                pts = dict(await self.fetch(series_id, gran.lower(), date.fromisoformat(periods[0]), to, measure))
+                nxt = add_periods(last, 1, gran).isoformat()
+                cols.append([np.nan if pts.get(p) is None else float(pts[p]) for p in [*periods, nxt]])
+        except Exception as exc:  # weather is an enrichment: without it the series still forecasts
+            log.warning("weather_unavailable", series_id=series_id, error=repr(exc)[:200])
+            return None
+        w = np.array(cols, float).T
+        return w if np.isfinite(w).any() else None
+
+    @staticmethod
+    def input_hash(gran: str, periods: list[str], values: list[float | None], version: str, window: int) -> str:
+        """Fingerprint of the latest observations (RC-039): unchanged means no valid new record since the last run."""
+        body = json.dumps([gran, version, periods[-window:], [None if v is None else round(v, 4) for v in values[-window:]]])
+        return hashlib.sha256(body.encode()).hexdigest()
+
+    async def _remember(self, series_id: str, gran: str, digest: str, regime: str | None, outcome: str) -> None:
+        async with self.maker() as session, session.begin():
+            await session.execute(text(
+                "INSERT INTO series_inputs (series_id, granularity, input_hash, regime, outcome) "
+                "VALUES (:s, CAST(:g AS granularity), :h, :r, :o) ON CONFLICT (series_id, granularity) DO UPDATE SET "
+                "input_hash = EXCLUDED.input_hash, regime = EXCLUDED.regime, outcome = EXCLUDED.outcome, updated_at = now()"),
+                {"s": series_id, "g": gran, "h": digest, "r": regime, "o": outcome})
+
+    async def _unchanged(self, series_id: str, gran: str, digest: str) -> bool:
+        async with self.maker() as session:
+            return bool((await session.execute(text(
+                "SELECT 1 FROM series_inputs i WHERE i.series_id = :s AND i.granularity = CAST(:g AS granularity) "
+                "AND i.input_hash = :h AND (i.outcome <> 'published' OR EXISTS (SELECT 1 FROM forecasts f WHERE "
+                "f.series_id = i.series_id AND f.granularity = i.granularity AND f.is_current))"),
+                {"s": series_id, "g": gran, "h": digest})).scalar())
+
+    async def execute_run(self, run_id: str, series_ids: list[str] | None = None, today: date | None = None,
+                          incremental: bool = False) -> str:
+        """FR-MKT-009 … 013: every in-scope series and granularity is backtested, selected and published. An
+        incremental run (RC-039) recomputes only series whose latest observations changed since their last run."""
         today = today or datetime.now(UTC).date()
         rid = uuid.UUID(run_id)
         async with self.maker() as session, session.begin():
@@ -179,25 +228,41 @@ class ForecastService:
             work.append((r.series_id, r.kind, "WEEKLY"))
             if r.kind == "PRICE" and self.s.monthly_prices:
                 work.append((r.series_id, r.kind, "MONTHLY"))
-        chronos = await asyncio.to_thread(self.chronos)
-        published, skipped, failed = 0, [], []
+        chronos = None
+        published, skipped, failed, unchanged = 0, [], [], 0
         for series_id, kind, gran in work:
+            digest = None
             try:
                 periods, values = await self.history(series_id, kind, gran, today)
+                digest = self.input_hash(gran, periods, values, self.s.pipeline_version, self.s.input_hash_window)
+                if incremental and await self._unchanged(series_id, gran, digest):
+                    unchanged += 1
+                    continue
+                if chronos is None and kind != "DEMAND":
+                    chronos = await asyncio.to_thread(self.chronos)
+                weather = await self.weather(series_id, gran, periods) if kind == "PRICE" else None
                 result = await asyncio.to_thread(pipeline.run_series, values, kind, gran,
-                                                 chronos if kind != "DEMAND" else None)
+                                                 chronos if kind != "DEMAND" else None, None, weather)
                 await self.publish(rid, series_id, kind, gran, periods, values, result)
+                await self._remember(series_id, gran, digest, result.report.get("regime"), "published")
                 published += 1
             except ValueError as exc:
-                if str(exc).startswith("INSUFFICIENT_HISTORY"):
-                    skipped.append({"series_id": series_id, "granularity": gran.lower(), "reason": str(exc)[:200]})
+                reason = str(exc)
+                if reason.startswith(("INSUFFICIENT_HISTORY", "STALE")):  # BR-MKT-003: no forecast, said plainly
+                    skipped.append({"series_id": series_id, "granularity": gran.lower(), "reason": reason[:200]})
+                    if digest:
+                        await self._remember(series_id, gran, digest, reason.split(":")[0], "skipped")
                 else:
-                    failed.append({"series_id": series_id, "granularity": gran.lower(), "reason": str(exc)[:200]})
+                    failed.append({"series_id": series_id, "granularity": gran.lower(), "reason": reason[:200]})
             except Exception as exc:
                 log.warning("series_failed", series_id=series_id, granularity=gran, error=repr(exc))
                 failed.append({"series_id": series_id, "granularity": gran.lower(), "reason": repr(exc)[:200]})
+        if self._chronos is not None:  # RC-039: model weights are not kept between runs
+            self._chronos, self._chronos_tried = None, False
+            gc.collect()
         status = "FAILED" if failed and not published else ("PARTIAL" if failed else "SUCCEEDED")
-        notes = {"published": published, "skipped": skipped, "failed": failed} if skipped or failed else None
+        notes = ({"published": published, "skipped": skipped, "failed": failed, "unchanged": unchanged}
+                 if skipped or failed or unchanged else None)
         async with self.maker() as session, session.begin():
             await session.execute(text(
                 "UPDATE training_runs SET status = CAST(:st AS training_run), finished_at = now(), series_count = :n, "
@@ -205,7 +270,7 @@ class ForecastService:
                 {"st": status, "n": published, "e": json.dumps(notes) if notes else None, "i": rid})
         self.log_mlflow(run_id, today, published, skipped, failed)
         log.info("training_run_done", run_id=run_id, status=status, published=published, skipped=len(skipped),
-                 failed=len(failed))
+                 failed=len(failed), unchanged=unchanged)
         return status
 
     async def publish(self, run_id: uuid.UUID, series_id: str, kind: str, gran: str, periods: list[str],

@@ -58,9 +58,11 @@ class GrpcClients:
                                                                           target_language=target, use_glossary=True))
         return r.text
 
-    async def synthesize(self, text: str, language: str) -> dict:
-        r = await self._call(self.speech, "Synthesize", sp.SynthesizeRequest(text=text, language=language))
-        return {"media_id": r.media_id, "duration_s": round(r.duration_s, 2), "model_version": r.model_version}
+    async def synthesize(self, text: str, language: str, part: int = 0) -> dict:
+        """One short chunk of the spoken answer (AGN-DOC-15 §8, RC-035); `parts` says how many there are."""
+        r = await self._call(self.speech, "Synthesize", sp.SynthesizeRequest(text=text, language=language, part=part))
+        return {"media_id": r.media_id, "duration_s": round(r.duration_s, 2), "model_version": r.model_version,
+                "part": r.part, "parts": r.parts, "text": r.text, "audio_url": r.audio_url}
 
     # knowledge (§4, §7)
     async def search(self, q_en: str, q_orig: str | None, language: str, top_k: int) -> tuple[list[dict], int]:

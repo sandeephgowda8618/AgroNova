@@ -19,7 +19,7 @@ services:
   identity-service:  # bulk registrations for the event-pipeline scenarios bypass the gateway's per-IP limit
     ports: ["127.0.0.1:8102:8102"]
 
-  llm-inference-service:  # LLM down: llama-server unreachable (the host process itself keeps running)
+  llm-inference-service:  # LLM down: llama-server (llm-runtime, RC-037) unreachable while its container keeps running
     environment: {AGN_LLAMA_URL: "http://toxiproxy:18081"}
     depends_on: [toxiproxy]
 

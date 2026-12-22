@@ -878,5 +878,29 @@
     "DEALER": false,
     "MODERATOR": false,
     "ADMIN": true
+  },
+  "GET /api/v1/markets/{market}/weather": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/markets/{market}/soil": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
+  },
+  "GET /api/v1/commodities/{commodity}/production": {
+    "ANON": false,
+    "FARMER": true,
+    "EXPERT": true,
+    "DEALER": true,
+    "MODERATOR": true,
+    "ADMIN": true
   }
 }

@@ -294,7 +294,8 @@ async def retrieve(state: S, config) -> S:
     gated.sort(key=lambda p: p["rerank_score"] + (d.s.crop_boost if crops & set(p.get("crop_ids") or []) else 0),
                reverse=True)
     budget, kept = d.s.passage_tokens * 4, []
-    for p in gated[: d.s.max_citations]:
+    for p in gated[: min(d.s.max_citations, d.s.max_passages)]:
+        p = {**p, "text": clip_passage(p["text"], d.s.passage_max_tokens * 4)}
         if budget - len(p["text"]) < 0 and kept:
             break
         budget -= len(p["text"])
@@ -307,6 +308,16 @@ async def low_relevance(state: S, config) -> S:
     await fallback(deps(config), state, "low_relevance", "low_relevance", action="ask_expert")
     state["outcome"] = "FALLBACK_LOW_RELEVANCE"
     return state
+
+
+def clip_passage(text: str, max_chars: int) -> str:
+    """Cut a passage to about max_chars at a sentence end (RC-037), never mid-number: the checks in §7 look for the
+    cited numbers in the passage text the model saw."""
+    if len(text) <= max_chars:
+        return text
+    cut = text[:max_chars]
+    end = max(cut.rfind(". "), cut.rfind("। "), cut.rfind("? "), cut.rfind("! "))
+    return cut[: end + 1] if end > max_chars // 2 else cut.rsplit(" ", 1)[0] + " …"
 
 
 def prompt(state: S, d: Deps, strict: bool) -> list[dict]:
@@ -322,9 +333,12 @@ def prompt(state: S, d: Deps, strict: bool) -> list[dict]:
     msgs = [{"role": "system", "content": SYSTEM + (STRICT if strict else "")}]
     budget = d.s.context_tokens * 4
     hist = []
-    for t in reversed((state.get("history") or [])[-d.s.context_turns:]):  # newest first until the budget is spent
+    for t in reversed((state.get("history") or [])[-d.s.gen_history_turns:]):  # newest first until the budget is spent
+        answer = t.get("answer") or ""
+        if len(answer) > d.s.gen_answer_chars:
+            answer = answer[: d.s.gen_answer_chars].rsplit(" ", 1)[0] + " …"
         pair = [{"role": "user", "content": t["question"]}] + (
-            [{"role": "assistant", "content": t["answer"]}] if t.get("answer") else [])
+            [{"role": "assistant", "content": answer}] if answer else [])
         size = sum(len(m["content"]) for m in pair)
         if size > budget:
             break

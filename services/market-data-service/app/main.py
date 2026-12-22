@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 from app.api import router
+from app.covariates import Covariates
 from app.grpc_api import MarketServicer
 from app.ingest import IST, SERVICE, Ingestor, today_ist
 from app.service import MarketService
@@ -36,6 +37,7 @@ async def ingestion_gauge(state) -> None:
 async def startup(app: FastAPI) -> None:
     s: MarketSettings = app.state.settings
     app.state.market = MarketService(s, app.state.redis)
+    app.state.covariates = Covariates(app.state.sessionmaker)
     app.state.metric_hooks = [ingestion_gauge]
     app.state.tasks = set()
     if not hasattr(app.state, "source_factory"):
@@ -112,6 +114,32 @@ async def ingest_job(app: FastAPI, stop: asyncio.Event) -> None:
             await lock.release()
 
 
+async def covariates_job(app: FastAPI, stop: asyncio.Event) -> None:
+    """RC-038: once a day, the 16-day weather forecast and the latest reanalysis days at every market, and soil where
+    missing. One instance via the Redis leader lock."""
+    s: MarketSettings = app.state.settings
+    if not s.covariates_enabled:
+        return
+    while not stop.is_set():
+        now = datetime.now(IST)
+        wait = (next_run(now, s.covariates_schedule_ist) - now).total_seconds()
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=wait)
+            return
+        except TimeoutError:
+            pass
+        lock = LeaderLock(app.state.redis_rl, "market", "covariates", ttl_ms=3_600_000)
+        if not await lock.acquire():
+            continue
+        try:
+            stats = await app.state.covariates.refresh(today_ist())
+            log.info("covariates_done", **stats)
+        except Exception as exc:
+            log.error("covariates_failed", error=repr(exc))
+        finally:
+            await lock.release()
+
+
 async def grpc_job(app: FastAPI, stop: asyncio.Event) -> None:
     s: MarketSettings = app.state.settings
     if not s.grpc_port:
@@ -127,7 +155,7 @@ async def grpc_job(app: FastAPI, stop: asyncio.Event) -> None:
 
 def build(settings: MarketSettings | None = None) -> FastAPI:
     return create_app(settings or MarketSettings(), [router], on_startup=[startup],
-                      background=[outbox_relay_job, consumer_job, ingest_job, grpc_job])
+                      background=[outbox_relay_job, consumer_job, ingest_job, covariates_job, grpc_job])
 
 
 app = build()

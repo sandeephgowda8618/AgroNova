@@ -28,6 +28,24 @@ async def markets(request: Request, lat: float | None = Lat, lon: float | None =
     return {"items": await svc(request).markets(session, lat, lon, commodity)}
 
 
+@router.get("/markets/{market}/weather")  # RC-038: weather beside the prices (Open-Meteo)
+async def market_weather(request: Request, market: str, days: int = Query(90, ge=7, le=3650),
+                         _: Principal = Depends(current_principal), session: AsyncSession = Depends(get_session)):
+    return await request.app.state.covariates.weather(session, market, days, today_ist())
+
+
+@router.get("/markets/{market}/soil")  # RC-038: topsoil profile at the market (SoilGrids)
+async def market_soil(request: Request, market: str, _: Principal = Depends(current_principal),
+                      session: AsyncSession = Depends(get_session)):
+    return await request.app.state.covariates.soil(session, market)
+
+
+@router.get("/commodities/{commodity}/production")  # RC-038: area, production and yield (DES)
+async def commodity_production(request: Request, commodity: str, _: Principal = Depends(current_principal),
+                               session: AsyncSession = Depends(get_session)):
+    return await request.app.state.covariates.production(session, commodity)
+
+
 @router.get("/commodities")  # API-09-002
 async def commodities(request: Request, _: Principal = Depends(current_principal),
                       session: AsyncSession = Depends(get_session)):

@@ -20,7 +20,7 @@
   {
     "name": "llama",
     "listen": "0.0.0.0:18081",
-    "upstream": "host.docker.internal:8081",
+    "upstream": "llm-runtime:8080",
     "enabled": true
   }
 ]

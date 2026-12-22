@@ -26,5 +26,19 @@ message TranslateRequest {
   bool use_glossary = 4;
 }
 message TranslateResponse { string text = 1; bool pivoted = 2; string model_version = 3; }
-message SynthesizeRequest { string text = 1; string language = 2; string voice = 3; }
-message SynthesizeResponse { string media_id = 1; float duration_s = 2; string model_version = 3; }
+// AGN-DOC-15 §8: one chunk at a time, so the first plays while later ones are generated (RC-035). Without `part`
+// the whole text is spoken as one recording (the original contract). With it, only that chunk (0-based) of the
+// text's short spoken chunks is synthesised, and the service starts on the next one in the background.
+message SynthesizeRequest { string text = 1; string language = 2; string voice = 3; optional int32 part = 4; }
+message SynthesizeResponse {
+  string media_id = 1;
+  float duration_s = 2;
+  string model_version = 3;
+  int32 part = 4;     // the chunk this recording speaks (0 when the whole text was asked for)
+  int32 parts = 5;    // how many chunks the text has (1 when the whole text was asked for)
+  string text = 6;    // the words this recording speaks
+  // AGN-DOC-15 §8: the client plays the recording from a signed URL. The audio belongs to the platform, not the
+  // farmer, so media-service will not serve it to them by id (AGN-DOC-20 §5.2). Signed on every call, cached or
+  // not, so it is always fresh (10 minutes, AGN-DOC-20); empty when signing failed. RC-035.
+  string audio_url = 7;
+}

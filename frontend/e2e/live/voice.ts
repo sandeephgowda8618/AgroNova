@@ -33,5 +33,12 @@ export function voiceJourney(lang: 'en' | 'hi', expected: RegExp): void {
     }
     await expect(page.locator('li[id^="cite-"]').first()).toBeVisible({ timeout: 120_000 })
     await looksRight(page, lang)
+    // FR-VOX-004: the answer is read aloud. The first chunk was prepared while the answer was written (RC-035), so
+    // playback starts well inside the 25 s cold-load target (AGN-DOC-15 §12).
+    const listen = page.getByRole('button', { name: tr(lang, 'assistant.listen', 'Listen') }).last()
+    await listen.click()
+    await expect(page.locator('button[aria-pressed="true"]').filter({ hasText: tr(lang, 'assistant.stop', 'Stop') }))
+      .toBeVisible({ timeout: 25_000 })
+    await expect(page.getByText(tr(lang, 'assistant.audioUnavailable', 'Audio is not available right now.'))).toHaveCount(0)
   })
 }

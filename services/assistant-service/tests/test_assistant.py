@@ -202,7 +202,8 @@ def test_at_most_five_citations(client, keys):  # BR-AST-002
     user, sid = start(client, keys)
     _, ev = ask(client, keys, user, sid, text="How should I manage weeds around the field?")
     cites = [d["index"] for e, d in ev if e == "citation"]
-    assert cites == [1, 2, 3, 4, 5] and ev[-1][1]["citations_count"] == 5
+    # never more than five (BR-AST-002); with RC-037's four-passage prompt, at most four can be cited
+    assert cites == [1, 2, 3, 4] and ev[-1][1]["citations_count"] == 4 <= 5
 
 
 # ------------------------------------------------------------------ §7, §9 checks added in the service
@@ -287,7 +288,13 @@ def test_ratings_review_corrections_audio_and_deletion(client, keys, db):  # FR-
     assert c.status_code == 201 and c.json()["status"] == "pending"
     audio = client.get(f"/api/v1/assistant/turns/{turn}/audio", headers=keys.headers(user)).json()
     again = client.get(f"/api/v1/assistant/turns/{turn}/audio", headers=keys.headers(user)).json()
-    assert audio == again and len(f.called("synthesize")) == 1 and f.called("synthesize")[0][1] == "en"  # cached
+    # speech-language-service caches the recording; each answer carries a freshly signed URL (AGN-DOC-15 §8, RC-035)
+    assert len(f.called("synthesize")) == 2 and f.called("synthesize")[0][1] == "en"
+    assert audio["audio_url"].startswith("http") and audio["audio_url"] != again["audio_url"]
+    assert (audio["part"], audio["parts"]) == (0, 3)  # one chunk at a time (AGN-DOC-15 §8, RC-035)
+    nxt = client.get(f"/api/v1/assistant/turns/{turn}/audio?part=1", headers=keys.headers(user)).json()
+    assert nxt["part"] == 1 and nxt["media_id"] != audio["media_id"] and f.called("synthesize")[-1][2] == 1
+    assert client.get(f"/api/v1/assistant/turns/{turn}/audio?part=-1", headers=keys.headers(user)).status_code == 422
     sessions = client.get("/api/v1/assistant/sessions", headers=keys.headers(user)).json()["items"]
     assert sessions[0]["session_id"] == sid and sessions[0]["language"] == "kn" and sessions[0]["turns"] == 1
     assert client.post(f"/api/v1/assistant/sessions/{sid}/ask", headers=keys.headers(user),
@@ -331,3 +338,44 @@ def test_voice_failure_leaves_text_open(client, keys, monkeypatch):  # FR-VOX-00
     f.drafts = [GOOD]
     r, ev = ask(client, keys, user, sid, text="How do I control late blight in tomato?")
     assert r.status_code == 200 and ev[-1][1]["outcome"] == "answered" and ev[-1][1]["audio_url"].endswith("/audio")
+
+
+def test_voice_answers_are_prepared_for_listening(client, keys):  # FR-VOX-004; RC-035
+    import time as _time
+    f = fake(client)
+    f.drafts = [GOOD]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, media_id=uid())  # asked by voice, confident transcript
+    assert kinds(ev)[-1] == "done"
+    for _ in range(50):  # prepared in the background after the answer is sent
+        if f.called("synthesize"):
+            break
+        _time.sleep(0.02)
+    assert [c[2] for c in f.called("synthesize")] == [0]
+    turn = ev[-1][1]["turn_id"]
+    audio = client.get(f"/api/v1/assistant/turns/{turn}/audio", headers=keys.headers(user)).json()
+    # Listen asks speech again, which answers from the chunk it already made, with a fresh signed URL
+    assert audio["part"] == 0 and len(f.called("synthesize")) == 2
+    f.drafts = [GOOD]
+    ask(client, keys, user, sid, text="how to control late blight in tomato")  # typed: nothing prepared
+    _time.sleep(0.1)
+    assert len(f.called("synthesize")) == 2
+
+
+def test_prompt_is_compressed_for_cpu_inference():  # RC-037: passages clipped at sentence ends, short history
+    from types import SimpleNamespace
+
+    from app.graph import clip_passage, prompt
+    from app.settings import AssistantSettings
+    long = "Spray mancozeb at 2.5 g per litre. " * 80
+    clipped = clip_passage(long, 350 * 4)
+    assert len(clipped) <= 1400 and clipped.endswith("litre.")
+    assert clip_passage("short text.", 100) == "short text."
+    s = AssistantSettings()
+    hist = [{"question": f"q{i}", "answer": "a" * 2000} for i in range(6)]
+    state = {"passages": [{"publisher": "ICAR", "title": "T", "section": "", "text": clipped}], "history": hist,
+             "question": "late blight?", "profile": {}}
+    msgs = prompt(state, SimpleNamespace(s=s), strict=False)
+    users = [m["content"] for m in msgs if m["role"] == "user"]
+    assert users[:-1] == ["q4", "q5"]  # the last two turns only
+    assert all(len(m["content"]) <= s.gen_answer_chars + 2 for m in msgs if m["role"] == "assistant")

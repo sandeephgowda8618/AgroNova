@@ -8,6 +8,7 @@ import time
 import unicodedata
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -103,7 +104,8 @@ class Whisper:
             raise Unavailable("whisper-small-ct2 not installed")
         verified(self.path)
         from faster_whisper import WhisperModel
-        return WhisperModel(str(self.path), device="cpu", compute_type="int8", cpu_threads=self.threads)
+        # two workers: language ID and an English transcript can run at the same time (RC-035); weights are shared
+        return WhisperModel(str(self.path), device="cpu", compute_type="int8", cpu_threads=self.threads, num_workers=2)
 
     async def language_probs(self, samples: np.ndarray) -> dict[str, float]:
         model = await self.slot.get()
@@ -149,9 +151,15 @@ def ctc_confidence(frame_posteriors: np.ndarray, blank: int) -> float:
 
 # ------------------------------------------------------------------ MDL-04 IndicConformer 600M multilingual
 class IndicConformer:
-    def __init__(self, store: str) -> None:
-        self.path = model_dir(store, "indic-conformer-600m")
+    CTC_SESSIONS = ("encoder", "ctc_decoder")  # the CTC path this service uses (BR-VOX-002 confidence from CTC)
+
+    def __init__(self, store: str, threads: int = 2, int8: bool = False) -> None:
+        # RC-036: the INT8 encoder (indic-conformer-600m-int8) when installed and enabled, else the FP32 checkpoint
+        quantised = model_dir(store, "indic-conformer-600m-int8")
+        use_int8 = int8 and (quantised / "config.json").exists()
+        self.path = quantised if use_int8 else model_dir(store, "indic-conformer-600m")
         self.version = model_version(self.path, "indic-conformer-600m@0.0.0")
+        self.threads = threads
         self.slot = ModelSlot(self._load)
 
     @property
@@ -168,7 +176,29 @@ class IndicConformer:
         spec = importlib.util.spec_from_file_location("agn_indic_conformer_onnx", self.path / "model_onnx.py")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        return mod.IndicASRModel(mod.IndicASRConfig(ts_folder=str(self.path)))
+        # The checkpoint's code opens 28 ONNX sessions with default options: each sizes its thread pool to every CPU
+        # (14 here), against the 2-thread budget (AGN-DOC-13 §8), and they starved Whisper's language ID when both
+        # ran together; opening them all also doubled the memory peak while loading. Let its constructor open none,
+        # then open the two the CTC path uses, with the budget. The RNN-T ones are never called (or installed, INT8).
+        import types
+
+        import onnxruntime as ort
+        real_ort = mod.ort
+        mod.ort = types.SimpleNamespace(InferenceSession=lambda *a, **k: None)
+        try:
+            model = mod.IndicASRModel(mod.IndicASRConfig(ts_folder=str(self.path)))
+        finally:
+            mod.ort = real_ort
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = self.threads
+        opts.inter_op_num_threads = 1
+        for name in list(model.models):
+            if name == "preprocessor":
+                continue
+            model.models[name] = (ort.InferenceSession(str(self.path / "assets" / f"{name}.onnx"), opts,
+                                                       providers=["CPUExecutionProvider"])
+                                  if name in self.CTC_SESSIONS else None)
+        return model
 
     async def transcribe(self, samples: np.ndarray, language: str) -> tuple[str, float]:
         model = await self.slot.get()
@@ -208,7 +238,7 @@ class IndicTrans2:
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
         torch.set_num_threads(self.threads)
         tok = AutoTokenizer.from_pretrained(str(path), trust_remote_code=True)
-        model = AutoModelForSeq2SeqLM.from_pretrained(str(path), trust_remote_code=True).eval()
+        model = AutoModelForSeq2SeqLM.from_pretrained(str(path), trust_remote_code=True, low_cpu_mem_usage=True).eval()
         # IndicTrans2's remote code reads the KV cache as legacy tuples; without this, transformers ≥ 4.5x hands it a
         # Cache object and generation fails (or, with use_cache=False, runs ~6× slower). Output verified identical.
         model._supports_default_dynamic_cache = lambda: False
@@ -244,10 +274,29 @@ class IndicTrans2:
 
 
 # ------------------------------------------------------------------ MDL-06 Indic Parler-TTS (on demand)
+def onnx_codec_decode(path: Path, threads: int) -> Callable[..., Any]:
+    """A drop-in for DacModel.decode, as Parler-TTS's generate calls it (audio_codes=..., returns .audio_values)."""
+    import onnxruntime as ort
+    import torch
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = threads
+    sess = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+
+    def decode(audio_codes, **_ignored):
+        codes = audio_codes.detach().cpu().numpy().astype(np.int64)
+        while codes.ndim > 3:  # the 4-D (chunk, batch, codebooks, frames) form, one chunk
+            codes = codes[0]
+        audio = sess.run(None, {"codes": codes})[0]
+        return SimpleNamespace(audio_values=torch.from_numpy(audio))
+    return decode
+
+
 class ParlerTTS:
-    def __init__(self, store: str, idle_s: float) -> None:
+    def __init__(self, store: str, idle_s: float, int8: bool = False, codec_threads: int = 2) -> None:
         self.path = model_dir(store, "indic-parler-tts")
-        self.version = model_version(self.path, "indic-parler-tts@0.0.0")
+        self.codec_path = model_dir(store, "indic-parler-tts-codec")
+        self.version = model_version(self.path, "indic-parler-tts@0.0.0") + ("+int8" if int8 else "")
+        self.int8, self.codec_threads = int8, codec_threads
         self.slot = ModelSlot(self._load, idle_s=idle_s)
 
     @property
@@ -260,7 +309,14 @@ class ParlerTTS:
         verified(self.path)
         from parler_tts import ParlerTTSForConditionalGeneration
         from transformers import AutoTokenizer
-        model = ParlerTTSForConditionalGeneration.from_pretrained(str(self.path)).eval()
+        # weights load straight into the model (accelerate): no randomly initialised second copy of 3.75 GB
+        model = ParlerTTSForConditionalGeneration.from_pretrained(str(self.path), low_cpu_mem_usage=True).eval()
+        if self.int8:
+            import torch
+            model.decoder = torch.ao.quantization.quantize_dynamic(model.decoder, {torch.nn.Linear}, dtype=torch.qint8)
+        if (self.codec_path / "codec_decoder.onnx").exists():
+            verified(self.codec_path)
+            model.audio_encoder.decode = onnx_codec_decode(self.codec_path / "codec_decoder.onnx", self.codec_threads)
         tok = AutoTokenizer.from_pretrained(str(self.path))
         local = self.path / "description_tokenizer"  # pinned in ml/models.yaml and installed with the model
         if not local.exists():  # never fall back to the config's Hub id: runtime downloads are unpinned (AGN-DOC-20 §10)

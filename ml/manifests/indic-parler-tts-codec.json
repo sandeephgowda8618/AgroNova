@@ -1,0 +1,27 @@
+{
+  "model_id": "indic-parler-tts-codec",
+  "version": "1.0.0",
+  "source": {
+    "repo": "ai4bharat/indic-parler-tts",
+    "revision": "660bc53c64ae83150613264111708a0465211237",
+    "files": [
+      "config.json",
+      "model.safetensors"
+    ]
+  },
+  "sha256": {
+    "config.json": "14b8b2352e854758fc2c6ad8bf72fb8330a8361cdcf79d7eb52a3f665e904cd2",
+    "model.safetensors": "c68daecb60f80c8f1faf0a6d2e6ddd6de8e224fb19750f3e9a33bca43c552c90"
+  },
+  "installed": {
+    "codec_decoder.onnx": 217164836,
+    "config.json": 75
+  },
+  "licence": "Apache-2.0",
+  "training_data_terms": "see model card",
+  "gated": true,
+  "format": "onnx",
+  "quantisation": "fp32",
+  "service": "speech-language-service",
+  "smoke": "audio 1ba5337e98fe8e79 samples 20480"
+}

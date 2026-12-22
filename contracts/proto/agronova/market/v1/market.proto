@@ -26,6 +26,6 @@ message GetSeriesRequest {
   string from_date = 2;
   string to_date = 3;
   string granularity = 4;   // daily | weekly | monthly
-  string measure = 5;       // modal | arrivals
+  string measure = 5;       // modal | arrivals | rain | temp_max | et0 | soil_moisture (weather at the market, RC-039)
 }
 message Point { string period = 1; double value = 2; bool observed = 3; }

@@ -65,21 +65,31 @@ class TranslateResponse(_message.Message):
     def __init__(self, text: _Optional[str] = ..., pivoted: _Optional[bool] = ..., model_version: _Optional[str] = ...) -> None: ...
 
 class SynthesizeRequest(_message.Message):
-    __slots__ = ("text", "language", "voice")
+    __slots__ = ("text", "language", "voice", "part")
     TEXT_FIELD_NUMBER: _ClassVar[int]
     LANGUAGE_FIELD_NUMBER: _ClassVar[int]
     VOICE_FIELD_NUMBER: _ClassVar[int]
+    PART_FIELD_NUMBER: _ClassVar[int]
     text: str
     language: str
     voice: str
-    def __init__(self, text: _Optional[str] = ..., language: _Optional[str] = ..., voice: _Optional[str] = ...) -> None: ...
+    part: int
+    def __init__(self, text: _Optional[str] = ..., language: _Optional[str] = ..., voice: _Optional[str] = ..., part: _Optional[int] = ...) -> None: ...
 
 class SynthesizeResponse(_message.Message):
-    __slots__ = ("media_id", "duration_s", "model_version")
+    __slots__ = ("media_id", "duration_s", "model_version", "part", "parts", "text", "audio_url")
     MEDIA_ID_FIELD_NUMBER: _ClassVar[int]
     DURATION_S_FIELD_NUMBER: _ClassVar[int]
     MODEL_VERSION_FIELD_NUMBER: _ClassVar[int]
+    PART_FIELD_NUMBER: _ClassVar[int]
+    PARTS_FIELD_NUMBER: _ClassVar[int]
+    TEXT_FIELD_NUMBER: _ClassVar[int]
+    AUDIO_URL_FIELD_NUMBER: _ClassVar[int]
     media_id: str
     duration_s: float
     model_version: str
-    def __init__(self, media_id: _Optional[str] = ..., duration_s: _Optional[float] = ..., model_version: _Optional[str] = ...) -> None: ...
+    part: int
+    parts: int
+    text: str
+    audio_url: str
+    def __init__(self, media_id: _Optional[str] = ..., duration_s: _Optional[float] = ..., model_version: _Optional[str] = ..., part: _Optional[int] = ..., parts: _Optional[int] = ..., text: _Optional[str] = ..., audio_url: _Optional[str] = ...) -> None: ...

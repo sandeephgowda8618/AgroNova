@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Icon } from '@/components/Icon'
@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { confidenceBand, humanClass, retakeTip, statusLabel } from '@/lib/diagnosis'
 import { percent, relative } from '@/lib/format'
 import { mediaObjectUrl } from '@/lib/media'
+import { SpokenPlayer, type SpokenPart, type SpokenState } from '@/lib/spoken'
 import type { Diagnosis } from '@/lib/types'
 
 const PENDING = ['received', 'queued', 'processing']
@@ -25,8 +26,9 @@ export default function DiagnosisDetail() {
     initialData: initial?.diagnosis_id === id && initial?.top3 ? initial : undefined,
     refetchInterval: (query) => (query.state.data && PENDING.includes(query.state.data.status) ? 3000 : false),
   })
-  const [audio, setAudio] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
-  const player = useRef<HTMLAudioElement | null>(null)
+  const [audio, setAudio] = useState<SpokenState>('idle')
+  const player = useRef<SpokenPlayer | null>(null)
+  useEffect(() => () => player.current?.stop(), [])
   const [feedback, setFeedback] = useState<'ask' | 'pick' | 'sent'>('ask')
 
   const label = useMutation({
@@ -39,18 +41,12 @@ export default function DiagnosisDetail() {
   })
 
   async function listen() {
-    if (audio === 'playing') { player.current?.pause(); setAudio('idle'); return }
-    setAudio('loading')
-    try {
-      const a = await api.get<{ media_id: string }>(`diagnoses/${id}/guidance/audio`, { language: i18n.language })
-      const el = new Audio(await mediaObjectUrl(a.media_id))
-      player.current = el
-      el.onended = () => setAudio('idle')
-      await el.play()
-      setAudio('playing')
-    } catch {
-      setAudio('error')
-    }
+    if (audio === 'playing' || audio === 'loading') { player.current?.stop(); return }
+    player.current = new SpokenPlayer({
+      fetchPart: (part) => api.get<SpokenPart>(`diagnoses/${id}/guidance/audio`, { language: i18n.language, part }),
+      objectUrl: mediaObjectUrl,
+    }, setAudio)
+    await player.current.play()
   }
 
   if (q.isLoading) return <div className="page pt-10"><Spinner /></div>

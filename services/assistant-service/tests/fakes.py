@@ -62,9 +62,11 @@ class FakeClients:
         self.calls.append(("transcribe", media_id))
         return dict(self.transcript)
 
-    async def synthesize(self, text, language):
-        self.calls.append(("synthesize", language))
-        return {"media_id": str(uuid.uuid4()), "duration_s": 4.2, "model_version": "indic-parler-tts@1.0.0"}
+    async def synthesize(self, text, language, part=0):
+        self.calls.append(("synthesize", language, part))
+        return {"media_id": str(uuid.uuid4()), "duration_s": 1.4, "model_version": "indic-parler-tts@1.0.0",
+                "part": part, "parts": 3, "text": f"chunk {part}",
+                "audio_url": f"http://localhost:9000/tts-cache/{part}?sig={len(self.calls)}"}
 
     async def search(self, q_en, q_orig, language, top_k):
         self.calls.append(("search", q_en, q_orig))

@@ -1,0 +1,705 @@
+AgroNova — Optimization and Data Set guidance (text of the project owner's PDF, 2026-12-22).
+The API key in the original is redacted; the PDF itself stays out of git. Implemented as RC-035 … RC-040.
+
+3. Model-by-model optimization
+MDL-01 — Qwen3 1.7B Q4_K_M
+Service: llm-inference-service
+
+Current responsibility: Understanding retrieved agricultural information and generating an
+answer.
+
+   ●​ Input: User question, retrieved documents, conversation history and system instructions.
+   ●​ Output: Generated agricultural advice with citations.
+
+You have already implemented weight quantization. I would focus on generation efficiency next.
+
+A. Disable thinking mode for ordinary requests
+
+Qwen3 supports switching between thinking and non-thinking modes. Thinking can generate
+additional reasoning tokens before producing the answer
+
+Since you're using GGUF, configure the equivalent chat-template or reasoning controls in your
+installed llama.cpp runtime. Verify that it actually stops generating reasoning tokens.
+
+
+
+B. Context compression
+
+Suppose your RAG pipeline retrieves 10 documents containing 500 tokens each.
+
+          Parameter                       Before                 Proposed
+Retrieved chunks passed to
+                                10                        3–5
+LLM
+Tokens per chunk                500                        250–350
+                                                           Recent turns +
+Conversation history            Entire history
+                                                           summary
+Output tokens                   512                        128–192
+Thinking                        Always enabled, if default Conditional
+I need you to Fine tune the model using this and datas
+
+
+1. Knowledge Base Documents (For Vector DB Indexing)
+These contain the authoritative rules, dosages, and cultivation methods your RAG
+pipeline should retrieve at inference time:
+
+   ●​ ICAR Package of Practices (PoP) Manuals. Official crop-specific rulebooks
+      covering soil preparation, seed rates, fertilizer schedules, and pest thresholds
+      across Indian states (for example, the ICAR-CPCRI Plantation Crop Manuals for
+      coconut/arecanut or ICAR-CIARI Horticultural Manuals).
+   ●​ ICAR Compendiums & Organic Protocols. Structured PDF handbooks
+      covering sustainable farming, bio-fertilizers, and crop-residue management, such
+      as the ICAR Organic Farming & Bio-Input Compendium.
+   ●​ State Agricultural University (SAU) Bulletins. Region-specific crop calendars
+      and pest-advisory PDFs (e.g., UAS Bangalore / GKVK manuals for Karnataka)
+      which provide localized varieties and climate-zone rules.
+
+
+2. QA Datasets (For Fine-Tuning & Evaluation)
+Use these structured datasets to fine-tune your LLM to follow retrieved context, adopt
+an advisory tone, and handle noisy farmer phrasing:
+
+   ●​ shchoi83/agriQA on Hugging Face. Contains ~175,000 real-world agricultural
+      question-and-answer pairs (sourced largely from Kisan Call Centre logs)
+      covering pest control dosages, livestock treatment, and crop loans.
+   ●​ Farmers Call Query (KCC) Data on Kaggle & KCC Dataset on Kaggle. Real
+      transcripts of Indian farmers' phone queries paired with Farm Tele Advisor (FTA)
+      replies—ideal for teaching your model messy, real-world query patterns.
+   ●​ vinod-anbalagan/indian-agri-advice-multilingual on Hugging Face. A clean,
+      LLM-verified dataset covering 14 Indian agro-climatic zones across 11 Indian
+      languages, useful for multilingual retrieval and evaluation.
+   ●​ YuvrajSingh9886/Agriculture-Irrigation-QA-Pairs-Dataset on Hugging Face.
+      Contains (question, paragraph, answer) triplets, which are directly formatted
+      for fine-tuning models on grounded context extraction rather than hallucinating
+      from memory.
+
+
+Quick Architecture Tip for Fine-Tuning a RAG Model
+Do not fine-tune your LLM solely on raw (Question -> Answer) pairs from KCC logs,
+as that teaches the model to memorize outdated pesticide dosages instead of reading
+retrieved documents. Instead, format your training prompts as (Retrieved Context
+Chunk + Farmer Question -> Grounded Answer)—similar to the architecture used in
+recent agricultural RAG pipelines like KrishokBondhu—so the model learns to strictly
+cite and synthesize the manuals in your vector store.
+
+
+MDL-02 — BGE-M3
+Service: knowledge-service
+
+Current responsibility: Convert agricultural documents and farmer questions into numerical
+embeddings for semantic search.
+
+    ●​ Input: Text.
+    ●​ Output: Embedding vectors used for retrieval.
+
+Optimization approaches
+
+A. Precompute all agricultural document embeddings
+Only new or modified documents should require embedding generation.
+
+
+
+B. Eliminate unnecessary translation(Try this isolatedly if works better then
+add to main pipeline and make changes)
+
+BGE-M3 is multilingual. You can evaluate Kannada-to-English-document retrieval directly.
+
+Instead of:
+
+
+  None‎
+  Kannada → English translation → Embedding → Retrieval
+
+
+Use:
+
+
+  None‎
+  Kannada → Multilingual embedding → Retrieval
+
+
+If multilingual retrieval quality is insufficient, invoke translation as a fallback.
+This potentially eliminates one entire neural network execution.
+
+
+
+
+C. Dynamic input length
+
+For ordinary farmer queries of approximately 10–50 words, benchmark query limits of 128 and
+256 tokens.
+
+Avoid padding every query to a large fixed input length. Use dynamic padding and group
+requests by similar lengths.
+
+BGE's inference interfaces expose batch size and maximum-length controls that support this
+approach. BGE documentation
+
+Primary metrics: Embedding latency, Recall@10, multilingual retrieval accuracy and cache hit
+rate.
+
+
+MDL-03 — BGE Reranker V2 M3
+
+MDL-03 first stage — mMARCO mMiniLM
+Service: knowledge-service
+
+I would optimize these two models together because your architecture already implements
+cascaded reranking.
+
+What they are doing
+Unlike ordinary embeddings, cross-encoders process the question and document together.
+Therefore, every additional candidate introduces additional inference work.
+
+Recommended approach — Adaptive reranking
+
+
+
+
+MiniLM optimization
+
+   ●​   Batch question-document pairs.
+   ●​   Use dynamic padding.
+   ●​   Benchmark 256-token pair limits.
+   ●​   Deduplicate similar chunks before reranking.
+   ●​   Use INT8 ONNX, as you already do.
+   ●​ Cache frequent query-document scores.
+
+BGE Reranker optimization
+
+   ●​   Execute only when MiniLM evidence is ambiguous.
+   ●​   Rerank the smallest sufficient candidate set.
+   ●​   Batch the selected candidates.
+   ●​   Cache results using query, document revision and model version.
+   ●​   Avoid reranking duplicate evidence.
+
+Example computational reduction
+
+Suppose you process 1,000 requests.
+
+
+                                    Existing            Adaptive
+            Metric
+                                    example             example
+
+
+MiniLM candidates per request 100                 30
+
+
+MiniLM pair evaluations        100,000            30,000
+
+
+BGE candidates per execution 20                   6
+
+
+Requests requiring BGE         1,000              300
+
+
+BGE pair evaluations           20,000             1,800
+
+
+That represents a 91% reduction in expensive BGE reranker pair evaluations under these
+assumptions.
+
+It does not guarantee a 91% latency reduction.
+
+The decision to skip BGE should be calibrated using annotated agricultural questions, retrieval
+margins and evidence coverage. Do not use an arbitrary confidence threshold.
+
+Primary metrics: MRR@10, nDCG@10, Recall@10, reranker latency and percentage of
+queries escalated to BGE.
+4. Speech-to-text optimization
+You have two speech recognition models. Their routing is particularly important.
+
+
+MDL-04E — Faster Whisper Small
+Service: speech-language-service
+
+   ●​ Input: English or supported multilingual audio.
+   ●​ Output: Transcribed text.
+
+You already use CTranslate2 and INT8, which is a good starting point.
+
+A. Voice Activity Detection (VAD)
+
+Consider a 30-second recording containing:
+
+   ●​ 18 seconds of actual speech.
+   ●​ 12 seconds of silence or pauses.
+
+VAD identifies speech regions and reduces unnecessary processing. Actual computational
+savings depend on the model's internal padding and segmentation.
+
+
+
+
+B. Reduce beam search
+
+Beam search evaluates alternative transcription sequences.
+
+Reducing beam search—or switching to greedy decoding—cuts down the number of
+candidate word sequences the speech-to-text model explores at each step, which
+significantly lowers latency and compute usage.
+
+
+
+
+C. Incremental transcription
+
+Process portions of speech as they become available.
+
+
+    Parameter        Starting experiment
+Audio sample rate 16 kHz
+
+
+Processing
+                     2–5 seconds
+window
+
+
+Overlap              300–500 ms
+
+
+Silence detection    400–800 ms
+
+
+Beam size            1
+
+
+                     Disabled unless
+Word timestamps
+                     required
+
+
+Quantization         INT8
+
+
+Whisper is not inherently a stateful streaming model. Use overlapping windows and stable-prefix
+confirmation to avoid repeated words or lost context.
+
+
+MDL-04 — Indic Conformer 600M
+Current format: ONNX FP32.
+
+This is one of the models I would investigate first for further optimization.
+
+A. INT8 quantization
+
+Approximate theoretical weight storage:
+
+
+Precisio
+         Weight memory for 600M parameters
+   n
+
+
+FP32      2.4 GB
+FP16       1.2 GB
+
+
+INT8       600 MB
+
+
+Actual runtime memory will be higher.
+
+You can benchmark:
+
+   ●​    FP32 baseline.
+   ●​    FP16 on supported accelerators.
+   ●​    INT8 dynamic quantization.
+   ●​    INT8 static quantization using representative speech calibration data.
+   ●​    Mixed precision for accuracy-sensitive layers.
+
+B. CTC versus RNNT decoding
+
+Your Indic Conformer provides both CTC and RNNT decoding. Hugging Face
+
+
+        Feature                    CTC                               RNNT
+
+
+                     Can use parallel greedy           Sequential prediction
+Decoding
+                     decoding                          dependencies
+
+
+Computational
+                     Generally lower                   Potentially higher
+cost
+
+
+Recommended
+                     First-pass transcription          Difficult speech, if more accurate
+use
+
+
+I would benchmark CTC as the default and invoke RNNT only when its additional accuracy
+justifies the cost.
+C. Language-based model routing
+
+
+
+
+Avoid running both Whisper and Conformer for every recording.
+
+Also verify whether the specific Conformer export supports stateful streaming before introducing
+chunk caching. Splitting a full-context model into very short chunks can reduce accuracy.
+
+
+
+5. Translation model optimization
+MDL-05 — IndicTrans2 Indic-to-English 200M
+
+MDL-05 — IndicTrans2 English-to-Indic 200M
+This 2 are optimized right and you can add this method
+
+A. Translation memory
+
+Store translations of frequently used agricultural phrases.
+
+
+Original phrase Kannada translation
+
+
+Tomato           ಟೊಮೇಟೊ
+
+
+Market price     ಮಾರುಕಟ್ಟೆ ಬೆಲೆ
+
+
+Disease          ರೋಗ
+
+
+Farmer           ರೈತ
+
+
+Rain             ಮಳೆ
+
+
+Use approved templates with dynamic placeholders for prices, dates and quantities.
+
+For example:
+
+
+  None‎
+  Today's tomato price is {price} per {unit}.
+
+
+Translate and review the template once. Insert the verified values at runtime.
+
+This eliminates model inference for many structured responses.
+
+
+
+6. Text-to-speech optimization(this service
+had some problem,it was not answering
+when clicked on speech,check that also)
+MDL-06 — Indic Parler TTS
+Current format: FP32.
+
+This is another high-priority optimization candidate because neural speech generation involves
+producing a substantial audio sequence.
+
+   ●​ Input: Generated text and voice description.
+   ●​ Output: Synthesized audio.
+
+A. Streaming audio generation
+
+Consider a generated response containing five sentences.
+
+Traditional processing
+
+Generate entire answer
+
+→ Translate entire answer
+
+→ Synthesize entire audio
+
+→ Start playback
+
+Optimized processing
+
+
+
+
+B. Fast attention and compilation
+The upstream Parler-TTS implementation documents SDPA, Flash Attention 2, compilation and
+streaming inference approaches. Compatibility must be verified against your AI4Bharat
+checkpoint and hardware. GitHub
+
+
+      Optimization                                   Benefit
+
+
+SDPA                       More efficient attention where supported
+
+
+Flash Attention 2          Reduced attention memory traffic on supported GPUs
+
+
+torch.compile              Potentially reduced repeated execution overhead
+
+
+FP16/BF16                  Reduced memory on compatible hardware
+
+
+Streaming                  Earlier audio playback
+
+
+Cached voice
+                           Avoid repeated processing of identical voice configuration
+description
+
+
+Sentence segmentation Bound individual synthesis workloads
+
+
+Audio caching              Eliminate repeated synthesis
+
+
+
+
+7. Image-processing optimization
+MDL-08 — CLIP ViT-B32
+Service: disease-service
+
+Your configuration identifies this as a leaf gate.
+
+   ●​ Input: Farmer-uploaded image.
+   ●​ Output: A decision about whether the image is relevant to the crop disease pipeline.
+Eliminate Guidance & Audio Latency (Biggest Time Saver)
+Your current pipeline searches the knowledge base, translates passages via
+IndicTrans2, and synthesizes audio via Indic Parler-TTS after classification. Since crop
+diseases are a fixed, finite list:
+
+   ●​ Pre-compute and cache (disease_id, language) guidance in Redis: Run
+      your knowledge-base search and IndicTrans2 translation offline (or cache on first
+      hit) for every known disease across your supported Indian languages. Looking up
+      pre-translated guidance in Redis takes < 2 ms instead of running retrieval +
+      neural translation on every request.
+   ●​ Pre-generate spoken audio chunks: Because Indic Parler-TTS is slow and
+      loads on demand, pre-synthesize the chunked audio files (part=0, part=1, etc.)
+      for your static disease treatments and store them in MinIO/Redis
+      (agn:speech:tts:*). When the farmer taps play, GET /guidance/audio?part=0
+      serves an instant cached audio stream with zero model inference.
+   ●​ Prefetch part=0 in the background: Return the text diagnosis immediately, and
+      have the frontend silently prefetch audio?part=0 while the farmer reads the
+      screen so audio starts instantaneously when clicked.
+
+
+Collapse the Upload + Diagnosis Round-Trips
+   ●​ Auto-trigger diagnosis on upload complete: Right now, the phone makes 3
+      sequential API calls just to upload (POST /uploads → upload bytes → POST /
+      complete), and then a 4th call (POST /diagnoses). Have the /complete endpoint
+      accept an optional auto_diagnose=true&language=en parameter so media-
+      service immediately fires the internal diagnosis request without waiting for
+      another cellular round-trip from the phone.
+   ●​ Stream bytes directly from MinIO: Instead of disease-service pulling image
+      bytes over gRPC through media-service (which buffers the image twice in RAM
+      and adds serialization overhead), fetch directly from MinIO using an internal
+      bucket path or presigned URL.
+
+
+. Speed Up Model Execution (disease-service)
+   ●​ Decode and resize once: Do not decode the JPEG/WebP twice. Decode the
+      raw bytes into memory once, run the Laplacian blur check on a grayscale view,
+      and reuse that exact decoded array to resize/normalize for your gate and
+      classifier models.
+   ●​ Use INT8 quantization and CoreML/ONNX execution providers: If running on
+      CPU inside Docker, ensure both the gate model and leaf classifier are exported
+      to INT8 quantized ONNX models (onnxruntime) with intra_op_num_threads
+      tuned to avoid thread contention across your 2-worker pool.
+   ●​ Short-circuit immediately on the gate: Run your CLIP vision-only gate (with
+      precomputed text embeddings) before loading or running the disease classifier
+      tensor so non-plant images fail in ~15–20 ms.
+
+
+
+8. Forecasting optimization
+MDL-09 — Chronos Bolt Small
+   ●​ Input: Historical agricultural time series.
+   ●​ Output: Future price forecasts and forecast quantiles.
+
+This is the model where I would make a major architectural change.
+
+Avoid forecasting inside every farmer's HTTP request.
+
+Current possible approach
+
+Recommended approach
+A. Precomputation
+
+Suppose:
+
+   ●​   100 crops.
+   ●​   20 markets.
+   ●​   2,000 unique time series.
+   ●​   50,000 daily forecast requests.
+
+Assuming every series needs one daily update:
+
+
+                             Forecast executions per
+        Approach
+                                       day
+
+
+Per-request inference      50,000
+
+
+Scheduled
+                           2,000
+precomputation
+
+
+Reduction                  96%
+
+
+If only some series receive new observations, incremental recomputation can reduce work
+further.
+
+
+1. Architectural Suggestions for Your Pipeline
+   ●​ Precomputation & Caching (Keep). Moving inference out of the farmer's HTTP
+      request path into an event-driven worker triggered by data.gov.in ingestion cuts
+      daily model executions by 96% and guarantees sub-10ms Redis reads.
+   ●​ Incremental Recomputation (Add). Hash the last 𝑁 observations per (market,
+      commodity, variety) series in PostgreSQL so your worker only runs inference
+      on series that actually received a valid new record.
+   ●​ Batch Sizing for 24 GB RAM (Tune). Cap batch sizes at 16 or 32 rather than 64
+      to prevent PyTorch CPU memory spikes inside your container, and unload the
+      Chronos-Bolt model weights once the batch job finishes.
+   ●​ Series Key Granularity (Normalize). Forecast on Modal_Price (which filters out
+      extreme quality outliers in Min_Price and Max_Price) and group sparse varieties
+      under a market-commodity fallback so thin series do not fail quality checks.
+   ●​ Missing Days & BR-MKT-003 (Guardrail). Mandis close on Sundays and local
+      holidays; treat 1–2 day gaps as trading-day skips, but mark series with >2–3
+      missing trading days as stale or unavailable rather than forward-filling flat
+      prices into Chronos-Bolt.
+
+
+
+
+2. Streamlined Adaptive Model Selection
+Because standard Chronos-Bolt is univariate (price history only) and zero-shot,
+running heavy per-series statistical grid searches (like auto-SARIMA) adds maintenance
+overhead without beating Chronos on volatile horticulture prices. Drop Croston/SBA
+(which only applies to intermittent unit demand) and use a three-tier routing rule:
+
+  Data Regime       Threshold / Rule   Selected Model                 Rationale
+
+Insufficient /     < 14 trading days Explicit           Prevents hallucinated trends and
+Stale              or > 3 days stale unavailable        respects BR-MKT-003.
+
+Low-Volatility /   Coefficient of      Moving           Fast, deterministic baseline for MSP-
+Floor-Bound        variation < 0.05    Average / ETS    anchored grains and pulses.
+
+                                                        Captures non-linear price spikes and
+Volatile /     High variance (e.g., Chronos-Bolt
+                                                        multi-scale seasonality without per-
+Seasonal Crops tomato, onion)       Small
+                                                        series tuning.
+
+
+3. Free Datasets to Enrich Price Forecasting
+I have added some data in ml/data/data_added_by_me folder check that once and
+
+I want to download and organize the best Open-access agricultural datasets from AIKosh
+(aikosh.indiaai.gov.in) using the official `aikosh` Python SDK and the
+`<AIKOSH_API_KEY: redacted, set it in infrastructure/compose/.env>` environment
+variable.
+
+
+
+First, install `aikosh` if it is not installed, and inspect the SDK methods for searching and
+downloading datasets. Then, write and execute a Python script that searches AIKosh, filters out
+restricted/inaccessible datasets, and splits the downloads into two separate folders based on
+their ML use case:
+### Folder 1: `./datasets/agri_llm_finetune/` (Agricultural Knowledge & Advisory)
+
+- **Target content:** Farmer Q&A (like Kisan Call Centre / KCC queries), crop advisory, pest/
+disease management, soil health guidelines, and government farming schemes.
+
+- **Search keywords:** "Kisan Call Centre", "crop advisory", "pest management", "agriculture
+QA", "soil health", "farming practices", "AgriKosh".
+
+- **Preferred formats:** `.csv`, `.json`, `.jsonl`, `.xlsx`, `.parquet` (skip raw scanned PDFs or
+unrelated environmental/petroleum reports).
+
+- **Post-download action:** Inspect the downloaded files and generate a `summary_llm.md`
+listing each dataset's filename, row count, and column headers so we can map them to an
+instruction-tuning JSONL format.
+
+
+
+### Folder 2: `./datasets/crop_forecasting/` (Time-Series & Yield/Price Forecasting)
+
+- **Target content:** Historical Mandi/commodity market prices (Agmarknet), daily/monthly
+rainfall and weather data, crop production and yield history, reservoir/groundwater levels, and
+sowing area statistics.
+
+- **Search keywords:** "mandi price", "commodity price", "crop yield", "crop production",
+"agriculture weather", "rainfall", "Agmarknet".
+
+- **Preferred formats:** `.csv`, `.parquet`, `.xlsx` containing date/year columns and numerical
+target values.
+
+- **Post-download action:** Inspect the downloaded files and generate a
+`summary_forecasting.md` noting the date range, frequency (daily/monthly/yearly), and target
+columns (e.g., modal price, yield, rainfall) for each file.
+
+
+
+### Rules for the Script:
+
+1. Only download datasets with **Open** access (handle errors gracefully and log any high-
+value **Restricted** datasets into a separate `restricted_to_request.txt` file with their dataset
+IDs/URLs so I can manually request access on the web portal).
+
+2. Deduplicate results across keyword searches so the same dataset is not downloaded twice.
+
+3. Cap the download at the top 15 most relevant datasets per folder (sorted by relevance/
+downloads) and skip any single file larger than 500 MB.
+
+4. Run the script now and show me the final summary of what was downloaded.
+You can get free crop forecasting datasets and APIs from Indian government portals,
+global satellite platforms, and ready-to-use ML repositories.
+
+
+1. Crop Yield, Area & Mandi Prices (India)
+   ●​ Area, Production & Yield (APY): Download historical state- and district-level
+      crop area, production, and yield figures from the Directorate of Economics and
+      Statistics (DES).
+   ●​ Daily Mandi Prices & Arrivals: Pull live and historical wholesale commodity
+      prices via the Open Government Data (OGD) API on AgriKosh or explore
+      cleaned district-level time series on CEDA Agri Market Data.
+   ●​ All-in-One Indian ML Datasets: Grab pre-merged state-wise crop yield, soil
+      nutrient (N, P, K, pH), and weather CSVs on Kaggle. [1, 2, 3, 4]
+
+
+2. Weather & Soil Data (Free APIs & Global Grids)
+   ●​ Weather Forecasts & History: Use Open-Meteo (free non-commercial REST
+      API, no key required) or NASA POWER for daily rainfall, solar radiation,
+      temperature, and humidity.
+   ●​ Global Soil Properties: Access SoilGrids by ISRIC for gridded soil pH, organic
+      carbon, sand/clay ratio, and moisture estimates anywhere in the world.
+   ●​ Indian Soil Health Data: Check district-level soil nutrient status reports via the
+      Government of India's Soil Health Card portal. [1]
+
+
+3. Satellite & Vegetation Indices (NDVI / EVI)
+   ●​ Sentinel & Landsat Imagery: Download free 10m-resolution satellite imagery
+      and built-in vegetation indices (like NDVI) every ~5 days through the Copernicus
+      Browser.
+   ●​ Field-Level Satellite APIs: Use Agromonitoring (free tier available) to fetch
+      NDVI, EVI, soil moisture, and 5-day weather forecasts via JSON API.
+   ●​ Multimodal Research Benchmarks: Explore combined satellite, weather, and
+      yield datasets like CYCleSS on Figshare or YieldSAT for training deep-learning
+      models
+
+I need you to make this forecasting correctly and systematic by using all the parameters like
+wether api,soil data etc and for wether use this free api free(go to https://open-meteo.com/ and
+check all the api endpoints limits and what they provide )
+

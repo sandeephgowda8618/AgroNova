@@ -84,9 +84,10 @@ async def ask(session_id: str, body: AskIn, request: Request, p: Principal = Dep
 
 
 @router.get("/assistant/turns/{turn_id}/audio")  # API-04-006
-async def audio(turn_id: str, request: Request, p: Principal = Depends(current_principal),
-                session: AsyncSession = Depends(get_session)):
-    return await svc(request).audio(session, turn_id, p.user_id)
+async def audio(turn_id: str, request: Request, part: int = Query(0, ge=0, le=200),
+                p: Principal = Depends(current_principal), session: AsyncSession = Depends(get_session)):
+    # one short chunk at a time; the response's `parts` tells the client how many to play (AGN-DOC-15 §8, RC-035)
+    return await svc(request).audio(session, turn_id, p.user_id, part)
 
 
 @router.post("/assistant/turns/{turn_id}/rating", status_code=204)  # API-04-007

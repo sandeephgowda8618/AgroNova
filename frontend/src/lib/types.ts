@@ -195,3 +195,20 @@ export interface Notification {
 }
 
 export interface Citation { index: number; document_id: string; title: string; publisher: string; section?: string }
+
+// RC-038: weather, soil and crop statistics beside the prices
+export interface WeatherDay {
+  day: string; temp_max_c: number | null; temp_min_c: number | null; precipitation_mm: number | null; rain_mm: number | null
+  precipitation_h: number | null; et0_mm: number | null; radiation_mj_m2: number | null; wind_max_kmh: number | null
+  soil_moisture_0_7: number | null; soil_moisture_7_28: number | null
+}
+export interface Weather {
+  market: { code: string; name: string }; observed: WeatherDay[]; forecast: WeatherDay[]; attribution: string
+  summary: { rain_last_30d_mm: number | null; rain_normal_30d_mm: number | null; rain_next_16d_mm: number | null; et0_next_16d_mm: number | null; hot_days_next_16d: number }
+}
+export interface Soil {
+  market: { code: string; name: string }; properties: Record<string, Record<string, number | string | null>>; attribution: string
+  summary: { ph: number | null; reaction: 'acidic' | 'neutral' | 'alkaline' | null; clay_pct: number | null; sand_pct: number | null; organic_carbon_g_kg: number | null; texture: 'clayey' | 'sandy' | 'loamy' | null; nitrogen_g_kg: number | null; cec_cmol_kg: number | null }
+}
+export interface CropStat { crop: string; season: string; year: string; scope: 'national' | 'state' | 'district'; state: string | null; area_kha: number | null; production_kt: number | null; yield_kg_ha: number | null }
+export interface Production { commodity: string; items: CropStat[]; attribution: string }

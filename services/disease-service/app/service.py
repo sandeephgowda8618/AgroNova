@@ -349,12 +349,14 @@ class DiseaseService:
                     notice = "translation_unavailable"  # original text shown with a notice (AGN-DOC-15 §9)
         return {"available": bool(passages), "passages": passages, "notice": notice}
 
-    async def guidance_audio(self, session: AsyncSession, diagnosis_id: str, user_id: str, language: str) -> dict:
+    async def guidance_audio(self, session: AsyncSession, diagnosis_id: str, user_id: str, language: str,
+                             part: int = 0) -> dict:
         result = await self.get(session, diagnosis_id, user_id, language)
         passages = (result.get("guidance") or {}).get("passages") or []
         if not passages or self.synthesize is None:
             raise AgnError("PLT_SERVICE_UNAVAILABLE", "Spoken guidance is unavailable right now.")
-        return await self.synthesize(" ".join(p["text"] for p in passages), language)
+        # one short chunk at a time; `parts` tells the client how many to play (AGN-DOC-15 §8, RC-035)
+        return await self.synthesize(" ".join(p["text"] for p in passages), language, part)
 
     async def history(self, session: AsyncSession, user_id: str, limit: int, cursor: dict | None) -> dict[str, Any]:
         params: dict[str, Any] = {"u": uuid.UUID(user_id), "n": limit + 1}

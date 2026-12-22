@@ -109,6 +109,10 @@ services:
       # gateway keeps sending its traffic to the old container (found when recreating identity-service).
       KONG_DNS_VALID_TTL: "5"
       KONG_DNS_STALE_TTL: "0"
+      # nginx starts one worker per CPU the container sees (14 under Docker Desktop on the M4 Pro), about 60 MB each;
+      # 2 serve a single-machine stack (AGN-DOC-13 §8 memory budget). Rate limits are kept in Redis, so the count of
+      # workers does not change them.
+      KONG_NGINX_WORKER_PROCESSES: "2"
     volumes: [../kong:/kong:ro]
     ports: ["8000:8000"]
     depends_on: {redis: {condition: service_healthy}}
@@ -136,11 +140,14 @@ services:
       GF_SMTP_HOST: mailpit:1025
       GF_SMTP_FROM_ADDRESS: alerts@agronova.local
       AGN_ALERT_EMAIL: ${AGN_ALERT_EMAIL:-developer@agronova.local}
+      # SQLite in WAL mode: without it the alert scheduler hit "database is locked" on every evaluation and retried
+      # in a tight loop (740% CPU on the 14-core Docker VM, starving the models)
+      GF_DATABASE_WAL: "true"
     volumes:
       - ../grafana/provisioning:/etc/grafana/provisioning:ro
       - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["3000:3000"]
-    mem_limit: 150m
+    mem_limit: 300m
     depends_on: [prometheus, mailpit, tempo, loki]
     profiles: [observability, all]
 
@@ -159,7 +166,9 @@ services:
     image: grafana/tempo:2.6.1
     command: ["-config.file=/etc/tempo.yaml"]
     volumes: [../tempo/tempo.yaml:/etc/tempo.yaml:ro, tempodata:/var/tempo]
-    mem_limit: 250m
+    # 250 MB left Tempo pinned at its cap collecting garbage (530% CPU, traces dropped, the collector retrying):
+    # that CPU came out of the models' budget. Measured working set with the AI profile running: ~400 MB.
+    mem_limit: 768m
     profiles: [observability, all]
 
   loki:
@@ -253,11 +262,30 @@ services:
     <<: *service
     build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: llm-inference-service}}
     profiles: [ai, all]
-    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: llm-inference-service, PORT: "8106", AGN_SERVICE_NAME: llm-inference-service,
                   AGN_GRPC_PORT: "9106", AGN_MODEL_STORE: /models,
-                  AGN_LLAMA_URL: "http://host.docker.internal:8081"}  # ADR-016: llama-server on the host (tools/llm-server.sh)
+                  AGN_LLAMA_URL: "http://llm-runtime:8080"}  # RC-037: llama-server in Docker (was the host, ADR-016)
+    depends_on:
+      llm-runtime: {condition: service_healthy}
+
+  # RC-037 (supersedes ADR-016's host process): every model runs in Docker. llama.cpp's server on CPU, image pinned
+  # by digest; 6 threads, 2 slots × 4,096 tokens (AGN-DOC-13 §6). Measured on the 14-core VM: prompt ~220 tok/s,
+  # generation ~27 tok/s (Metal on the host: ~700 and ~110), which is why prompts are compressed (RC-037).
+  llm-runtime:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
+    restart: unless-stopped
+    profiles: [ai, all]
+    volumes: ["../../ml/models/qwen3-1.7b-q4km/current:/m:ro"]
+    command: ["-m", "/m/Qwen3-1.7B-Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "2",
+              "-t", "6", "--jinja", "--alias", "qwen3-1.7b-q4km", "--metrics", "--cache-reuse", "256"]
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 60s
 
   knowledge-service:
     <<: *service
@@ -275,7 +303,42 @@ services:
     profiles: [ai, all]
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
-                  AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models}
+                  AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: api}
+    mem_limit: 1g  # the API only: models run in the three containers below (RC-036)
+
+  # RC-036: SVC-07's models in their own containers, built from the speech image and sharing its identity. Each has a
+  # memory cap, so a peak in one (Parler loading, IndicConformer loading) is contained there instead of the kernel
+  # killing whichever process is largest, which took the whole speech service down on the 16 GB Docker VM.
+  speech-stt-runtime:
+    <<: *service
+    image: agronova-speech-language-service
+    pull_policy: never
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
+                  AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: stt, MALLOC_ARENA_MAX: "2"}
+    mem_limit: 3g  # Whisper 0.5 GB + IndicConformer INT8 (1.6 GB together, measured)
+
+  speech-mt-runtime:
+    <<: *service
+    image: agronova-speech-language-service
+    pull_policy: never
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
+                  AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: mt, MALLOC_ARENA_MAX: "2"}
+    mem_limit: 4g  # IndicTrans2 int8, both directions: 1.75 GB loaded, 2.8 GB after translating (measured)
+
+  speech-tts-runtime:
+    <<: *service
+    image: agronova-speech-language-service
+    pull_policy: never
+    profiles: [ai, all]
+    volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
+    environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
+                  AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: tts, MALLOC_ARENA_MAX: "2",
+                  OMP_NUM_THREADS: "6"}
+    mem_limit: 6g  # Parler-TTS on demand (4.2 GB fp32 after speaking); more threads while it speaks
 
   disease-service:
     <<: *service

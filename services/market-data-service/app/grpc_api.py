@@ -10,6 +10,10 @@ from sqlalchemy import text
 from app.ingest import DAILY_VALUE
 from app.service import ATTRIBUTION, UNIT
 
+# RC-039 weather measures for GetSeries: (aggregate over the period, daily column)
+WEATHER = {"rain": ("sum", "coalesce(rain_mm, precipitation_mm)"), "temp_max": ("avg", "temp_max_c"),
+           "et0": ("sum", "et0_mm"), "soil_moisture": ("avg", "soil_moisture_0_7")}
+
 
 class MarketServicer(pbg.MarketDataServicer):
     def __init__(self, app) -> None:
@@ -44,6 +48,24 @@ class MarketServicer(pbg.MarketDataServicer):
                               arrivals_t=latest["arrivals_t"] or 0.0, trade_date=latest["trade_date"],
                               stale=latest["stale"], source=ATTRIBUTION, market_id=latest["market"]["code"])
 
+    async def _weather_series(self, market_code: str, measure: str, frm: date, to: date, trunc: str, step: str):
+        """RC-039: weather at the market over the same periods as its prices. A day uses ERA5 where it has arrived
+        and the Open-Meteo forecast otherwise (the latest days and the days ahead)."""
+        agg, col = WEATHER[measure]
+        async with self.app.state.sessionmaker() as s:
+            rows = await s.execute(text(
+                f"WITH d AS (SELECT DISTINCT ON (day) day, {col} AS v FROM weather_daily w JOIN markets m "
+                "ON m.id = w.market_id WHERE m.code = :mc AND day BETWEEN :f AND :t "
+                "ORDER BY day, (kind = 'observed') DESC), "
+                f"a AS (SELECT date_trunc('{trunc}', day)::date AS period, {agg}(v) AS v, count(v) AS n FROM d GROUP BY 1), "
+                f"periods AS (SELECT g::date AS period FROM generate_series(date_trunc('{trunc}', CAST(:f AS date)), "
+                f"CAST(:t AS date), interval '{step}') g) "
+                "SELECT p.period, a.v FROM periods p LEFT JOIN a USING (period) ORDER BY p.period"),
+                {"mc": market_code, "f": frm, "t": to})
+            for r in rows:
+                yield pb.Point(period=r.period.isoformat(), value=float(r.v) if r.v is not None else 0.0,
+                               observed=r.v is not None)
+
     async def GetSeries(self, request, context):
         """Q-MKT-003 export: daily, weekly (ISO) or monthly aggregates; observed=false marks a missing period."""
         gran = request.granularity or "weekly"
@@ -59,6 +81,10 @@ class MarketServicer(pbg.MarketDataServicer):
             await raise_grpc(context, AgnError("PLT_VALIDATION_FAILED"))
             return
         measure = request.measure or measure
+        if measure in WEATHER:
+            async for point in self._weather_series(market_code, measure, frm, to, trunc, step):
+                yield point
+            return
         value = ("round(sum(modal * coalesce(ar, 1)) / sum(coalesce(ar, 1)), 2)" if measure == "modal"
                  else "CASE WHEN sum(n_ar) > 0 THEN sum(ar) END")
         async with self.app.state.sessionmaker() as s:

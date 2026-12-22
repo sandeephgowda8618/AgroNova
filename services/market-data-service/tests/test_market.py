@@ -264,6 +264,28 @@ async def test_grpc_latest_and_series(client, grpc_market):  # AGN-DOC-06 §7 ca
     assert len(pts) >= 3 and all(not p.observed for p in pts)
 
 
+async def test_grpc_weather_series_prefers_reanalysis_then_forecast(client, grpc_market, db):  # RC-039
+    key, pubs, port = grpc_market
+    mid = db.execute("SELECT id FROM markets WHERE code = 'KA-hubli'").fetchone()[0]
+    monday = TODAY - timedelta(days=TODAY.weekday() + 7)
+    for i in range(7):  # one full week: ERA5 for the first five days, forecast-as-nowcast after; a forecast copy of day 0
+        d = monday + timedelta(days=i)
+        db.execute("INSERT INTO weather_daily (market_id, day, kind, rain_mm, temp_max_c, source) VALUES "
+                   "(%s, %s, %s, %s, 30, 't')", (mid, d, "observed" if i < 5 else "forecast", 2.0))
+    db.execute("INSERT INTO weather_daily (market_id, day, kind, rain_mm, temp_max_c, source) VALUES "
+               "(%s, %s, 'forecast', 50, 40, 't')", (mid, monday))
+    trainer = ServiceClient(ServiceIdentity("forecasting-service", key, pubs), "market-data-service",
+                            f"127.0.0.1:{port}", pbg.MarketDataStub)
+
+    async def series(measure):
+        return [p async for p in trainer.stream("GetSeries", pb.GetSeriesRequest(
+            series_id="tomato:KA-hubli:modal", from_date=str(monday), to_date=str(monday + timedelta(days=13)),
+            granularity="weekly", measure=measure))]
+    rain, temp = await series("rain"), await series("temp_max")
+    assert rain[0].observed and rain[0].value == 14.0  # 7 × 2 mm: the observed day 0 wins over its forecast
+    assert temp[0].value == 30.0 and not rain[1].observed  # a week with no weather is missing, not zero
+
+
 def test_backfill_from_archive_csv(client, db):  # FR-MKT-002
     """History is backfilled from downloaded archive files (ArchiveCsvSource) in a BACKFILL run; a second backfill of
     the same file changes nothing."""
@@ -328,3 +350,13 @@ def test_daily_ingestion_schedule():  # FR-MKT-001, AGN-DOC-17 §3
     assert next_run(after_first, times) == morning.replace(hour=23, minute=30)
     late = morning.replace(hour=23, minute=45)
     assert next_run(late, times) == (morning + timedelta(days=1)).replace(hour=20, minute=30)
+
+
+def test_market_names_with_the_apmc_suffix_map_to_the_catalogue():  # AGMARKNET 2025-26 renaming
+    from app.ingest import NAMES
+    from app.source import market_name, normalise
+    assert market_name("Chintamani APMC") == "Chintamani" and market_name("  Kolar  ") == "Kolar"
+    assert market_name("Binny Mill (F&V), Bangalore") == "Binny Mill (F&V), Bangalore"
+    r = normalise({"State": "Karnataka", "Market": "Chintamani APMC", "Commodity": "Tomato", "Arrival_Date": "15/11/2026",
+                   "Min_Price": "1500", "Max_Price": "2300", "Modal_Price": "1900"})
+    assert NAMES["markets"][f"{r['state']}|{r['market']}"] == 102

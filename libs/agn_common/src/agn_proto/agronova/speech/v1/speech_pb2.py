@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x61gronova/speech/v1/speech.proto\x12\x12\x61gronova.speech.v1\"<\n\x11TranscribeRequest\x12\x10\n\x08media_id\x18\x01 \x01(\t\x12\x15\n\rlanguage_hint\x18\x02 \x01(\t\"\x91\x01\n\x12TranscribeResponse\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x10\n\x08language\x18\x02 \x01(\t\x12\x1c\n\x14language_probability\x18\x03 \x01(\x02\x12\x12\n\nconfidence\x18\x04 \x01(\x02\x12\x12\n\nduration_s\x18\x05 \x01(\x02\x12\x15\n\rmodel_version\x18\x06 \x01(\t\"%\n\x15\x44\x65tectLanguageRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\"?\n\x16\x44\x65tectLanguageResponse\x12\x10\n\x08language\x18\x01 \x01(\t\x12\x13\n\x0bprobability\x18\x02 \x01(\x02\"h\n\x10TranslateRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x17\n\x0fsource_language\x18\x02 \x01(\t\x12\x17\n\x0ftarget_language\x18\x03 \x01(\t\x12\x14\n\x0cuse_glossary\x18\x04 \x01(\x08\"I\n\x11TranslateResponse\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x0f\n\x07pivoted\x18\x02 \x01(\x08\x12\x15\n\rmodel_version\x18\x03 \x01(\t\"B\n\x11SynthesizeRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x10\n\x08language\x18\x02 \x01(\t\x12\r\n\x05voice\x18\x03 \x01(\t\"Q\n\x12SynthesizeResponse\x12\x10\n\x08media_id\x18\x01 \x01(\t\x12\x12\n\nduration_s\x18\x02 \x01(\x02\x12\x15\n\rmodel_version\x18\x03 \x01(\t2\x85\x03\n\x06Speech\x12[\n\nTranscribe\x12%.agronova.speech.v1.TranscribeRequest\x1a&.agronova.speech.v1.TranscribeResponse\x12g\n\x0e\x44\x65tectLanguage\x12).agronova.speech.v1.DetectLanguageRequest\x1a*.agronova.speech.v1.DetectLanguageResponse\x12X\n\tTranslate\x12$.agronova.speech.v1.TranslateRequest\x1a%.agronova.speech.v1.TranslateResponse\x12[\n\nSynthesize\x12%.agronova.speech.v1.SynthesizeRequest\x1a&.agronova.speech.v1.SynthesizeResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x61gronova/speech/v1/speech.proto\x12\x12\x61gronova.speech.v1\"<\n\x11TranscribeRequest\x12\x10\n\x08media_id\x18\x01 \x01(\t\x12\x15\n\rlanguage_hint\x18\x02 \x01(\t\"\x91\x01\n\x12TranscribeResponse\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x10\n\x08language\x18\x02 \x01(\t\x12\x1c\n\x14language_probability\x18\x03 \x01(\x02\x12\x12\n\nconfidence\x18\x04 \x01(\x02\x12\x12\n\nduration_s\x18\x05 \x01(\x02\x12\x15\n\rmodel_version\x18\x06 \x01(\t\"%\n\x15\x44\x65tectLanguageRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\"?\n\x16\x44\x65tectLanguageResponse\x12\x10\n\x08language\x18\x01 \x01(\t\x12\x13\n\x0bprobability\x18\x02 \x01(\x02\"h\n\x10TranslateRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x17\n\x0fsource_language\x18\x02 \x01(\t\x12\x17\n\x0ftarget_language\x18\x03 \x01(\t\x12\x14\n\x0cuse_glossary\x18\x04 \x01(\x08\"I\n\x11TranslateResponse\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x0f\n\x07pivoted\x18\x02 \x01(\x08\x12\x15\n\rmodel_version\x18\x03 \x01(\t\"^\n\x11SynthesizeRequest\x12\x0c\n\x04text\x18\x01 \x01(\t\x12\x10\n\x08language\x18\x02 \x01(\t\x12\r\n\x05voice\x18\x03 \x01(\t\x12\x11\n\x04part\x18\x04 \x01(\x05H\x00\x88\x01\x01\x42\x07\n\x05_part\"\x8f\x01\n\x12SynthesizeResponse\x12\x10\n\x08media_id\x18\x01 \x01(\t\x12\x12\n\nduration_s\x18\x02 \x01(\x02\x12\x15\n\rmodel_version\x18\x03 \x01(\t\x12\x0c\n\x04part\x18\x04 \x01(\x05\x12\r\n\x05parts\x18\x05 \x01(\x05\x12\x0c\n\x04text\x18\x06 \x01(\t\x12\x11\n\taudio_url\x18\x07 \x01(\t2\x85\x03\n\x06Speech\x12[\n\nTranscribe\x12%.agronova.speech.v1.TranscribeRequest\x1a&.agronova.speech.v1.TranscribeResponse\x12g\n\x0e\x44\x65tectLanguage\x12).agronova.speech.v1.DetectLanguageRequest\x1a*.agronova.speech.v1.DetectLanguageResponse\x12X\n\tTranslate\x12$.agronova.speech.v1.TranslateRequest\x1a%.agronova.speech.v1.TranslateResponse\x12[\n\nSynthesize\x12%.agronova.speech.v1.SynthesizeRequest\x1a&.agronova.speech.v1.SynthesizeResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -44,9 +44,9 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_TRANSLATERESPONSE']._serialized_start=475
   _globals['_TRANSLATERESPONSE']._serialized_end=548
   _globals['_SYNTHESIZEREQUEST']._serialized_start=550
-  _globals['_SYNTHESIZEREQUEST']._serialized_end=616
-  _globals['_SYNTHESIZERESPONSE']._serialized_start=618
-  _globals['_SYNTHESIZERESPONSE']._serialized_end=699
-  _globals['_SPEECH']._serialized_start=702
-  _globals['_SPEECH']._serialized_end=1091
+  _globals['_SYNTHESIZEREQUEST']._serialized_end=644
+  _globals['_SYNTHESIZERESPONSE']._serialized_start=647
+  _globals['_SYNTHESIZERESPONSE']._serialized_end=790
+  _globals['_SPEECH']._serialized_start=793
+  _globals['_SPEECH']._serialized_end=1182
 # @@protoc_insertion_point(module_scope)

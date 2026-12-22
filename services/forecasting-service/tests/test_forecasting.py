@@ -78,17 +78,48 @@ def test_pipeline_beats_baseline_with_calibrated_intervals():  # NFR-MKT-AIQ-001
     res = P.run_series(list(weekly_price()), "PRICE", "WEEKLY")
     assert not res.baseline and res.mase < 1 and res.model != "seasonal_naive"
     assert 0.70 <= res.coverage80 <= 0.90
-    assert {c["model"] for c in res.report["candidates"]} == {"seasonal_naive", "arima", "sarimax_fourier",
-                                                              "holt_winters", "lightgbm"}
+    # RC-039: a volatile price is routed to Holt-Winters, LightGBM (no weather here) and Chronos (not loaded here)
+    assert res.report["regime"] == "VOLATILE" and res.report["weather"] is False
+    assert {c["model"] for c in res.report["candidates"]} == {"seasonal_naive", "holt_winters", "lightgbm"}
     assert res.report["training"]["calibration_folds"] == 16 and len(res.point) == 8
     with pytest.raises(ValueError, match="INSUFFICIENT_HISTORY"):
         P.run_series(list(weekly_price(80)), "PRICE", "WEEKLY")
 
 
+def test_price_routing():  # RC-039 three tiers
+    steady = [3000.0 * (1 + 0.01 * np.sin(i)) for i in range(200)]  # MSP-anchored grain: CV well under 0.05
+    assert P.route(steady, "PRICE", "WEEKLY")[0] == "STEADY"
+    res = P.run_series(steady, "PRICE", "WEEKLY")
+    assert {c["model"] for c in res.report["candidates"]} == {"seasonal_naive", "moving_average", "holt_winters"}
+    assert P.route(list(weekly_price()), "PRICE", "WEEKLY")[0] == "VOLATILE"
+    stale = list(weekly_price()) + [None]  # the latest week had no trading: no flat forward-fill (BR-MKT-003)
+    assert P.route(stale, "PRICE", "WEEKLY") == ("STALE", {"trailing_missing_periods": 1})
+    with pytest.raises(ValueError, match="STALE"):
+        P.run_series(stale, "PRICE", "WEEKLY")
+    assert P.route([1.0, None], "ARRIVAL", "WEEKLY")[0] == "ALL"  # arrivals and demand keep the full set
+
+
+def test_weather_model_uses_only_past_weather():  # RC-039
+    n = 300
+    r = np.random.default_rng(3)
+    rain = r.gamma(1.0, 20.0, n + 1)
+    price = weekly_price(n) * np.exp(0.004 * np.convolve(rain, np.ones(4), "full")[:n])  # prices follow past rain
+    w = np.column_stack([rain, np.full(n + 1, 30.0), np.full(n + 1, np.nan), np.full(n + 1, np.nan)])
+    res = P.run_series(list(price), "PRICE", "WEEKLY", weather=w)
+    assert res.report["weather"] is True and "lightgbm_weather" in {c["model"] for c in res.report["candidates"]}
+    f = P.weather_features(w[:10], 52)
+    assert np.isnan(f[0]).all() and f[5, 0] == rain[4]  # row t sees weather up to t-1, never t itself
+    poisoned = w.copy()
+    poisoned[200:, 0] = 1e6  # changing weather from period 200 on cannot change features before 201
+    assert np.array_equal(P.weather_features(poisoned, 52)[:201], P.weather_features(w, 52)[:201], equal_nan=True)
+
+
 # ------------------------------------------------------------------ service
 def fake_market(series: dict[str, np.ndarray], start: date):
-    """GetSeries stand-in: weekly periods (Mondays) from `start`; NaN → missing."""
+    """GetSeries stand-in: weekly periods (Mondays) from `start`; NaN → missing. Weather measures: none."""
     async def fetch(series_id, granularity, frm, to, measure):
+        if measure not in ("modal", "arrivals"):
+            return []
         y = series[series_id]
         out = []
         for i, v in enumerate(y):
@@ -141,7 +172,7 @@ def test_training_run_publishes_and_supersedes(client, keys, db):  # FR-MKT-009/
     assert arr["kind"] == "arrival" and arr["model"] in ("seasonal_naive", "croston", "sba", "tsb")
     assert min(h["lo95"] for h in arr["horizon"]) >= 0
     rep = client.get("/api/v1/admin/forecasting/series/tomato:KOLAR:modal/selection", headers=admin).json()
-    assert rep["chosen_model"] == price["model"] and len(rep["backtests"]) == 5
+    assert rep["chosen_model"] == price["model"] and len(rep["backtests"]) == 3  # RC-039 volatile route
     assert rep["forecast"]["status"] == "published" and "smaller than the usual error" in rep["report"]["explanation"]
     assert db.execute("SELECT classification FROM series_registry WHERE series_id = 'tomato:KOLAR:arrivals'"
                       ).fetchone()[0] == "INTERMITTENT"
@@ -152,6 +183,23 @@ def test_training_run_publishes_and_supersedes(client, keys, db):  # FR-MKT-009/
                       "WHERE series_id = 'tomato:KOLAR:arrivals'").fetchone() == (2, 1)
     assert client.post("/api/v1/admin/forecasting/runs", headers=admin,
                        json={"series_ids": ["nope:X:modal"]}).status_code == 422
+    # RC-039 incremental: nothing new → nothing recomputed; a new week for one series → only that series
+    def incremental():
+        rid = tx(client, lambda s: f.start_run(s, "INCREMENTAL"))["run_id"]
+        client.portal.call(lambda: f.execute_run(rid, None, TODAY, incremental=True))
+        return json.loads(db.execute("SELECT error FROM training_runs WHERE id = %s", (rid,)).fetchone()[0])
+    before = db.execute("SELECT count(*) FROM forecasts").fetchone()[0]
+    notes = incremental()
+    assert notes["unchanged"] == 4 and notes["published"] == 0
+    assert db.execute("SELECT count(*) FROM forecasts").fetchone()[0] == before
+    nxt = TODAY + timedelta(weeks=1)
+    f.fetch = fake_market({"tomato:KOLAR:modal": np.append(weekly_price(n), 2100.0),
+                           "tomato:KOLAR:arrivals": np.append(arrivals, 0), "onion:LSG:modal": weekly_price(60),
+                           "onion:LSG:arrivals": np.full(60, 5.0)}, start)
+    rid = tx(client, lambda s: f.start_run(s, "INCREMENTAL"))["run_id"]
+    client.portal.call(lambda: f.execute_run(rid, None, nxt, incremental=True))
+    notes = db.execute("SELECT error, series_count FROM training_runs WHERE id = %s", (rid,)).fetchone()
+    assert notes[1] == 2 and json.loads(notes[0])["unchanged"] == 2  # the tomato pair recomputed; the onion pair (skipped) not
     assert client.get("/api/v1/admin/forecasting/runs", headers=keys.headers(uid())).status_code == 403
     assert client.get("/api/v1/admin/forecasting/series/x:y:modal/selection", headers=admin).status_code == 404
 

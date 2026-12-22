@@ -8,6 +8,7 @@ import { errorMessage, Notice } from '@/components/ui'
 import { ApiError, api } from '@/lib/api'
 import { ask, reduceTurn, splitCitations, type AskInput, type TurnState } from '@/lib/assistant'
 import { mediaObjectUrl, upload } from '@/lib/media'
+import { SpokenPlayer, type SpokenPart, type SpokenState } from '@/lib/spoken'
 import { useRecorder, MAX_SECONDS } from '@/lib/recorder'
 import type { Citation } from '@/lib/types'
 
@@ -224,25 +225,20 @@ export default function Assistant() {
 function TurnView({ turn, onConfirm, onRate }: { turn: TurnState; onConfirm: (q: string) => void; onRate: (helpful: boolean) => void }) {
   const { t, i18n } = useTranslation()
   const [edit, setEdit] = useState(turn.transcript ?? '')
-  const [audio, setAudio] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle')
-  const player = useRef<HTMLAudioElement | null>(null)
+  const [audio, setAudio] = useState<SpokenState>('idle')
+  const player = useRef<SpokenPlayer | null>(null)
   useEffect(() => { if (turn.transcript) setEdit(turn.transcript) }, [turn.transcript])
-  useEffect(() => () => player.current?.pause(), [])
+  useEffect(() => () => player.current?.stop(), [])
 
   async function listen() {
-    if (audio === 'playing') { player.current?.pause(); setAudio('idle'); return }
+    if (audio === 'playing' || audio === 'loading') { player.current?.stop(); return }
     if (!turn.turnId) return
-    setAudio('loading')
-    try {
-      const a = await api.get<{ media_id: string }>(`assistant/turns/${turn.turnId}/audio`)
-      const el = new Audio(await mediaObjectUrl(a.media_id))
-      player.current = el
-      el.onended = () => setAudio('idle')
-      await el.play()
-      setAudio('playing')
-    } catch {
-      setAudio('error')
-    }
+    const id = turn.turnId
+    player.current = new SpokenPlayer({
+      fetchPart: (part) => api.get<SpokenPart>(`assistant/turns/${id}/audio`, { part }),
+      objectUrl: mediaObjectUrl,
+    }, setAudio)
+    await player.current.play()
   }
 
   const parts = splitCitations(turn.answer)

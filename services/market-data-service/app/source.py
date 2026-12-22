@@ -12,6 +12,9 @@ from agn_common.logging import get_logger
 log = get_logger(__name__)
 
 
+HEADERS = {"User-Agent": "AgroNova-market-data/1.0"}  # generic client name: no personal details
+
+
 @dataclass
 class SourcePage:
     request: dict[str, Any]
@@ -53,12 +56,20 @@ def first(g: dict[str, Any], *keys: str) -> Any:
     return None
 
 
+def market_name(raw: str) -> str:
+    """AGMARKNET renamed markets to "<name> APMC" during 2025-26 ("Chintamani" became "Chintamani APMC"), while the
+    catalogue and ten years of history use the plain name: without this, every new record for an in-scope market
+    failed the key check and was quarantined."""
+    name = " ".join(str(raw).split())
+    return name[:-5].rstrip() if name.upper().endswith(" APMC") else name
+
+
 def normalise(rec: dict[str, Any]) -> dict[str, Any]:
     """Map a data.gov.in / AGMARKNET record (field names vary by resource) to the ingestion shape."""
     g = {k.strip().lower().replace(" ", "_"): v for k, v in rec.items()}
     return {
         "state": (g.get("state") or "").strip(),
-        "market": (g.get("market") or g.get("market_name") or "").strip(),
+        "market": market_name(g.get("market") or g.get("market_name") or ""),
         "commodity": (g.get("commodity") or "").strip(),
         "variety": (g.get("variety") or "Other").strip() or "Other",
         "grade": (g.get("grade") or "FAQ").strip() or "FAQ",
@@ -85,7 +96,9 @@ class DataGovSource:
     async def fetch(self, *, state: str, commodity: str, day: date | None) -> list[SourcePage]:
         pages: list[SourcePage] = []
         offset = 0
-        async with (self.client or httpx.AsyncClient(timeout=self.timeout_s)) as client:
+        # data.gov.in stalls requests that carry httpx's default User-Agent until they time out (measured 2026-12-22:
+        # 20 s timeout against 0.8 s with a named client), so every scheduled ingest failed. Name the client.
+        async with (self.client or httpx.AsyncClient(timeout=self.timeout_s, headers=HEADERS)) as client:
             while True:
                 params = {"format": "json", "limit": self.page_size, "offset": offset,
                           "filters[state.keyword]": state, "filters[commodity]": commodity}

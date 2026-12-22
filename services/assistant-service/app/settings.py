@@ -16,12 +16,19 @@ class AssistantSettings(ServiceSettings):
     max_citations: int = 5  # BR-AST-002
     regen_max: int = 1  # BR-AST-002
     stt_min: float = 0.70  # BR-VOX-002
-    context_turns: int = 10  # BR-AST-004
-    context_tokens: int = 3000
-    passage_tokens: int = 2000
+    context_turns: int = 10  # BR-AST-004: follow-up rewriting reads this many turns
+    # RC-037 context compression (the LLM now runs on CPU in Docker: ~220 prompt tokens/s, so prompt length is most of
+    # the time to first token, AGN-DOC-05 §6.1 5 s). The generation prompt carries the last 2 turns (answers
+    # shortened); the rewriter has already folded older context into the search query.
+    context_tokens: int = 600
+    gen_history_turns: int = 2
+    gen_answer_chars: int = 400
+    passage_tokens: int = 1200
+    passage_max_tokens: int = 350
+    max_passages: int = 4
     rate_per_hour: int = 30  # BR-AST-006
     rate_per_day: int = 200
     session_retention_days: int = 180
     crop_boost: float = 0.05
-    max_tokens: int = 400
+    max_tokens: int = 192  # RC-037: answers are 2-4 cited sentences; 400 only lengthened the slowest turns
     temperature: float = 0.2

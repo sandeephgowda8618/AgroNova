@@ -9,6 +9,9 @@ transformers==4.46.1
 tokenizers==0.20.3
 sentencepiece==0.2.3
 safetensors==0.8.0
+# lets from_pretrained load weights straight into the model (low_cpu_mem_usage): without it Parler-TTS builds a
+# randomly initialised copy first and the load peaks at twice its 3.75 GB, which ran the stack out of memory
+accelerate==1.16.0
 huggingface_hub==0.36.2
 onnxruntime==1.32.0
 soundfile==0.14.0

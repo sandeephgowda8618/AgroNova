@@ -40,11 +40,12 @@ PLANS = {"WEEKLY": Plan(52, 8, 4, 8, 16, 104), "MONTHLY": Plan(12, 6, 1, 8, 16, 
          "DEMAND": Plan(52, 4, 1, 8, 16, 26)}
 
 # order of AGN-DOC-17 §7 = simplicity order for the tie rule
-ORDER = ["seasonal_naive", "arima", "sarima", "sarimax_fourier", "holt_winters", "lightgbm", "chronos", "croston", "sba",
-         "tsb"]
-PLAIN = {"seasonal_naive": "same period last year (baseline)", "arima": "ARIMA", "sarima": "seasonal ARIMA",
-         "sarimax_fourier": "seasonal ARIMA (SARIMAX with yearly terms)", "holt_winters": "Holt-Winters",
-         "lightgbm": "LightGBM", "chronos": "Chronos-Bolt", "croston": "Croston", "sba": "SBA", "tsb": "TSB"}
+ORDER = ["seasonal_naive", "moving_average", "arima", "sarima", "sarimax_fourier", "holt_winters", "lightgbm",
+         "lightgbm_weather", "chronos", "croston", "sba", "tsb"]
+PLAIN = {"seasonal_naive": "same period last year (baseline)", "moving_average": "recent average", "arima": "ARIMA",
+         "sarima": "seasonal ARIMA", "sarimax_fourier": "seasonal ARIMA (SARIMAX with yearly terms)",
+         "holt_winters": "Holt-Winters", "lightgbm": "LightGBM", "lightgbm_weather": "LightGBM with local weather",
+         "chronos": "Chronos-Bolt", "croston": "Croston", "sba": "SBA", "tsb": "TSB"}
 
 
 # ------------------------------------------------------------------ preparation (§5, §6)
@@ -88,6 +89,34 @@ def classify_intermittent(values: list[float | None], window: int = 104) -> tupl
 
 
 # ------------------------------------------------------------------ candidate models (§7)
+# ------------------------------------------------------------------ price routing (RC-039)
+STEADY_CV = 0.05  # coefficient of variation below which a price is floor-bound (MSP-anchored grains and pulses)
+CV_WINDOW = {"WEEKLY": 26, "MONTHLY": 12}
+
+
+def route(values: list[float | None], kind: str, granularity: str) -> tuple[str, dict]:
+    """Price regime: STALE (the latest period has no trading: BR-MKT-003, no flat forward-fill), STEADY (CV < 0.05
+    over the last half-year) or VOLATILE. Insufficient history stays with run_series (plan.min_history)."""
+    if kind != "PRICE":
+        return "ALL", {}
+    trailing = 0
+    for v in reversed(values):
+        if v is not None:
+            break
+        trailing += 1
+    if not values or trailing >= 1:
+        return "STALE", {"trailing_missing_periods": trailing}
+    recent = np.array([v for v in values[-CV_WINDOW[granularity]:] if v is not None], float)
+    cv = float(recent.std() / recent.mean()) if len(recent) > 2 and recent.mean() > 0 else math.inf
+    return ("STEADY" if cv < STEADY_CV else "VOLATILE"), {"cv": None if math.isinf(cv) else round(cv, 4)}
+
+
+def m_moving_average(z: np.ndarray, h: int, m: int) -> np.ndarray:
+    """Flat at the mean of the last 4 weeks (3 months): the deterministic baseline for steady prices."""
+    k = 4 if m == 52 else 3
+    return np.full(h, float(np.mean(z[-k:])))
+
+
 def m_seasonal_naive(z: np.ndarray, h: int, m: int) -> np.ndarray:
     return np.array([z[-m + (i % m)] for i in range(h)]) if len(z) >= m else np.repeat(z[-1], h)
 
@@ -160,23 +189,47 @@ def _lag_matrix(z: np.ndarray, m: int) -> np.ndarray:
     return np.column_stack(cols)
 
 
-def m_lightgbm(z: np.ndarray, h: int, m: int) -> np.ndarray:
-    """Direct multi-horizon: one model per horizon k, trained to predict z[t+k-1] from features known at t-1."""
+def weather_features(w: np.ndarray, m: int) -> np.ndarray:
+    """Local weather known before period t (RC-039): last period's value, the 4- and 8-period means, and the 4-period
+    mean's departure from the same time of year in earlier years. w: (n, k) aligned with the series, NaN = missing.
+    Only the past is used, so backtests stay honest; LightGBM routes the missing values itself."""
+    n, k = w.shape
+    out = np.full((n, 4 * k), np.nan)
+    for j in range(k):
+        col = w[:, j]
+        for i in range(1, n):
+            last4, last8 = col[max(0, i - 4):i], col[max(0, i - 8):i]
+            out[i, 4 * j] = col[i - 1]
+            out[i, 4 * j + 1] = np.nanmean(last4) if np.isfinite(last4).any() else np.nan
+            out[i, 4 * j + 2] = np.nanmean(last8) if np.isfinite(last8).any() else np.nan
+            same = [np.nanmean(col[max(0, s - 4):s]) for s in range(i - m, 3, -m) if np.isfinite(col[max(0, s - 4):s]).any()]
+            if same and np.isfinite(out[i, 4 * j + 1]):
+                out[i, 4 * j + 3] = out[i, 4 * j + 1] - float(np.mean(same))
+    return out
+
+
+def m_lightgbm(z: np.ndarray, h: int, m: int, weather: np.ndarray | None = None) -> np.ndarray:
+    """Direct multi-horizon: one model per horizon k, trained to predict z[t+k-1] from features known at t-1;
+    with weather (n+1 rows: the series' periods and the next one), local weather known at t-1 joins the lags."""
     import lightgbm as lgb
-    x = _lag_matrix(z, m)
-    x_next = _lag_matrix(np.append(z, z[-1]), m)[-1]  # features for the next period (lags of observed values)
+    lags = _lag_matrix(z, m)
+    lags_next = _lag_matrix(np.append(z, z[-1]), m)[-1]  # features for the next period (lags of observed values)
+    x, x_next = lags, lags_next
+    if weather is not None:
+        wf = weather_features(weather[: len(z) + 1], m)
+        x, x_next = np.column_stack([lags, wf[: len(z)]]), np.concatenate([lags_next, wf[len(z)]])
     out = []
     for k in range(1, h + 1):
         target = np.full(len(z), np.nan)
         target[: len(z) - k + 1] = z[k - 1:]
-        ok = ~np.isnan(x).any(1) & ~np.isnan(target)
+        ok = ~np.isnan(lags).any(1) & ~np.isnan(target)
         if ok.sum() < 30:
             raise RuntimeError("too little history for LightGBM")
         params = {"objective": "regression", "learning_rate": 0.05, "num_leaves": 15, "min_data_in_leaf": 10,
                   "verbose": -1, "num_threads": 2, "seed": 7, "deterministic": True}
         mdl = lgb.train(params, lgb.Dataset(x[ok], target[ok]), num_boost_round=200)
         row = x_next.copy()
-        row[-1] = (len(z) + k - 1) % m
+        row[len(LAGS) + 1] = (len(z) + k - 1) % m  # season index column of the lag block
         out.append(float(mdl.predict(row[None])[0]))
     return np.array(out)
 
@@ -214,9 +267,22 @@ class Chronos:
         self.pipe = BaseChronosPipeline.from_pretrained(path, device_map="cpu", torch_dtype=torch.float32)
 
     def __call__(self, y: np.ndarray, h: int, m: int) -> np.ndarray:
-        ctx = self.torch.tensor(np.asarray(y[-512:], float)[None], dtype=self.torch.float32)
-        q, _ = self.pipe.predict_quantiles(ctx, prediction_length=h, quantile_levels=[0.5])
-        return q[0, :, 0].numpy().astype(float)
+        return self.batch([y], h)[0]
+
+    def batch(self, ys: list[np.ndarray], h: int, size: int = 16) -> list[np.ndarray]:
+        """Several contexts per call, at most 16 at a time (RC-039: bounded CPU memory). Contexts of different
+        lengths are left-padded with NaN, which Chronos-Bolt treats as missing."""
+        out: list[np.ndarray] = []
+        for i in range(0, len(ys), size):
+            chunk = [np.asarray(y[-512:], float) for y in ys[i:i + size]]
+            width = max(len(c) for c in chunk)
+            ctx = np.full((len(chunk), width), np.nan)
+            for j, c in enumerate(chunk):
+                ctx[j, width - len(c):] = c
+            q, _ = self.pipe.predict_quantiles(self.torch.tensor(ctx, dtype=self.torch.float32), prediction_length=h,
+                                               quantile_levels=[0.5])
+            out += [q[j, :, 0].numpy().astype(float) for j in range(len(chunk))]
+        return out
 
 
 @dataclass
@@ -226,8 +292,24 @@ class Candidate:
     space: str  # "z" (transformed) or "raw"
 
 
-def candidates(kind: str, granularity: str, intermittent: bool, chronos: Chronos | None) -> list[Candidate]:
+def candidates(kind: str, granularity: str, intermittent: bool, chronos: Chronos | None, regime: str = "ALL",
+               weather: np.ndarray | None = None) -> list[Candidate]:
+    """RC-039 routing for prices: steady prices get the recent average and Holt-Winters; volatile prices get
+    Holt-Winters, LightGBM with local weather (when the market has weather) and Chronos-Bolt. Every route keeps
+    seasonal naive, so a model is published only if it beats it (BR-MKT-005). Arrivals and dealer demand keep the
+    full AGN-DOC-17 §7 set (Croston family for intermittent series)."""
     c = [Candidate("seasonal_naive", m_seasonal_naive, "z")]
+    if regime == "STEADY":
+        return c + [Candidate("moving_average", m_moving_average, "z"), Candidate("holt_winters", m_holt_winters, "z")]
+    if regime == "VOLATILE":
+        c.append(Candidate("holt_winters", m_holt_winters, "z"))
+        if weather is not None and np.isfinite(weather).any():
+            c.append(Candidate("lightgbm_weather", (lambda z, h, m, w=weather: m_lightgbm(z, h, m, w)), "z"))
+        else:
+            c.append(Candidate("lightgbm", m_lightgbm, "z"))
+        if chronos is not None:
+            c.append(Candidate("chronos", chronos, "raw"))
+        return c
     if intermittent:  # §6: intermittent arrivals and dealer demand
         return c + [Candidate(v, (lambda y, h, m, v=v: croston(y, h, variant=v)), "raw") for v in ("croston", "sba", "tsb")]
     c.append(Candidate("arima", m_arima, "z"))
@@ -291,14 +373,25 @@ def backtest(c: Candidate, y: np.ndarray, plan: Plan, kind: str, folds: int | No
     n, h, m = len(y), plan.horizon, plan.season
     mases, mapes, errs, times = [], [], [], []
     try:
-        for f in range(folds):
-            cut = n - h - (folds - 1 - f) * plan.step
-            if cut < max(m // 2, 8):
-                raise RuntimeError("history too short for the backtest")
-            train, test = y[:cut], y[cut:cut + h]
+        cuts = [n - h - (folds - 1 - f) * plan.step for f in range(folds)]
+        if cuts[0] < max(m // 2, 8):
+            raise RuntimeError("history too short for the backtest")
+        batched = None
+        batch = getattr(c.fn, "batch", None)
+        if batch is not None and c.space == "raw":  # Chronos: every fold in one batched call (RC-039)
             t0 = time.perf_counter()
-            fc = forecast_with(c, train, h, m, kind)
-            times.append(time.perf_counter() - t0)
+            batched = [np.maximum(np.asarray(f, float), 0.0) for f in batch([y[:cut] for cut in cuts], h)]
+            if not all(np.all(np.isfinite(f)) for f in batched):
+                raise RuntimeError("non-finite forecast")
+            times = [(time.perf_counter() - t0) / folds] * folds
+        for f, cut in enumerate(cuts):
+            train, test = y[:cut], y[cut:cut + h]
+            if batched is not None:
+                fc = batched[f]
+            else:
+                t0 = time.perf_counter()
+                fc = forecast_with(c, train, h, m, kind)
+                times.append(time.perf_counter() - t0)
             mases.append(float(np.mean(np.abs(test - fc))) / (mase_scale(train, m) or 1e-9))
             pos = test > 0
             if pos.any():
@@ -374,9 +467,13 @@ class Result:
 
 
 def run_series(values: list[float | None], kind: str, granularity: str, chronos: Chronos | None = None,
-               plan_name: str | None = None) -> Result:
-    """FR-MKT-009 … 011: prepare, classify, backtest every candidate, select, calibrate, forecast."""
+               plan_name: str | None = None, weather: np.ndarray | None = None) -> Result:
+    """FR-MKT-009 … 011: prepare, classify, route (RC-039), backtest every candidate, select, calibrate, forecast.
+    weather: (len(values) + 1, k) local weather per period and the next one, or None."""
     plan = PLANS[plan_name or ("DEMAND" if kind == "DEMAND" else granularity)]
+    regime, regime_info = route(values, kind, granularity)
+    if regime == "STALE":
+        raise ValueError(f"STALE: no trading in the latest {regime_info['trailing_missing_periods']} period(s)")
     intermittent, sb = classify_intermittent(values) if kind != "PRICE" else (False, {})
     if intermittent:
         y = np.nan_to_num(np.array([np.nan if v is None else float(v) for v in values]))
@@ -389,7 +486,12 @@ def run_series(values: list[float | None], kind: str, granularity: str, chronos:
             raise ValueError("non-positive price in the training segment")
     if len(y) < plan.min_history:
         raise ValueError(f"INSUFFICIENT_HISTORY: {len(y)} < {plan.min_history} periods")
-    cands = candidates(kind, granularity, intermittent, chronos)
+    w = None
+    if weather is not None:  # aligned with the training segment y = values[start:start+len(y)] and one period on
+        w = np.asarray(weather, float)[start:start + len(y) + 1]
+        if len(w) < len(y) + 1:
+            w = None
+    cands = candidates(kind, granularity, intermittent, chronos, regime, w)
     results = []
     for c in cands:
         if c.name in ("croston", "sba", "tsb"):  # smoothing constant chosen by backtest (§6)
@@ -420,6 +522,7 @@ def run_series(values: list[float | None], kind: str, granularity: str, chronos:
                                                        else None), "error": r.error} for r in results],
         "chosen": chosen.model, "best": min((r for r in results if r.error is None), key=lambda r: r.mase).model,
         "baseline": baseline, "intermittent": intermittent, "syntetos_boylan": sb,
+        "regime": regime, **regime_info, "weather": w is not None,
         "training": {"periods": len(y), "start_index": start, "imputed": int(imputed.sum()), "folds": plan.folds,
                      "calibration_folds": len(errors), "horizon": plan.horizon, "step": plan.step,
                      "season": plan.season},

@@ -14,3 +14,6 @@ class ForecastSettings(ServiceSettings):
     pipeline_version: str = "1.0.0"
     mlflow_tracking_uri: str | None = None
     monthly_prices: bool = True
+    weather_enabled: bool = True  # RC-039: local weather as LightGBM features for volatile prices
+    input_hash_window: int = 60  # RC-039: observations fingerprinted per series for incremental runs
+    incremental_enabled: bool = True  # RC-039: daily run of changed series before the drift check

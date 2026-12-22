@@ -9,6 +9,7 @@ the SHA-256 of every downloaded file the first time; later downloads must match 
     .venv/bin/python tools/download_models.py --gated         # also gated ones (needs `hf auth login`)
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -136,8 +137,75 @@ def convert_clip_leaf_gate(src: Path, out: Path, spec: dict) -> None:
                                                   "threshold": 0.5}, indent=2))
 
 
+def convert_parler_codec_onnx(src: Path, out: Path, spec: dict) -> None:
+    """RC-035: the DAC decoder of Indic Parler-TTS, exported to ONNX. In the Linux arm64 PyTorch build its transposed
+    convolutions run through oneDNN about 7x slower than the reference kernels; ONNX Runtime decodes the same codes
+    2.5x faster than PyTorch with oneDNN disabled. Installed only if it matches PyTorch."""
+    import numpy as np
+    import onnxruntime as ort
+    import torch
+    from parler_tts import ParlerTTSForConditionalGeneration
+
+    full = ParlerTTSForConditionalGeneration.from_pretrained(str(src), low_cpu_mem_usage=True).eval()
+    codec = full.audio_encoder.eval()
+    config = {"sampling_rate": int(full.config.sampling_rate), "num_codebooks": int(full.decoder.num_codebooks),
+              "codebook_size": int(codec.config.codebook_size)}
+    del full
+
+    class Decode(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.m = codec
+
+        def forward(self, codes):  # (1, num_codebooks, frames) int64 -> (1, samples) float32
+            return self.m.decode(audio_codes=codes).audio_values
+
+    dec = Decode().eval()
+    gen = torch.Generator().manual_seed(0)
+    probe = torch.randint(0, config["codebook_size"], (1, config["num_codebooks"], 120), generator=gen)
+    with torch.inference_mode():
+        torch.onnx.export(dec, (probe,), str(out / "codec_decoder.onnx"), input_names=["codes"],
+                          output_names=["audio"], dynamic_axes={"codes": {2: "frames"}, "audio": {1: "samples"}},
+                          opset_version=17, dynamo=False)
+        sess = ort.InferenceSession(str(out / "codec_decoder.onnx"), providers=["CPUExecutionProvider"])
+        for frames in (30, 241):
+            codes = torch.randint(0, config["codebook_size"], (1, config["num_codebooks"], frames), generator=gen)
+            want = dec(codes).numpy()
+            got = sess.run(None, {"codes": codes.numpy()})[0]
+            diff = float(np.abs(got - want).max()) if got.shape == want.shape else float("inf")
+            if diff > 1e-4:
+                raise RuntimeError(f"codec ONNX differs from PyTorch at {frames} frames: {got.shape} vs "
+                                   f"{want.shape}, max {diff:.2e}")
+    (out / "config.json").write_text(json.dumps(config, indent=2))
+
+
+def convert_conformer_int8(src: Path, out: Path, spec: dict) -> None:
+    """RC-036: IndicConformer's encoder with its MatMul/Gemm weights in dynamic INT8 (per channel; convolutions stay
+    FP32). On 160 FLEURS test sentences (hi/kn/te/ta) CER moved 3.49→3.58, 3.95→4.05, 5.10→5.12, 11.13→11.44 % and
+    the encoder ran 2.2x faster; weights 2.4 GB → 0.84 GB. Only the CTC path this service uses is kept (RC-015)."""
+    import onnx
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    assets = src / "assets"
+    enc = onnx.load(str(assets / "encoder.onnx"), load_external_data=False)
+    external = {e.value for t in enc.graph.initializer for e in t.external_data if e.key == "location"}
+    rnnt = {"rnnt_decoder.onnx", "joint_enc.onnx", "joint_pred.onnx", "joint_pre_net.onnx"}
+    for p in sorted(src.rglob("*")):
+        rel = p.relative_to(src)
+        if not p.is_file() or ".cache" in rel.parts:
+            continue
+        if rel.parent == Path("assets") and (rel.name in external or rel.name == "encoder.onnx" or rel.name in rnnt
+                                              or rel.name.startswith("joint_post_net_")):
+            continue
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, out / rel)
+    quantize_dynamic(str(assets / "encoder.onnx"), str(out / "assets" / "encoder.onnx"), weight_type=QuantType.QInt8,
+                     op_types_to_quantize=["MatMul", "Gemm"], per_channel=True, use_external_data_format=True,
+                     extra_options={"MatMulConstBOnly": True})
+
+
 CONVERTERS = {"none": convert_none, "llama_requantize": convert_llama_requantize, "onnx_int8": convert_onnx_int8,
-              "optimum_onnx_int8_reranker": convert_optimum_onnx_int8_reranker, "clip_leaf_gate": convert_clip_leaf_gate}
+              "optimum_onnx_int8_reranker": convert_optimum_onnx_int8_reranker, "clip_leaf_gate": convert_clip_leaf_gate,
+              "parler_codec_onnx": convert_parler_codec_onnx, "conformer_int8": convert_conformer_int8}
 
 
 # ------------------------------------------------------------------ smoke tests (fixed input → recorded output hash)
@@ -228,6 +296,23 @@ def smoke(spec: dict, out: Path) -> str:
         if len(prompt.ids) < 3 or len(desc.ids) < 3:
             raise RuntimeError("tokenizers produced no tokens")
         return f"prompt {len(prompt.ids)} tokens, description {len(desc.ids)} tokens"
+    if kind == "indic-conformer-600m-int8":  # the encoder runs on fixed features and the CTC head on its output
+        import numpy as np
+        import onnxruntime as ort
+        enc = ort.InferenceSession(str(out / "assets" / "encoder.onnx"), providers=["CPUExecutionProvider"])
+        ctc = ort.InferenceSession(str(out / "assets" / "ctc_decoder.onnx"), providers=["CPUExecutionProvider"])
+        feats = np.random.default_rng(7).standard_normal((1, 80, 300)).astype(np.float32)
+        o, n = enc.run(["outputs", "encoded_lengths"], {"audio_signal": feats, "length": np.array([300], dtype=np.int64)})
+        lp = ctc.run(["logprobs"], {"encoder_output": o})[0]
+        return f"encoder {tuple(o.shape)} ctc {tuple(lp.shape)} frames {int(n[0])}"
+    if kind == "indic-parler-tts-codec":  # fixed codes decode to a fixed waveform
+        import numpy as np
+        import onnxruntime as ort
+        cfg = json.loads((out / "config.json").read_text())
+        sess = ort.InferenceSession(str(out / "codec_decoder.onnx"), providers=["CPUExecutionProvider"])
+        codes = np.random.default_rng(0).integers(0, cfg["codebook_size"], (1, cfg["num_codebooks"], 40))
+        audio = sess.run(None, {"codes": codes.astype(np.int64)})[0]
+        return f"audio {_digest(audio.ravel()[::997][:16])} samples {audio.shape[1]}"
     if kind == "indic-conformer-600m":
         names = {p.name for p in out.iterdir()}
         if not names & {"model.onnx", "assets"} and not any(n.endswith(".onnx") for n in names):
@@ -254,12 +339,19 @@ def install(spec: dict) -> None:
         return
     staging = STORE / ".staging" / spec["id"]
     shutil.rmtree(staging, ignore_errors=True)
-    log(f"{spec['id']}: fetching {spec['repo']}@{short}")
-    src = Path(snapshot_download(spec["repo"], revision=spec["revision"], allow_patterns=spec["allow"],
-                                 local_dir=staging / "src"))
+    if parent := spec.get("from_installed"):  # converted from a model already installed at the same revision
+        src = STORE / parent / short
+        if not src.exists():
+            raise SystemExit(f"{spec['id']}: install {parent}@{short} first")
+        log(f"{spec['id']}: from installed {parent}@{short}")
+    else:
+        log(f"{spec['id']}: fetching {spec['repo']}@{short}")
+        src = Path(snapshot_download(spec["repo"], revision=spec["revision"], allow_patterns=spec["allow"],
+                                     local_dir=staging / "src"))
 
     files = {str(p.relative_to(src)): sha256(p) for p in sorted(src.rglob("*"))
-             if p.is_file() and ".cache" not in p.parts}
+             if p.is_file() and ".cache" not in p.parts
+             and (not parent or any(fnmatch.fnmatch(str(p.relative_to(src)), pat) for pat in spec["allow"]))}
     manifest_path = MANIFESTS / f"{spec['id']}.json"
     recorded = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     if recorded and recorded["source"]["revision"] == spec["revision"]:

@@ -82,9 +82,9 @@ async def get(diagnosis_id: str, request: Request, language: Lang = "en", p: Pri
 
 
 @router.get("/diagnoses/{diagnosis_id}/guidance/audio")  # API-08-004
-async def audio(diagnosis_id: str, request: Request, language: Lang = "en", p: Principal = Depends(current_principal),
-                session: AsyncSession = Depends(get_session)):
-    return await svc(request).guidance_audio(session, diagnosis_id, p.user_id, language)
+async def audio(diagnosis_id: str, request: Request, language: Lang = "en", part: int = Query(0, ge=0, le=200),
+                p: Principal = Depends(current_principal), session: AsyncSession = Depends(get_session)):
+    return await svc(request).guidance_audio(session, diagnosis_id, p.user_id, language, part)
 
 
 @router.post("/diagnoses/{diagnosis_id}/labels", status_code=201)  # API-08-005

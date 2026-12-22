@@ -23,3 +23,9 @@ ml/runs/
 
 # Load-test fixtures written by tools/seed_loadtest.py
 tests/load/fixtures/
+
+# downloaded datasets (tools/aikosh_fetch.py, tools/data_fetch.py): large, re-creatable
+/datasets/
+
+# guidance PDF in the root holds a live AIKosh API key: never committed (redacted text: docs/reference/AgroNova_Optimization_and_Dataset_Guidance.txt)
+/Optimization and Data Set guidence.pdf

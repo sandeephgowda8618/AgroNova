@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+// SVC-07 model runtimes (RC-036). speech-language-service is deployed as one API container and three model
+// containers built from the same image: stt (MDL-04E Whisper, MDL-04 IndicConformer), mt (MDL-05 IndicTrans2, both
+// directions) and tts (MDL-06 Parler-TTS). Each has its own memory limit and thread budget, so one model's peak can
+// no longer take the others down. Only speech-language-service calls these (call table: self-call).
+package agronova.speech.v1;
+
+service SpeechRuntime {
+  rpc Load(RuntimeLoadRequest) returns (RuntimeLoadResponse);         // load (or confirm) one model
+  rpc LanguageProbs(RuntimeAudio) returns (RuntimeLanguageProbs);     // Whisper language ID
+  rpc TranscribeAudio(RuntimeAudio) returns (RuntimeTranscript);      // Whisper (en) or IndicConformer (Indic)
+  rpc TranslateBatch(RuntimeTranslateRequest) returns (RuntimeTranslateResponse);
+  rpc SynthesizeSentence(RuntimeSynthesizeRequest) returns (RuntimeSynthesizeResponse);
+}
+
+// model: whisper | conformer | mt:en-indic | mt:indic-en | tts
+message RuntimeLoadRequest { string model = 1; }
+message RuntimeLoadResponse { bool loaded = 1; string model_version = 2; }
+
+// 16 kHz mono, 16-bit little-endian PCM: 60 s is 1.9 MB, under gRPC's 4 MB message limit (float32 would not be)
+message RuntimeAudio { bytes pcm_s16le = 1; string language = 2; }
+message RuntimeLanguageProbs { map<string, float> probs = 1; }
+message RuntimeTranscript { string text = 1; float confidence = 2; }
+
+message RuntimeTranslateRequest { repeated string sentences = 1; string source = 2; string target = 3; }
+message RuntimeTranslateResponse { repeated string sentences = 1; }
+
+message RuntimeSynthesizeRequest { string sentence = 1; string language = 2; string voice = 3; }
+message RuntimeSynthesizeResponse { bytes pcm_s16le = 1; int32 sample_rate = 2; }

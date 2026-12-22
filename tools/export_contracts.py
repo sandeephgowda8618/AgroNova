@@ -171,5 +171,9 @@ if __name__ == "__main__":
     matrix = json.loads((ROOT / "docs" / "reference" / "generator" / "authz_matrix.json").read_text())
     admin_only = {r: r == "ADMIN" for r in ("ANON", "FARMER", "EXPERT", "DEALER", "MODERATOR", "ADMIN")}
     matrix["GET /api/v1/admin/disease-models/training-export"] = admin_only  # RC-026: Q-DIS-005 retraining export
+    signed_in = {r: r != "ANON" for r in admin_only}  # as GET /api/v1/markets
+    for path in ("/api/v1/markets/{market}/weather", "/api/v1/markets/{market}/soil",
+                 "/api/v1/commodities/{commodity}/production"):
+        matrix[f"GET {path}"] = signed_in  # RC-038: weather, soil and crop statistics beside the prices
     (ROOT / "contracts" / "authz_matrix.json").write_text(json.dumps(matrix, indent=2) + "\n")
     print(f"{len(EVENTS)} event schemas, {len(topics())} topics (incl. DLTs), services.json written")

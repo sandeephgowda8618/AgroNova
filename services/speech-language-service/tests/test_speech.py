@@ -180,6 +180,31 @@ async def test_translate_glossary_pivot_and_cache():  # FR-VOX-003/005, agn:spee
     assert exc.value.code == "PLT_SERVICE_UNAVAILABLE"
 
 
+async def test_translation_memory_templates_and_phrases():  # RC-040
+    mt = FakeMT()
+    s = service(mt=mt)
+    price = ("The modal price of Tomato at Kolar was Rs 1,520 per quintal on 2026-12-20 (range Rs 1,200 to 1,800). "
+             "This price is older than two trading days.")
+    r = await s.translate(price, "en", "kn")
+    # the approved template: numbers and dates verbatim, the crop from the glossary, only the place name to the model
+    tomato = Glossary.load().by_en["tomato"]["kn"]
+    assert r["text"].startswith(f"[kn] Kolar ನಲ್ಲಿ {tomato} ನ ಮಾದರಿ ಬೆಲೆ 2026-12-20 ನಲ್ಲಿ ಪ್ರತಿ ಕ್ವಿಂಟಲ್")
+    assert "1,520" in r["text"] and r["text"].endswith("ಈ ಬೆಲೆ ಎರಡು ವಹಿವಾಟಿನ ದಿನಗಳಿಗಿಂತ ಹಳೆಯದಾಗಿದೆ.")
+    assert mt.calls == [(("Kolar",), "en", "kn")]
+    # a different price at the same market: no model call at all (template + remembered place name)
+    await s.translate("The modal price of Tomato at Kolar was Rs 990 per quintal on 2026-12-21 (range Rs 900 to 1,000).",
+                      "en", "kn")
+    assert len(mt.calls) == 1
+    # a crop the glossary does not have: the sentence goes to the model as before
+    await s.translate("The modal price of Dragonfruit at Kolar was Rs 9 per quintal on 2026-12-21 (range Rs 1 to 2).",
+                      "en", "kn")
+    assert len(mt.calls) == 2
+    # phrase memory: a sentence seen inside one answer is not translated again inside another
+    await s.translate("Remove old leaves. Water early.", "en", "hi")
+    await s.translate("Water early. Keep the field clean.", "en", "hi")
+    assert mt.calls[-1][0] == ("Keep the field clean.",)
+
+
 async def test_synthesize_speech_text_opus_and_cache():  # AGN-DOC-15 §8, FR-VOX-004
     tts = FakeTTS()
     s = service(tts=tts)
@@ -324,3 +349,154 @@ def test_translation_model_version_names_int8(tmp_path):  # AGN-DOC-15 §6 int8;
     assert SpeechSettings().mt_int8 is True
     assert IndicTrans2(str(tmp_path), int8=True).version.endswith("+int8")
     assert not IndicTrans2(str(tmp_path)).version.endswith("+int8")
+
+
+def test_speech_chunks_short_first_and_deterministic():  # AGN-DOC-15 §8, RC-035
+    from app.textproc import FIRST_CHUNK_WORDS, MAX_CHUNK_WORDS, speech_chunks
+    text = ("Water tomato plants early in the morning at the base of the plant, not on the leaves. Uneven watering "
+            "causes blossom end rot; mulch reduces evaporation during hot weeks and keeps the soil cool and moist "
+            "for the roots so that they stay healthy for much longer than they otherwise would.")
+    chunks = speech_chunks(text)
+    assert chunks == speech_chunks(text)
+    assert len(chunks[0].split()) <= FIRST_CHUNK_WORDS
+    assert all(len(c.split()) <= MAX_CHUNK_WORDS for c in chunks)
+    assert " ".join(chunks).split() == text.split()  # nothing lost, nothing reordered
+    assert speech_chunks("टमाटर के पौधों को सुबह जल्दी पौधे के नीचे पानी दें। फूल सड़ जाते हैं।")[-1] == "फूल सड़ जाते हैं।"
+    assert speech_chunks("") == []
+
+
+async def test_synthesize_by_part_reads_ahead_once():  # AGN-DOC-15 §8: the first plays while later ones are made
+    import asyncio
+
+    from app.textproc import speech_chunks
+    tts = FakeTTS()
+    s = service(tts=tts)
+    text = "Water early in the morning. Mulch the beds. Check the leaves every week."
+    chunks = speech_chunks(text)
+    first = await s.synthesize(text, "en", part=0)
+    assert (first["part"], first["parts"], first["text"]) == (0, len(chunks), chunks[0])
+    for _ in range(50):  # the read-ahead of part 1 runs in the background
+        if len(tts.calls) == 2:
+            break
+        await asyncio.sleep(0.01)
+    assert [c[0] for c in tts.calls] == chunks[:2]
+    second = await s.synthesize(text, "en", part=1)
+    assert second["text"] == chunks[1] and len([c for c in tts.calls if c[0] == chunks[1]]) == 1  # not made twice
+    with pytest.raises(AgnError):
+        await s.synthesize(text, "en", part=len(chunks))
+    whole = await s.synthesize(text, "en")  # the original contract: one recording, parts = 1
+    assert (whole["part"], whole["parts"]) == (0, 1)
+
+
+async def test_synthesis_survives_a_caller_that_gives_up():  # a retry after a deadline finds the work done
+    import asyncio
+
+    class SlowTTS(FakeTTS):
+        async def synthesize(self, sentence, language, voice):
+            await asyncio.sleep(0.2)
+            return await super().synthesize(sentence, language, voice)
+    tts = SlowTTS()
+    s = service(tts=tts)
+    callers = [asyncio.create_task(s.synthesize("Water early.", "en", part=0)) for _ in range(3)]
+    await asyncio.sleep(0.05)
+    callers[0].cancel()
+    done = await asyncio.gather(*callers[1:])
+    assert len(tts.calls) == 1 and done[0]["media_id"] == done[1]["media_id"]  # one synthesis for all callers
+    retry = await s.synthesize("Water early.", "en", part=0)
+    assert retry["media_id"] == done[0]["media_id"] and len(tts.calls) == 1
+
+
+def test_tts_int8_and_onnx_codec_settings(tmp_path):  # RC-035
+    from app.engines import ParlerTTS
+    s = SpeechSettings()
+    assert s.tts_int8 is True and s.tts_codec_threads == 4
+    assert ParlerTTS(str(tmp_path), 600, int8=True).version.endswith("+int8")
+    assert ParlerTTS(str(tmp_path), 600).codec_path.parts[-2] == "indic-parler-tts-codec"
+
+
+def test_onnx_codec_decode_matches_parler_call_shape(tmp_path):  # the drop-in for DacModel.decode
+    import onnx
+    import torch
+    from app.engines import onnx_codec_decode
+    from onnx import TensorProto, helper
+    # a stand-in graph: codes (1, 9, frames) int64 -> audio (1, frames * 9) float, so the wiring is tested without
+    # the 0.2 GB model
+    node = [helper.make_node("Cast", ["codes"], ["f"], to=TensorProto.FLOAT),
+            helper.make_node("Flatten", ["f"], ["audio"], axis=1)]
+    graph = helper.make_graph(node, "g", [helper.make_tensor_value_info("codes", TensorProto.INT64, [1, 9, None])],
+                              [helper.make_tensor_value_info("audio", TensorProto.FLOAT, [1, None])])
+    path = tmp_path / "codec_decoder.onnx"
+    onnx.save(helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)]), str(path))
+    decode = onnx_codec_decode(path, 2)
+    codes = torch.arange(18).reshape(1, 9, 2)
+    out = decode(audio_codes=codes).audio_values
+    assert isinstance(out, torch.Tensor) and tuple(out.shape) == (1, 18)
+    assert tuple(decode(audio_codes=codes[None]).audio_values.shape) == (1, 18)  # the 4-D form
+
+
+async def test_language_id_and_transcription_run_together():  # RC-035: the slower of the two, not their sum
+    import asyncio
+    import time as _time
+
+    class SlowWhisper(FakeWhisper):
+        async def language_probs(self, samples):
+            await asyncio.sleep(0.2)
+            return self.probs
+
+    class CountingConformer(FakeConformer):
+        def __init__(self):
+            self.langs = []
+
+        async def transcribe(self, samples, language):
+            self.langs.append(language)
+            await asyncio.sleep(0.2)
+            return await super().transcribe(samples, language)
+
+    # the guess (the hint) is right: one transcription, started alongside language ID
+    conf = CountingConformer()
+    s = service(whisper=SlowWhisper({"hi": 0.93, "en": 0.05}), conformer=conf)
+    t = _time.perf_counter()
+    r = await s.transcribe("m1", language_hint="hi", preferred="hi")
+    assert _time.perf_counter() - t < 0.35 and r["language"] == "hi" and conf.langs == ["hi"]
+    # the guess is wrong: the identified language is transcribed, so the result is still right
+    conf = CountingConformer()
+    s = service(whisper=SlowWhisper({"kn": 0.95, "hi": 0.03}), conformer=conf)
+    r = await s.transcribe("m1", language_hint=None, preferred="hi")
+    assert r["language"] == "kn" and r["text"].startswith("ನನ್ನ") and conf.langs[-1] == "kn"  # glossary-corrected
+
+
+async def test_voice_question_starts_loading_tts():  # RC-035: the spoken answer usually follows
+    import asyncio
+    loads = []
+    tts = FakeTTS()
+    tts.slot = ModelSlot(lambda: loads.append(1) or object(), idle_s=600)
+    s = service(whisper=FakeWhisper({"en": 0.97}), conformer=FakeConformer(), tts=tts)
+    await s.transcribe("m1", language_hint="en", preferred="en")
+    for _ in range(50):
+        if tts.slot.model is not None:
+            break
+        await asyncio.sleep(0.01)
+    assert loads == [1] and tts.slot.model is not None
+    await s.transcribe("m1", language_hint="en", preferred="en")
+    await asyncio.sleep(0.05)
+    assert loads == [1]  # loaded once
+
+
+async def test_synthesis_answers_with_a_fresh_signed_url():  # AGN-DOC-15 §8, AGN-DOC-20 §5.2; RC-035
+    tts = FakeTTS()
+    s = service(tts=tts)
+    signed = []
+
+    async def sign_media(mid):
+        signed.append(mid)
+        return f"http://localhost:9000/tts-cache/{mid}?sig={len(signed)}"
+    s.sign_media = sign_media
+    a = await s.synthesize("Water early in the morning.", "en", part=0)
+    b = await s.synthesize("Water early in the morning.", "en", part=0)  # served from the cache, signed again
+    assert a["media_id"] == b["media_id"] and a["audio_url"] != b["audio_url"] and len(tts.calls) == 1
+
+    async def broken(mid):
+        raise RuntimeError("media down")
+    s.sign_media = broken
+    c = await s.synthesize("Water early in the morning.", "en", part=0)
+    assert c["audio_url"] == "" and c["media_id"] == a["media_id"]  # the caller still gets the recording

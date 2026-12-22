@@ -313,3 +313,23 @@ async def test_grpc_contract(client, keys):
     finally:
         await server.stop(0)
         await engine.dispose()
+
+
+def test_spoken_guidance_by_part(client, keys):  # API-08-004, FR-VOX-004; AGN-DOC-15 §8 one chunk at a time (RC-035)
+    d = setup(client, FakeClassifier(probs(TOMATO__EARLY_BLIGHT=0.86, TOMATO__SEPTORIA_LEAF_SPOT=0.06)))
+    calls = []
+
+    async def synthesize(text, language, part=0):
+        calls.append((language, part))
+        return {"media_id": uid(), "duration_s": 1.4, "model_version": "indic-parler-tts@1.0.0+int8",
+                "part": part, "parts": 2, "text": f"chunk {part}"}
+    d.synthesize = synthesize
+    user = uid()
+    did = client.post("/api/v1/diagnoses", headers=keys.headers(user), params={"language": "kn"},
+                      json={"media_id": upload(client, leaf()), "crop_hint": "tomato"}).json()["diagnosis_id"]
+    first = client.get(f"/api/v1/diagnoses/{did}/guidance/audio", headers=keys.headers(user), params={"language": "kn"})
+    assert first.status_code == 200 and (first.json()["part"], first.json()["parts"]) == (0, 2)
+    second = client.get(f"/api/v1/diagnoses/{did}/guidance/audio", headers=keys.headers(user),
+                        params={"language": "kn", "part": 1}).json()
+    assert second["part"] == 1 and calls == [("kn", 0), ("kn", 1)]
+    assert client.get(f"/api/v1/diagnoses/{did}/guidance/audio", headers=keys.headers(uid())).status_code == 404

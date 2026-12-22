@@ -13,6 +13,43 @@ def sentences(text: str) -> list[str]:
     return [s.strip() for s in SENT.split(text) if s.strip()]
 
 
+CLAUSE = re.compile(r"(?<=[,;:\u2014])\s+")
+FIRST_CHUNK_WORDS = 5    # the first chunk is short so its audio is ready fast (AGN-DOC-15 §12: < 6 s to first audio)
+FIRST_CHUNK_SLACK = 3    # up to 8 words, the first sentence is not cut
+MAX_CHUNK_WORDS = 16     # later chunks stay short too: Parler-TTS's cost grows with length, and each one is a request
+
+
+def _split_words(words: list[str], size: int) -> list[list[str]]:
+    """Even pieces of at most `size` words, so no piece is a stub."""
+    n = -(-len(words) // size)
+    step = -(-len(words) // n)
+    return [words[i:i + step] for i in range(0, len(words), step)]
+
+
+def speech_chunks(text: str, first_words: int = FIRST_CHUNK_WORDS, max_words: int = MAX_CHUNK_WORDS) -> list[str]:
+    """Spoken text in short chunks (RC-035): sentences, long sentences at clause punctuation, and long clauses into
+    even pieces. The first chunk is held to `first_words` so the farmer hears the start quickly. Deterministic: the
+    same text always gives the same chunks, so a client can ask for them one by one."""
+    out: list[str] = []
+    for sent in sentences(text) or ([text.strip()] if text.strip() else []):
+        for clause in CLAUSE.split(sent):
+            words = clause.split()
+            if not words:
+                continue
+            limit = first_words if not out else max_words
+            if len(words) > limit + FIRST_CHUNK_SLACK and not out:  # the first chunk: the first even piece, then
+                # the rest as usual; a short first sentence stays whole (no "two point five | grams per litre")
+                head = _split_words(words, first_words)[0]
+                out.append(" ".join(head))
+                words = words[len(head):]
+                limit = max_words
+            if not out:
+                limit += FIRST_CHUNK_SLACK
+            out.extend(" ".join(piece) for piece in _split_words(words, limit)) if len(words) > limit else \
+                out.append(" ".join(words))
+    return out
+
+
 def speech_text(text: str, lang: str, glossary: Glossary) -> tuple[str, bool]:
     from num2words import num2words
 

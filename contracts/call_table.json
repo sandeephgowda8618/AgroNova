@@ -18,6 +18,7 @@
     {"caller": "dealer-service", "callee": "messaging-service", "methods": ["HasDealerReplied"], "deadline_s": 0.5, "retries": 2},
     {"caller": "identity-service", "callee": "media-service", "methods": ["GetSignedUrl"], "deadline_s": 1, "retries": 2},
     {"caller": "knowledge-service", "callee": "media-service", "methods": ["GetObject"], "deadline_s": 5, "retries": 3},
-    {"caller": "speech-language-service", "callee": "media-service", "methods": ["GetObject", "PutObject"], "deadline_s": 5, "retries": 2, "rc": "RC-004", "non_idempotent": ["PutObject"]}
+    {"caller": "speech-language-service", "callee": "speech-language-service", "methods": ["Load", "LanguageProbs", "TranscribeAudio", "TranslateBatch", "SynthesizeSentence"], "deadline_s": 10, "retries": 0, "rc": "RC-036", "method_deadlines_s": {"Load": 180, "LanguageProbs": 5, "TranscribeAudio": 10, "TranslateBatch": 3, "SynthesizeSentence": 90}},
+    {"caller": "speech-language-service", "callee": "media-service", "methods": ["GetObject", "PutObject", "GetSignedUrl"], "deadline_s": 5, "retries": 2, "rc": "RC-004, RC-035", "non_idempotent": ["PutObject"]}
   ]
 }
