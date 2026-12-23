@@ -32,11 +32,14 @@ for (const lang of ['en', 'kn'] as const) {
     test(`AST: a typed question gets an answer with its sources (${lang})`, async ({ page }) => {
       await signIn(page, farmer.mobile, lang)
       await page.goto('/assistant')
-      const q = lang === 'en' ? 'When should I water tomato plants?' : 'ಟೊಮೇಟೊ ಗಿಡಗಳಿಗೆ ಯಾವಾಗ ನೀರು ಹಾಕಬೇಕು?'
+      // questions the official guides answer (RC-048); the Kannada one needs the glossary's ತುಕ್ಕು ರೋಗ = common rust
+      const q = lang === 'en' ? 'How much fertilizer should I give for hybrid tomato?'
+        : 'ಮೆಕ್ಕೆಜೋಳದಲ್ಲಿ ತುಕ್ಕು ರೋಗವನ್ನು ಹೇಗೆ ನಿಯಂತ್ರಿಸುವುದು?'
       await page.getByRole('textbox').fill(q)
       await page.getByRole('button', { name: exact(tr(lang, 'assistant.send', 'Send')) }).click()
       await expect(page.locator('li[id^="cite-"]').first()).toBeVisible({ timeout: 120_000 })
-      await expect(page.locator('li[id^="cite-"]').first()).toContainText('test document')
+      // cited from the official guides loaded by tools/load_knowledge.py (RC-045, RC-048: test documents retired)
+      await expect(page.locator('li[id^="cite-"]').first()).toContainText(/Crop Production Guide|Package of Practices/)
       // the answer itself is in the farmer's language, not the English fallback (FR-AST-001, FR-VOX-003)
       await expect(page.getByText(tr(lang, 'assistant.untranslated', 'Translation was not available'))).toHaveCount(0)
       await expect(page.locator('ol[aria-live] p.prose-measure').first()).toContainText(SCRIPT[lang])
@@ -61,8 +64,10 @@ for (const lang of ['en', 'kn'] as const) {
       await kolar.click()
       await expect(page).toHaveURL(/\/prices\/tomato\/KA-kolar/)
       await expect(page.locator('svg[role="img"]').first()).toBeVisible()
-      await page.getByRole('button', { name: tr(lang, 'prices.showTable', 'Show as table') }).click()
-      await expect(page.getByRole('table')).toBeVisible()
+      await page.getByRole('button', {
+        name: `${tr(lang, 'prices.showTable', 'Show as table')}: ${tr(lang, 'prices.tableLabel', 'Price table')}` }).click()
+      await expect(page.getByRole('region', { name: tr(lang, 'prices.tableLabel', 'Price table') }).getByRole('table'))
+        .toBeVisible()
       await looksRight(page, lang)
     })
 

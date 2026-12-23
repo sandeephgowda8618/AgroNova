@@ -180,6 +180,34 @@ async def test_translate_glossary_pivot_and_cache():  # FR-VOX-003/005, agn:spee
     assert exc.value.code == "PLT_SERVICE_UNAVAILABLE"
 
 
+async def test_farmer_terms_keep_their_approved_english_meaning():  # RC-048
+    class Copying(FakeMT):  # copies Latin-script terms through, as IndicTrans2 does
+        def __init__(self, lose=False):
+            super().__init__()
+            self.lose = lose
+
+        async def translate(self, sents, src, tgt):
+            self.calls.append((tuple(sents), src, tgt))
+            if "common rust" in sents[0] and not self.lose:
+                return ["How to control common rust in maize?"]
+            return ["How to control corrosion in maize?"]
+    q = "ಮೆಕ್ಕೆಜೋಳದಲ್ಲಿ ತುಕ್ಕು ರೋಗವನ್ನು ಹೇಗೆ ನಿಯಂತ್ರಿಸುವುದು?"
+    mt = Copying()
+    r = await service(mt=mt).translate(q, "kn", "en")
+    # the disease goes in as its approved English term; the crop keeps its Kannada case ending
+    assert mt.calls == [(("ಮೆಕ್ಕೆಜೋಳದಲ್ಲಿ common rust ಹೇಗೆ ನಿಯಂತ್ರಿಸುವುದು?",), "kn", "en")]
+    assert r["text"] == "How to control common rust in maize?"
+    lost = Copying(lose=True)
+    r = await service(mt=lost).translate(q, "kn", "en")
+    # the term did not survive: translated as written, and the approved term added
+    assert lost.calls[-1][0] == (q,) and r["text"] == "How to control corrosion in maize? (common rust)"
+    g = Glossary.load()
+    # paddy came through as its approved alias "rice"; blast was read as fire and is added
+    assert g.keep_terms("ಭತ್ತದಲ್ಲಿ ಬೆಂಕಿ ರೋಗ", "kn", "Fire disease in rice") == ("Fire disease in rice (leaf blast)",
+                                                                                   ["leaf blast"])
+    assert g.inline_terms("गेहूं की सिंचाई कब करनी चाहिए?", "hi") == ("गेहूं की सिंचाई कब करनी चाहिए?", [])
+
+
 async def test_translation_memory_templates_and_phrases():  # RC-040
     mt = FakeMT()
     s = service(mt=mt)
@@ -501,3 +529,86 @@ async def test_synthesis_answers_with_a_fresh_signed_url():  # AGN-DOC-15 §8, A
     s.sign_media = broken
     c = await s.synthesize("Water early in the morning.", "en", part=0)
     assert c["audio_url"] == "" and c["media_id"] == a["media_id"]  # the caller still gets the recording
+
+
+# ------------------------------------------------------------------ RC-047: two voice models, chosen by language
+class FakeVoice(FakeTTS):
+    def __init__(self, version, languages=()):
+        super().__init__()
+        self.version, self.languages = version, languages
+
+    def speaks(self, language):
+        return language in self.languages
+
+    def version_for(self, language, text=""):
+        return self.version
+
+
+async def test_router_speaks_each_language_with_its_own_voice():  # RC-047
+    from app.engines import TTSRouter
+    fast, parler = FakeVoice("fastspeech2-hs@1.0.0", ("hi", "kn", "ta", "te")), FakeVoice("indic-parler-tts@1.0.0")
+    fast.slot = ModelSlot(lambda: object())  # resident: no idle unload
+    parler.slot = ModelSlot(lambda: object(), idle_s=600)
+    router = TTSRouter(fast, parler)
+    s = service(tts=router)
+    kn = await s.synthesize("ನೀರು ಹಾಕಿ.", "kn")
+    en = await s.synthesize("Water early.", "en")
+    assert [c[1] for c in fast.calls] == ["kn"] and [c[1] for c in parler.calls] == ["en"]
+    assert kn["model_version"] == "fastspeech2-hs@1.0.0" and en["model_version"] == "indic-parler-tts@1.0.0"
+    assert router.version_for("hi") == "fastspeech2-hs@1.0.0" and router.version_for("en") == "indic-parler-tts@1.0.0"
+    # RC-048: a chemical name in Latin script goes to Parler, which reads it; the fast voice cannot
+    mixed = await s.synthesize("kresoxim-methyl 44.3% SC ಸಿಂಪಡಿಸಿ.", "kn")
+    assert [c[1] for c in parler.calls] == ["en", "kn"] and mixed["model_version"] == "indic-parler-tts@1.0.0"
+    # the recording cache is keyed by the voice that made it
+    keys = [k.decode() for k in await s.redis.keys("agn:speech:tts:*")]
+    assert any(":fastspeech2-hs@1.0.0:" in k for k in keys) and any(":indic-parler-tts@1.0.0:" in k for k in keys)
+    # loading the router loads the resident fast voices; reaping unloads Parler-TTS only
+    await router.slot.get()
+    await parler.slot.get()
+    parler.slot.last -= 601
+    assert router.slot.reap() and parler.slot.model is None and fast.slot.model is not None
+
+
+async def test_router_falls_back_to_parler_when_the_fast_voices_are_missing():  # RC-047, AGN-DOC-15 §9
+    from app.engines import TTSRouter
+    fast, parler = FakeVoice("fastspeech2-hs@1.0.0", ("kn",)), FakeVoice("indic-parler-tts@1.0.0")
+    fast.available = False
+    fast.speaks = lambda language: False  # what FastSpeech2HS.speaks answers when the model is not installed
+    router = TTSRouter(fast, parler)
+    await service(tts=router).synthesize("ನೀರು ಹಾಕಿ.", "kn")
+    assert not fast.calls and [c[1] for c in parler.calls] == ["kn"]
+
+
+async def test_translation_runs_one_generate_at_a_time(tmp_path):  # RC-048
+    import asyncio
+    import threading
+    import time as _time
+
+    from app.engines import IndicTrans2
+    state = {"now": 0, "most": 0}
+    guard = threading.Lock()
+
+    class Tok:
+        def __call__(self, pre, **kw):
+            return {"input_ids": pre}
+
+        def batch_decode(self, out, **kw):
+            return [f"t:{x}" for x in out]
+
+    class Model:
+        def generate(self, input_ids, **kw):
+            with guard:
+                state["now"] += 1
+                state["most"] = max(state["most"], state["now"])
+            _time.sleep(0.05)
+            with guard:
+                state["now"] -= 1
+            return input_ids
+
+    class Slot:
+        async def get(self):
+            return Tok(), Model(), None
+    mt = IndicTrans2(str(tmp_path))
+    mt.slots = {"en-indic": Slot(), "indic-en": Slot()}
+    await asyncio.gather(*(mt.translate([f"s{i}"], "en", "kn") for i in range(4)))
+    assert state["most"] == 1  # concurrent requests wait their turn instead of sharing the model

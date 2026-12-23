@@ -76,3 +76,46 @@ async def test_runtime_refuses_models_it_does_not_hold():
         await rt.Load(rp.RuntimeLoadRequest(model="tts"), Context())
     with pytest.raises(Aborted):
         await rt.SynthesizeSentence(rp.RuntimeSynthesizeRequest(sentence="x", language="en"), Context())
+
+
+def test_remote_tts_reports_the_voice_each_language_uses(tmp_path):  # RC-047
+    import json
+    d = tmp_path / "fastspeech2-hs" / "abc1234"
+    d.mkdir(parents=True)
+    (d / "MANIFEST.json").write_text(json.dumps({"model_id": "fastspeech2-hs", "version": "1.0.0"}))
+    (tmp_path / "fastspeech2-hs" / "current").symlink_to("abc1234")
+    tts = RemoteTTS(None, str(tmp_path), False, ("hi", "kn", "ta", "te"))
+    assert tts.version_for("kn") == "fastspeech2-hs@1.0.0"
+    assert tts.version_for("en").startswith("indic-parler-tts@")
+    assert RemoteTTS(None, str(tmp_path / "empty"), False, ("kn",)).version_for("kn").startswith("indic-parler-tts@")
+
+
+async def test_a_call_that_reaches_the_wrong_runtime_reconnects():  # RC-048
+    from agn_common.errors import AgnError
+    from app.engines import Unavailable
+    from app.runtime import _call
+
+    class Client:
+        target = "speech-tts-runtime:9107"
+
+        def __init__(self, answers):
+            self.answers, self.reconnects = list(answers), 0
+
+        async def call(self, method, request):
+            a = self.answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+
+        async def reconnect(self):
+            self.reconnects += 1
+    wrong = AgnError("PLT_VALIDATION_FAILED", "This runtime does not hold 'tts'.")
+    c = Client([wrong, "pcm"])
+    assert await _call(c, "Synthesize", None) == "pcm" and c.reconnects == 1
+    c = Client([wrong, wrong])
+    with pytest.raises(Unavailable):
+        await _call(c, "Synthesize", None)
+    c = Client([AgnError("PLT_VALIDATION_FAILED", "bad sentence")])
+    with pytest.raises(AgnError):  # any other refusal is not a routing problem
+        await _call(c, "Synthesize", None)
+    assert c.reconnects == 0

@@ -58,6 +58,9 @@ class CallRule:
     retries: int
     method_deadlines: dict[str, float] = field(default_factory=dict)  # per-RPC deadlines where §6.1 lists several
     non_idempotent: frozenset[str] = frozenset()                       # never retried
+    # RC-048: not retried after DEADLINE_EXCEEDED. The callee is still computing the first attempt (a model-backed
+    # search keeps running after the client gives up), so a retry doubles the load at the moment it is too high.
+    final_deadline: frozenset[str] = frozenset()
 
     def deadline_for(self, method: str) -> float:
         return self.method_deadlines.get(method, self.deadline_s)
@@ -67,7 +70,7 @@ def load_call_table(path: pathlib.Path = CALL_TABLE) -> list[CallRule]:
     data = json.loads(path.read_text())
     return [CallRule(c["caller"], c["callee"], frozenset(c["methods"]), float(c["deadline_s"]), int(c["retries"]),
                      {k: float(v) for k, v in c.get("method_deadlines_s", {}).items()},
-                     frozenset(c.get("non_idempotent", [])))
+                     frozenset(c.get("non_idempotent", [])), frozenset(c.get("final_deadline", [])))
             for c in data["calls"]]
 
 
@@ -226,6 +229,7 @@ class ServiceClient:
         if rule is None:
             raise RuntimeError(f"{identity.name} -> {callee} is not in the call table")
         self.identity, self.callee, self.rule = identity, callee, rule
+        self.target, self._stub_factory = target, stub_factory
         self.channel = channel or grpc.aio.insecure_channel(target)
         self.stub = stub_factory(self.channel)
         self.breakers = {m: rz.CircuitBreaker((identity.name, callee, m)) for m in rule.methods}
@@ -283,7 +287,8 @@ class ServiceClient:
                 except grpc.aio.AioRpcError as exc:
                     self._record(breaker, exc)
                     verdict = True
-                    if exc.code() in _RETRYABLE and attempt < retries and breaker.allow() \
+                    final = exc.code() == grpc.StatusCode.DEADLINE_EXCEEDED and method in self.rule.final_deadline
+                    if exc.code() in _RETRYABLE and not final and attempt < retries and breaker.allow() \
                             and await rz.sleep_backoff(attempt + 1):
                         attempt += 1
                         verdict = False
@@ -322,6 +327,14 @@ class ServiceClient:
 
     async def close(self) -> None:
         await self.channel.close()
+
+    async def reconnect(self) -> None:
+        """A fresh channel, so the target's name is resolved again (RC-048: after containers are recreated, an old
+        address can belong to a different container on the same port)."""
+        old = self.channel
+        self.channel = grpc.aio.insecure_channel(self.target)
+        self.stub = self._stub_factory(self.channel)
+        await old.close()
 
 
 def to_agn_error(exc: grpc.aio.AioRpcError) -> AgnError:

@@ -23,7 +23,8 @@ class Unavailable(Exception):
 
 class Clients(Protocol):
     async def translate(self, text: str, source: str, target: str) -> str: ...
-    async def search(self, q_en: str, q_orig: str | None, language: str, top_k: int) -> tuple[list[dict], int]: ...
+    async def search(self, q_en: str, q_orig: str | None, language: str, top_k: int,
+                     crop_ids: list[str] | None = None) -> tuple[list[dict], int]: ...
     async def score(self, pairs: list[tuple[str, str]]) -> list[float]: ...
     def generate(self, messages: list[dict], max_tokens: int, temperature: float, stop: list[str]) -> AsyncIterator[str]: ...
     async def latest_price(self, commodity_id: int, market_code: str | None, district: str | None) -> dict: ...
@@ -93,6 +94,9 @@ MESSAGES = {
     "llm_unavailable": "The assistant can't write an answer right now. These approved sources cover your question:",
     "price_unavailable": "Price data is temporarily unavailable. Please try again later.",
 }
+# RC-047: spoken once after start-up in every language (AssistantService.prerecord). llm_unavailable is left out:
+# it is always followed by the sources found for that question.
+PRERECORD = ("low_relevance", "out_of_scope", "safety", "emergency", "price_unavailable")
 
 
 def deps(config) -> Deps:
@@ -280,9 +284,13 @@ async def retrieve(state: S, config) -> S:
     d = deps(config)
     q_en = state.get("query_en") or ""
     q_orig = state["question"] if state["language"] != "en" else None
+    # RC-048: a question that names a crop is answered only from documents about that crop. Unfiltered, "seed rate
+    # for wheat" was answered from the maize chapter's seed rate; with nothing for the crop the farmer is told so.
+    named = rules.crops_named(q_en or state["question"]) if d.s.filter_named_crops else []
     try:
         note(state, "knowledge.Search")
-        passages, version = await d.clients.search(q_en or state["question"], q_orig, state["language"], d.s.search_top_k)
+        passages, version = await d.clients.search(q_en or state["question"], q_orig, state["language"],
+                                                   d.s.search_top_k, crop_ids=named)
     except Unavailable:
         state["outcome"] = "FAILED"
         return state
@@ -321,8 +329,14 @@ def clip_passage(text: str, max_chars: int) -> str:
 
 
 FOCUS_STOP = {"what", "which", "when", "where", "how", "should", "could", "would", "about", "with", "from", "that", "this",
-              "there", "their", "have", "does", "give", "much", "many", "for", "the", "and", "are", "can", "my", "do", "you"}
-SENTENCE = re.compile(r"(?<=[.!?;।])\s+|\n+")
+              "there", "their", "have", "does", "give", "much", "many", "for", "the", "and", "are", "can", "my", "do", "you",
+              # RC-048: what the farmer wants done says nothing about which row answers it ("control" matched the
+              # pest table's "to control leaf blights" before the rust row); the crop, disease and input words do
+              "control", "controlling", "prevent", "manage", "management", "treat", "treatment", "cure", "get", "rid",
+              "need", "needs", "use", "apply", "best", "good"}
+# RC-048: table rows have no full stops. A bullet ("• Spray …") or a cell ("Rust: Puccinia sorghi | CIB …") is a unit
+# too, so a flattened table is focused on the row the question names, not taken whole from its first row.
+SENTENCE = re.compile(r"(?<=[.!?;।])\s+|\n+|\s+(?=[•|])")
 
 
 def _terms(text: str) -> set[str]:
@@ -342,6 +356,8 @@ def focus_passage(text: str, query: str, max_chars: int) -> str:
     score = [len(_terms(x) & q) for x in sents]
     best, best_span = -1, (0, 1)
     for i in range(len(sents)):
+        if score[i] == 0:  # a window starts at a unit the question names, not at an unrelated row before it
+            continue
         total, size, j = 0, 0, i
         while j < len(sents) and (size + len(sents[j]) + 1 <= max_chars or j == i):
             size += len(sents[j]) + 1
@@ -387,6 +403,11 @@ def prompt(state: S, d: Deps, strict: bool) -> list[dict]:
     return msgs
 
 
+def cited_text(p: dict) -> str:
+    """What a citation of the passage vouches for: its section heading and its text, as the prompt shows them."""
+    return f"{p['section']}\n{p['text']}" if p.get("section") else p["text"]
+
+
 async def check_sentence(d: Deps, state: S, sentence: str) -> dict | None:
     """§7: citation present and valid, support ≥ 0.50 for a cited passage, numbers with units found in a cited
     passage. Returns the kept sentence or None."""
@@ -395,7 +416,9 @@ async def check_sentence(d: Deps, state: S, sentence: str) -> dict | None:
     plain = rules.strip_refs(sentence)
     if not refs or not plain or any(r < 1 or r > n for r in refs):
         return None
-    cited = [state["passages"][r - 1]["text"] for r in refs]
+    # RC-048: a passage's section heading is the guide's own text too, and the model sees it ("§3. SEED RATE: 100
+    # kg/ha"). Checked against the body alone, a sentence giving that figure was refused as unsupported.
+    cited = [cited_text(state["passages"][r - 1]) for r in refs]
     if not rules.numbers_supported(sentence, cited):
         return None
     try:
@@ -429,10 +452,26 @@ async def generate(state: S, config) -> S:
     state["no_answer"] = state["llm_failed"] = state["unsafe"] = False
     buffer, seen_any = "", False
 
+    waiting: list[str] = []  # RC-048: sentences written before the citation that covers them
+
     async def handle(sentence: str) -> bool:
         if rules.pesticide_hit(sentence):  # safety list check: the whole answer becomes the safety response
             state["unsafe"] = True
             return False
+        refs = rules.refs(sentence)
+        if not refs and d.s.inherit_citations:
+            if len(waiting) < d.s.inherit_max:
+                waiting.append(sentence)
+            return True
+        # the model often cites a run of sentences once, at its end ("Spray … . Also … . [1]"); each earlier one
+        # takes that citation and is checked against that passage like any other (support and numbers, §7)
+        for w in waiting:
+            if not await check_and_emit(w.rstrip() + " " + "".join(f"[{r}]" for r in refs)):
+                return False
+        waiting.clear()
+        return await check_and_emit(sentence)
+
+    async def check_and_emit(sentence: str) -> bool:
         kept = await check_sentence(d, state, sentence)
         if kept and len(state["kept"]) < 6:
             state["kept"].append(kept)

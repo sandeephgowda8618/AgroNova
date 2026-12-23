@@ -1,6 +1,9 @@
 # AgroNova local stack (C-01: everything runs on one machine with Docker Compose).
 #   docker compose -f infrastructure/compose/docker-compose.yml --profile core up -d
 # Profiles: (none) = infrastructure only · core = identity/profile/media · market · community · ai · all
+# RC-047 CPU groups on the 14-CPU Docker VM: model group A = llm-runtime (0-5) and knowledge-service (0-8: a
+# question searches before it generates); model group B = the three speech runtimes (9-13); the rest unpinned. For development run
+# `--profile core --profile ai`: the observability profile (~1.5 GB) is optional.
 name: agronova
 
 x-service: &service
@@ -281,6 +284,9 @@ services:
               "-t", "6", "--jinja", "--alias", "qwen3-1.7b-q4km", "--metrics", "--cache-reuse", "256",
               "--cache-ram", "512"]  # RC-044: the prompt cache defaults to 8 GiB and was OOM-killing this 3 GB container
     mem_limit: 3g
+    memswap_limit: 3g  # RC-048: no swap for model memory (see the knowledge-service note)
+    mem_reservation: 2560m  # RC-048: kernel soft protection (memory.low) for its working set
+    cpuset: "0-5"  # RC-047 model group A: the LLM's own cores (threads = cores; at 5 the 5 s first token was missed)
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
       interval: 10s
@@ -297,6 +303,18 @@ services:
                   AGN_TEST_PUBLISHERS: '["AgroNova test corpus"]',  # tools/seed_dev.py; ignored in production
                   AGN_MODEL_STORE: /models,
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_knowledge_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_knowledge"}
+    # RC-047 model group A: search shares the LLM's cores. A question searches, then generates, so the two do not
+    # run at once for one farmer; on 4 cores of its own the rerankers (8 threads, 0.65 s; 1.17 s at 4) missed the
+    # 2.5 s Search deadline. Speech (9-13) stays apart.
+    cpuset: "0-8"
+    # RC-048: the rerankers and embedder live in ordinary process memory (3.4 GB), which the VM swapped out when it
+    # filled (19.9 GB, swap 1011/1024 MB used); the first search after a quiet spell then took 6.8 s instead of 1.3 s
+    # and missed its deadline. Model containers may not swap, so idle infrastructure is swapped instead.
+    # Its PyTorch libraries are file pages, which no-swap does not cover: with the VM full they were evicted (5 MB
+    # left cached, 2,139 major faults) and Search missed its 2.5 s deadline again; mem_reservation protects them.
+    mem_limit: 6g
+    memswap_limit: 6g
+    mem_reservation: 4864m  # RC-048: memory.low covering its 3.3 GB of models and its PyTorch libraries
 
   speech-language-service:
     <<: *service
@@ -320,6 +338,9 @@ services:
     environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
                   AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: stt, MALLOC_ARENA_MAX: "2"}
     mem_limit: 3g  # Whisper 0.5 GB + IndicConformer INT8 (1.6 GB together, measured)
+    memswap_limit: 3g  # RC-048: no swap for model memory (see the knowledge-service note)
+    mem_reservation: 1536m  # RC-048: kernel soft protection (memory.low) for its working set
+    cpuset: "9-10"  # RC-047/RC-048 model group B: speech-to-text and translation (2 threads each, used in turn)
 
   speech-mt-runtime:
     <<: *service
@@ -329,7 +350,12 @@ services:
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
                   AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: mt, MALLOC_ARENA_MAX: "2"}
-    mem_limit: 4g  # IndicTrans2 int8, both directions: 1.75 GB loaded, 2.8 GB after translating (measured)
+    # IndicTrans2 int8, both directions: 1.75 GB loaded, 3.3 GB after a day of translating (RC-048). At 4 GB the cgroup
+    # hit its limit 426 times and evicted the memory-mapped weights, and one answer sentence took more than 6 s
+    mem_limit: 6g
+    memswap_limit: 6g  # RC-048: no swap for model memory (see the knowledge-service note)
+    mem_reservation: 5120m  # RC-048: memory.low covering 2.9 GB working memory and 1.85 GB of weight pages
+    cpuset: "9-10"  # RC-047/RC-048 model group B: speech-to-text and translation (2 threads each, used in turn)
 
   speech-tts-runtime:
     <<: *service
@@ -339,8 +365,10 @@ services:
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: speech-language-service, PORT: "8107", AGN_SERVICE_NAME: speech-language-service,
                   AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: tts, MALLOC_ARENA_MAX: "2",
-                  OMP_NUM_THREADS: "6"}
+                  OMP_NUM_THREADS: "3", AGN_TTS_FAST_THREADS: "3", AGN_TTS_CODEC_THREADS: "3"}  # = its three cores
     mem_limit: 6g  # Parler-TTS on demand (4.2 GB fp32 after speaking); more threads while it speaks
+    memswap_limit: 6g  # RC-048: no swap for model memory (see the knowledge-service note)
+    cpuset: "11-13"  # RC-048: its own cores; English speech on 9-13 slowed translation for other farmers
 
   disease-service:
     <<: *service

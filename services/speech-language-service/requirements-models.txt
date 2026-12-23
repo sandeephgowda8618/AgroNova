@@ -29,3 +29,7 @@ scipy==1.18.1
 tqdm==4.70.2
 importlib_resources==7.1.0
 tensorboard==2.22.0
+# MDL-06 FastSpeech2-HS for hi/kn/ta/te (RC-047): espnet's own module imports (installed without its training stack:
+# see requirements-models-nodeps.txt) and the front-end's number reader
+typeguard==4.7.0
+indic-num2words==1.3.2

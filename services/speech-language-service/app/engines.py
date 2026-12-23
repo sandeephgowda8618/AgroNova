@@ -3,6 +3,7 @@ a missing model makes the engine unavailable, and the caller degrades as AGN-DOC
 import asyncio
 import json
 import math
+import re
 import threading
 import time
 import unicodedata
@@ -224,6 +225,7 @@ class IndicTrans2:
         self.version = model_version(self.paths["en-indic"], "indictrans2-200m@0.0.0") + ("+int8" if int8 else "")
         self.threads, self.int8 = threads, int8
         self.slots = {k: ModelSlot(lambda k=k: self._load(k)) for k in self.paths}
+        self.gen_locks = {k: asyncio.Lock() for k in self.paths}
 
     @property
     def available(self) -> bool:
@@ -268,8 +270,12 @@ class IndicTrans2:
             return proc.postprocess_batch(dec, lang=t_tag) if proc else dec
 
         out: list[str] = []
-        for i in range(0, len(sentences), 16):
-            out.extend(await asyncio.to_thread(run, sentences[i:i + 16]))
+        # RC-048: one generate at a time per direction. Concurrent requests ran model.generate on several threads at
+        # once: each held its own beam buffers (5.1 GB, killed by the kernel) and the dynamically quantised layers
+        # crashed (exit 139). On the runtime's two cores, parallel runs gained nothing.
+        async with self.gen_locks[direction]:
+            for i in range(0, len(sentences), 16):
+                out.extend(await asyncio.to_thread(run, sentences[i:i + 16]))
         return [unicodedata.normalize("NFC", s) for s in out]
 
 
@@ -324,6 +330,9 @@ class ParlerTTS:
         desc_tok = AutoTokenizer.from_pretrained(str(local))
         return model, tok, desc_tok
 
+    def version_for(self, language: str) -> str:
+        return self.version
+
     async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:
         model, tok, desc_tok = await self.slot.get()
         speaker = voice or TTS_VOICES.get(language, "Thoma")
@@ -337,3 +346,116 @@ class ParlerTTS:
                                        prompt_input_ids=prompt.input_ids, prompt_attention_mask=prompt.attention_mask)
             return audio.cpu().numpy().squeeze().astype(np.float32), int(model.config.sampling_rate)
         return await asyncio.to_thread(run)
+
+
+# ------------------------------------------------------------------ MDL-06 for hi/kn/ta/te: FastSpeech2-HS (RC-047)
+FS2_LANGUAGES = {"hi": "hindi", "kn": "kannada", "ta": "tamil", "te": "telugu"}
+
+
+class FastSpeech2HS:
+    """IIT Madras FastSpeech2 + HiFi-GAN, about 1 s a sentence on 4 CPU threads where Parler-TTS takes 12-27 s, and as
+    clear on the transcribe-back check for these four languages (RC-047). It runs in a worker process of its own
+    (app.fs2_worker: the text front-end needs a writable working directory), stays loaded (about 1 GB) and speaks
+    one sentence at a time."""
+
+    def __init__(self, store: str, threads: int = 4, languages: tuple[str, ...] = tuple(FS2_LANGUAGES)) -> None:
+        self.path = model_dir(store, "fastspeech2-hs")
+        self.version = model_version(self.path, "fastspeech2-hs@0.0.0")
+        self.languages = tuple(lang for lang in languages if lang in FS2_LANGUAGES)
+        self.threads = threads
+        self.slot = ModelSlot(self._load)
+
+    @property
+    def available(self) -> bool:
+        voc = self.path / "vocoder" / "female" / "aryan" / "hifigan" / "generator.safetensors"
+        return bool(self.languages) and voc.exists() and all(
+            (self.path / FS2_LANGUAGES[lang] / "female" / "model" / "model.pth").exists() for lang in self.languages)
+
+    def speaks(self, language: str) -> bool:
+        return language in self.languages and self.available
+
+    def version_for(self, language: str) -> str:
+        return self.version
+
+    def _load(self):
+        if not self.available:
+            raise Unavailable("fastspeech2-hs not installed")
+        verified(self.path)
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+
+        from app import fs2_worker
+        # spawn, not fork: the service process has running threads (gRPC, ONNX Runtime) a fork would copy mid-flight
+        pool = ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn"), initializer=fs2_worker.init,
+                                   initargs=(str(self.path), [FS2_LANGUAGES[x] for x in self.languages], self.threads))
+        try:
+            loaded = pool.submit(fs2_worker.ready).result(timeout=300)
+        except Exception as exc:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise Unavailable(f"fastspeech2-hs failed to load: {exc}") from exc
+        log.info("fastspeech2_loaded", voices=loaded)
+        return pool
+
+    async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:
+        from concurrent.futures.process import BrokenProcessPool
+
+        from app import fs2_worker
+        pool = await self.slot.get()
+        try:
+            audio = await asyncio.get_running_loop().run_in_executor(
+                pool, fs2_worker.synthesize, sentence, FS2_LANGUAGES[language])
+        except BrokenProcessPool as exc:  # the worker died (out of memory, say): the next sentence starts a new one
+            self.slot.model = None
+            raise Unavailable("fastspeech2-hs worker stopped") from exc
+        return audio, fs2_worker.SAMPLE_RATE
+
+
+class _RouterSlot:
+    """The slot the service and the runtime see for "tts": loading means the resident fast voices (cheap, kept);
+    reaping unloads only Parler-TTS, which still loads on demand for the languages it speaks (AGN-DOC-13 §6)."""
+
+    def __init__(self, fast, parler) -> None:
+        self.fast, self.parler = fast, parler
+
+    @property
+    def model(self):
+        return self.fast.slot.model if self.fast.available else self.parler.slot.model
+
+    async def get(self):
+        return await (self.fast.slot.get() if self.fast.available else self.parler.slot.get())
+
+    def reap(self, now: float | None = None) -> bool:
+        return self.parler.slot.reap(now)
+
+
+def fast_reads(text: str) -> bool:
+    """RC-048: the FastSpeech2-HS front end reads English words through g2p_en, which the image does not carry, and
+    fails on them. Answers name chemicals in Latin script ("kresoxim-methyl 44.3% SC"), so such text goes to Parler,
+    which reads mixed text, rather than losing the words that matter most."""
+    return re.search(r"[A-Za-z]", text) is None
+
+
+class TTSRouter:
+    """RC-047: FastSpeech2-HS speaks the languages it was measured clear in; Parler-TTS speaks the rest (English: on
+    the same check the FastSpeech2 English voice changed the meaning of 4 of 10 farming sentences, Parler none)."""
+
+    def __init__(self, fast: FastSpeech2HS, parler: ParlerTTS) -> None:
+        self.fast, self.parler = fast, parler
+        self.slot = _RouterSlot(fast, parler)
+
+    @property
+    def available(self) -> bool:
+        return self.fast.available or self.parler.available
+
+    @property
+    def version(self) -> str:  # the default (Parler) voice; per-language recordings use version_for
+        return self.parler.version
+
+    def engine_for(self, language: str, text: str = ""):
+        return self.fast if self.fast.speaks(language) and fast_reads(text) else self.parler
+
+    def version_for(self, language: str, text: str = "") -> str:
+        return self.engine_for(language, text).version_for(language)
+
+    async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:
+        return await self.engine_for(language, sentence).synthesize(sentence, language, voice)

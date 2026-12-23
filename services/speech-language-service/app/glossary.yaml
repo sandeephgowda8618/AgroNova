@@ -1,6 +1,6 @@
 # Agricultural glossary (AGN-DOC-15 §7, FR-VOX-005). Changes by pull request with a native-speaker review for
 # each language touched; bump the version on every change (it is part of the translation cache key).
-version: 0.1.0
+version: 0.1.1  # RC-048: speech-recognition spellings of early and late blight (hi)
 review: pending native-speaker review for hi, kn, te, ta (AGN-DOC-15 §7 governance)
 entries:
   # ---- crops (AGN-DOC-08 reference data; profile-service catalogue)
@@ -20,9 +20,9 @@ entries:
   - {term_en: bacterial spot, category: disease, codes: [TOMATO__BACTERIAL_SPOT], hi: जीवाणु धब्बा, kn: ದುಂಡಾಣು ಚುಕ್ಕೆ ರೋಗ,
      te: బాక్టీరియా మచ్చ తెగులు, ta: பாக்டீரியா புள்ளி நோய்}
   - {term_en: early blight, category: disease, codes: [TOMATO__EARLY_BLIGHT, POTATO__EARLY_BLIGHT], hi: अगेती झुलसा,
-     kn: ಮುಂಚಿನ ಎಲೆ ಅಂಗಮಾರಿ, te: ముందస్తు ఆకుమాడు తెగులు, ta: முன் கருகல் நோய், aliases: {hi: [अर्ली ब्लाइट]}}
+     kn: ಮುಂಚಿನ ಎಲೆ ಅಂಗಮಾರಿ, te: ముందస్తు ఆకుమాడు తెగులు, ta: முன் கருகல் நோய், aliases: {hi: [अर्ली ब्लाइट, अगेती झूलसा]}}
   - {term_en: late blight, category: disease, codes: [TOMATO__LATE_BLIGHT, POTATO__LATE_BLIGHT], hi: पछेती झुलसा,
-     kn: ತಡವಾದ ಎಲೆ ಅಂಗಮಾರಿ, te: ఆలస్య ఆకుమాడు తెగులు, ta: பின் கருகல் நோய், aliases: {hi: [लेट ब्लाइट]}}
+     kn: ತಡವಾದ ಎಲೆ ಅಂಗಮಾರಿ, te: ఆలస్య ఆకుమాడు తెగులు, ta: பின் கருகல் நோய், aliases: {hi: [लेट ब्लाइट, पछेती झूलसा]}}
   - {term_en: leaf mold, category: disease, codes: [TOMATO__LEAF_MOLD], hi: पत्ती फफूंद, kn: ಎಲೆ ಬೂಷ್ಟು ರೋಗ, te: ఆకు బూజు తెగులు,
      ta: இலை பூஞ்சை நோய், aliases: {en: [leaf mould]}}
   - {term_en: septoria leaf spot, category: disease, codes: [TOMATO__SEPTORIA_LEAF_SPOT], hi: सेप्टोरिया पत्ती धब्बा,

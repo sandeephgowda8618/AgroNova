@@ -8,7 +8,7 @@ from agn_proto.agronova.speech.v1 import runtime_pb2_grpc as rpg
 from agn_proto.agronova.speech.v1 import speech_pb2_grpc as pbg
 from fastapi import FastAPI
 
-from app.engines import IndicConformer, IndicTrans2, ParlerTTS, Whisper
+from app.engines import FastSpeech2HS, IndicConformer, IndicTrans2, ParlerTTS, TTSRouter, Whisper
 from app.glossary import Glossary
 from app.grpc_api import SpeechServicer
 from app.runtime import RemoteConformer, RemoteMT, RemoteTTS, RemoteWhisper, RuntimeServicer
@@ -60,7 +60,8 @@ def remote_engines(app: FastAPI) -> dict:
     mt = ServiceClient(ident, "speech-language-service", s.mt_grpc_target, rpg.SpeechRuntimeStub)
     tts = ServiceClient(ident, "speech-language-service", s.tts_grpc_target, rpg.SpeechRuntimeStub)
     return {"whisper": RemoteWhisper(stt, s.model_store), "conformer": RemoteConformer(stt, s.model_store, s.stt_conformer_int8),
-            "mt": RemoteMT(mt, s.model_store, s.mt_int8), "tts": RemoteTTS(tts, s.model_store, s.tts_int8)}
+            "mt": RemoteMT(mt, s.model_store, s.mt_int8),
+            "tts": RemoteTTS(tts, s.model_store, s.tts_int8, s.tts_fast_languages)}
 
 
 def runtime_engines(s: SpeechSettings) -> dict:
@@ -71,7 +72,8 @@ def runtime_engines(s: SpeechSettings) -> dict:
     if s.role == "mt":
         return {"mt": IndicTrans2(s.model_store, s.threads, s.mt_int8)}
     if s.role == "tts":
-        return {"tts": ParlerTTS(s.model_store, s.tts_idle_unload_s, s.tts_int8, s.tts_codec_threads)}
+        return {"tts": TTSRouter(FastSpeech2HS(s.model_store, s.tts_fast_threads, s.tts_fast_languages),
+                                 ParlerTTS(s.model_store, s.tts_idle_unload_s, s.tts_int8, s.tts_codec_threads))}
     raise ValueError(f"unknown speech role {s.role!r}")
 
 
@@ -117,7 +119,7 @@ async def runtime_startup(app: FastAPI) -> None:
     app.state.runtime = engines
     log.info("speech_runtime", role=s.role, models={k: e.available for k, e in engines.items()})
 
-    async def resident() -> bool:  # tts loads on demand; stt and mt are ready once their models are loaded
+    async def resident() -> bool:  # stt, mt and the fast tts voices are ready once loaded; Parler-TTS on demand
         return all(slot.model is not None for slot in runtime_resident_slots(engines))
     app.state.ready_checks = {"resident_models": resident}
 
@@ -129,6 +131,9 @@ def runtime_resident_slots(engines: dict) -> list:
             slots.append(engines[name].slot)
     if "mt" in engines and engines["mt"].available:
         slots.extend(engines["mt"].slots.values())
+    fast = getattr(engines.get("tts"), "fast", None)  # RC-047: the FastSpeech2-HS voices stay loaded
+    if fast is not None and fast.available:
+        slots.append(fast.slot)
     return slots
 
 
@@ -158,7 +163,8 @@ async def warmup_job(app: FastAPI, stop: asyncio.Event) -> None:
 
 
 async def tts_reaper_job(app: FastAPI, stop: asyncio.Event) -> None:
-    """Unload Indic Parler-TTS after vox.tts.idle_unload_s without requests (AGN-DOC-13 §6)."""
+    """Unload Indic Parler-TTS after vox.tts.idle_unload_s without requests (AGN-DOC-13 §6); the FastSpeech2-HS
+    voices (RC-047) stay loaded."""
     s: SpeechSettings = app.state.settings
     if s.role in ("stt", "mt", "api"):
         return  # the tts container unloads its own model

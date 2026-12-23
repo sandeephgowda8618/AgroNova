@@ -38,16 +38,22 @@ SOURCES = {
     "iiwbr_wheat": "https://www.nitiforstates.gov.in/public-assets/Best_Practices/compendiums_all/WheatCultivationinIndiaPDF.pdf",
     "uasb_pop2025": "https://www.uasbangalore.edu.in/wp-content/uploads/2025/06/technologies-E-2025.pdf",
 }
-# (source, first page, last page) are physical PDF pages, checked against each guide's contents page
+# (source, first page, last page) are physical PDF pages, checked against each guide's contents page. knowledge-service
+# tags each document with the diseases it finds named in the text; `diseases` adds MDL-07 classes its tagger misses
+# (RC-048: the tomato chapter discusses leaf curl, the whitefly-borne begomovirus PlantVillage calls yellow leaf curl).
+# Disease-service guidance is filtered by these tags. No document here covers tomato late blight, Septoria leaf spot,
+# bacterial spot or leaf mould, so those diagnoses show no guidance rather than another disease's.
 DOCUMENTS = [
     {"title": "Crop Production Guide 2020: Rice", "src": "tnau_agri", "pages": (13, 76), "crops": ["rice"],
      "publisher": TNAU, "date": "2020-01-01", "licence": TNAU_LICENCE},
     {"title": "Crop Production Guide 2020: Maize", "src": "tnau_agri", "pages": (115, 128), "crops": ["maize"],
-     "publisher": TNAU, "date": "2020-01-01", "licence": TNAU_LICENCE},
+     "diseases": ["MAIZE__COMMON_RUST", "MAIZE__NORTHERN_LEAF_BLIGHT"], "publisher": TNAU, "date": "2020-01-01",
+     "licence": TNAU_LICENCE},
     {"title": "Crop Production Guide 2020: Wheat", "src": "tnau_agri", "pages": (134, 136), "crops": ["wheat"],
      "publisher": TNAU, "date": "2020-01-01", "licence": TNAU_LICENCE},
     {"title": "Crop Production Guide 2020 (Horticulture): Tomato", "src": "tnau_hort", "pages": (71, 76),
-     "crops": ["tomato"], "publisher": TNAU, "date": "2020-01-01", "licence": TNAU_LICENCE},
+     "crops": ["tomato"], "diseases": ["TOMATO__EARLY_BLIGHT", "TOMATO__YELLOW_LEAF_CURL_VIRUS"], "publisher": TNAU,
+     "date": "2020-01-01", "licence": TNAU_LICENCE},
     {"title": "Crop Production Guide 2020 (Horticulture): Potato", "src": "tnau_hort", "pages": (148, 151),
      "crops": ["potato"], "publisher": TNAU, "date": "2020-01-01", "licence": TNAU_LICENCE},
     {"title": "Crop Production Guide 2020 (Horticulture): Onion", "src": "tnau_hort", "pages": (163, 169),
@@ -87,6 +93,8 @@ def cut(src: Path, pages: tuple[int, int] | None) -> bytes:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:8000/api/v1")
+    ap.add_argument("--retire-test-documents", action="store_true",
+                    help="retire the synthetic documents tools/seed_dev.py admits (publisher 'AgroNova test corpus')")
     args = ap.parse_args()
     manifest = []
     with httpx.Client(base_url=args.base, timeout=120) as http:
@@ -98,17 +106,31 @@ def main() -> None:
             src = fetch(d["src"])
             manifest.append({"title": d["title"], "source_url": SOURCES[d["src"]], "pages": d["pages"],
                              "source_sha256": hashlib.sha256(src.read_bytes()).hexdigest(), "licence": d["licence"]})
-            if d["title"] in existing and existing[d["title"]]["status"].upper() != "RETIRED":
-                ids.append((d["title"], existing[d["title"]]["document_id"]))
-                continue
+            current = existing.get(d["title"])
+            if current and current["status"].upper() != "RETIRED":
+                if set(d.get("diseases", [])) <= set(current.get("disease_codes") or []):
+                    ids.append((d["title"], current["document_id"]))
+                    continue
+                # disease tags are set at admission: the old copy is retired and the document admitted again
+                http.post(f"/admin/knowledge/documents/{current['document_id']}/retire", headers=auth,
+                          json={"reason": "re-admitted with corrected disease tags (RC-048)"}).raise_for_status()
+                print(f"[knowledge] retired {d['title']} (disease tags changed)", flush=True)
             media_id = upload(http, auth, cut(src, d["pages"]), "application/pdf", "knowledge_document")
             r = http.post("/admin/knowledge/documents", headers=auth, json={
                 "title": d["title"], "publisher": d["publisher"], "source_url": SOURCES[d["src"]], "language": "en",
-                "crop_ids": d["crops"], "publication_date": d["date"], "licence": d["licence"], "media_id": media_id})
+                "crop_ids": d["crops"], "disease_codes": d.get("diseases", []), "publication_date": d["date"],
+                "licence": d["licence"], "media_id": media_id})
             if r.status_code >= 400:
                 raise SystemExit(f"{d['title']}: {r.status_code} {r.text[:400]}")
             ids.append((d["title"], r.json()["document_id"]))
             print(f"[knowledge] admitted {d['title']}", flush=True)
+        if args.retire_test_documents:
+            for doc in existing.values():
+                if doc["publisher"] == "AgroNova test corpus" and doc["status"].upper() != "RETIRED":
+                    http.post(f"/admin/knowledge/documents/{doc['document_id']}/retire", headers=auth,
+                              json={"reason": "synthetic test document; official sources loaded (RC-048)"}
+                              ).raise_for_status()
+                    print(f"[knowledge] retired test document {doc['title']}", flush=True)
         for title, did in ids:  # indexing runs asynchronously
             for _ in range(600):
                 doc = http.get(f"/admin/knowledge/documents/{did}", headers=auth).json()

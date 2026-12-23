@@ -21,6 +21,11 @@ class KnowledgeSettings(ServiceSettings):
     # best max(verify_min, top_k), so returned scores stay on its calibrated scale. RC-045: with full-length official
     # passages the ranker took ~1.1 s for 30 (over the 1.5 s Search deadline with embedding and SQL); 20 keeps MDL-03's
     # best passage in all 20 test questions (top-4 agreement 0.75 vs 0.79) at ~0.7 s.
+    # RC-048: each passage is scored with its document title and section in front ("Crop Production Guide 2020
+    # (Horticulture): Tomato — 1. Tomato (Solanum lycopersicum L.)"). Guides name the crop once, in the heading, so a
+    # passage like "Irrigate the furrows … life irrigation on the 3rd day" otherwise never says what it is about.
+    rerank_context: bool = True
+    rerank_context_chars: int = 160
     rerank_top: int = 20
     rerank_max_tokens: int = 512
     rerank_threads: int = 8  # RC-045: 5 full-length passages on MDL-03 take 1.17 s at 4 threads, 0.65 s at 8 (14-CPU VM)

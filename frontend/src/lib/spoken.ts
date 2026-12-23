@@ -15,10 +15,20 @@ export interface SpokenDeps {
   objectUrl: (mediaId: string) => Promise<string>
   makeAudio?: (url: string) => HTMLAudioElement
   revoke?: (url: string) => void
-  /** A part that fails is asked for again: on a cold start the server goes on loading the model and finishing the
-   *  part after the first request times out, so a retry a little later finds it ready. */
-  retries?: number
+  /** A part that is not ready is asked for again. Speech is generated on CPU several times slower than it plays
+   *  (RC-047: ~15 s for a 3 s sentence), and the server finishes a part after a request for it times out, so a later
+   *  request finds it ready. Only "unavailable" (503) and network failures are retried, for up to waitMs per part;
+   *  anything else (not found, forbidden) fails at once. */
+  waitMs?: number
+  endMarginS?: number // a clip that has not ended this long after its length is passed over (RC-048)
   retryDelayMs?: number
+  now?: () => number
+}
+
+/** Worth asking again: the part is still being generated, or the request never reached the server. */
+export function pending(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status
+  return status === undefined || status === 503 || status === 504 || status === 429
 }
 
 type Loaded = { part: SpokenPart; url: string }
@@ -46,8 +56,9 @@ export class SpokenPlayer {
         if (this.stopped) return
         next = part.part + 1 < part.parts ? this.load(part.part + 1) : null // read ahead while this one plays
         next?.catch(() => undefined) // reported when it is awaited
-        await this.playOne(url)
+        await this.playOne(url, part.duration_s)
         if (this.stopped) return
+        if (next) this.onState('loading') // "Preparing audio…" until the next part is ready, then playing again
       }
       this.onState('idle')
     } catch {
@@ -73,25 +84,31 @@ export class SpokenPlayer {
   }
 
   private async fetchWithRetry(n: number): Promise<SpokenPart> {
-    const retries = this.deps.retries ?? 2
-    for (let attempt = 0; ; attempt++) {
+    const now = this.deps.now ?? Date.now
+    const until = now() + (this.deps.waitMs ?? 120_000)
+    for (;;) {
       try {
         return await this.deps.fetchPart(n)
       } catch (err) {
-        if (attempt >= retries || this.stopped) throw err
-        await new Promise((r) => setTimeout(r, this.deps.retryDelayMs ?? 2_000))
+        if (this.stopped || !pending(err) || now() >= until) throw err
+        await new Promise((r) => setTimeout(r, this.deps.retryDelayMs ?? 3_000))
       }
     }
   }
 
-  private playOne(url: string): Promise<void> {
+  private playOne(url: string, durationS?: number): Promise<void> {
     const el = (this.deps.makeAudio ?? ((u: string) => new Audio(u)))(url)
     this.current = el
     return new Promise<void>((resolve, reject) => {
-      this.finishCurrent = resolve
-      el.onended = () => resolve()
-      el.onerror = () => reject(new Error('audio playback failed'))
-      el.play().then(() => { if (!this.stopped) this.onState('playing') }, reject)
+      // RC-048: a clip that never reports its end (seen in desktop Chrome on a repeated recording) must not hold up
+      // the rest of the answer: after its length and a margin, the next part plays
+      const guard = durationS ? setTimeout(() => { el.pause(); resolve() },
+        (durationS + (this.deps.endMarginS ?? 5)) * 1000) : undefined
+      const done = () => { clearTimeout(guard); resolve() }
+      this.finishCurrent = done
+      el.onended = done
+      el.onerror = () => { clearTimeout(guard); reject(new Error('audio playback failed')) }
+      el.play().then(() => { if (!this.stopped) this.onState('playing') }, (e) => { clearTimeout(guard); reject(e) })
     })
   }
 }

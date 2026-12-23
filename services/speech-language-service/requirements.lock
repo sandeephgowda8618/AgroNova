@@ -1086,6 +1086,9 @@ importlib-resources==7.1.0 \
 indic-nlp-library-itt==0.1.1 \
     --hash=sha256:2cb37652f35a10cf6dc23d872846be27bff62d2454c46ab2c47fe5325442907d \
     --hash=sha256:f8470f473f0c3859841cd105b0555df34422e470943a5852ac89146ad074e268
+indic-num2words==1.3.2 \
+    --hash=sha256:11d02c1ef3299dab1119f814e45b79b1c051b2fc3b3e4456de539c1a78b1fe5c \
+    --hash=sha256:94ede2b3ad87b3e723c7fed00cad93a14473a612de10ff7c6084b1f2ef8ba822
 indictranstoolkit==1.1.1 \
     --hash=sha256:028a7a3b280aca957acf4bb7b53d542470516c5ff74615f74850a9c02245bfd6 \
     --hash=sha256:0be62b41aaac0dfc1593e88427566e514ebaca6648e6b35f7a18c3cbcf498250 \
@@ -2762,6 +2765,9 @@ transformers==4.46.1 \
 trove-classifiers==2026.9.21.13 \
     --hash=sha256:0a9ebc8d4e2f3e8a22848c5258033035bec17a3012ac3fea16dbaa764489eb71 \
     --hash=sha256:8b1ff4f9c191b1040b71c37f1e445ab99732911e3cd91de52838453a854d7a17
+typeguard==4.7.0 \
+    --hash=sha256:060e0465dd9e0429301f5f9fa6b39d53de271e9415de85461037b4631a7e6f2c \
+    --hash=sha256:18464521f97ed12123218be0feaa0ede5ec4e55c09ee30ebe3ada7b2266d5674
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
     --hash=sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5

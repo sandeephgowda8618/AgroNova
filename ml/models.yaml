@@ -155,6 +155,26 @@ models:
     quantisation: fp32
     convert: none
     service: speech-language-service
+  - id: fastspeech2-hs             # MDL-06 for hi/kn/ta/te (RC-047): IIT Madras FastSpeech2 + HiFi-GAN, female voices
+    version: 1.0.0
+    repo: smtiitm/Fastspeech2_HS
+    revision: d4fe7ccfcb71f668bc25d54e97ebbef57d17a9f3
+    # the four voices, the HiFi-GAN vocoder's config, and the project's own text front-end (phone dictionaries, the
+    # unified Indic parser and the SSN Tamil parser), which the model needs and which runs from a private copy
+    allow: ["hindi/female/model/*", "kannada/female/model/*", "tamil/female/model/*", "telugu/female/model/*",
+            vocoder/female/aryan/hifigan/config.json, hifigan/models.py, hifigan/utils.py, hifigan/env.py,
+            hifigan/LICENSE, text_preprocess_for_inference.py, get_phone_mapped_python.py, multilingualcharmap.json,
+            "charmap/*", phone_dict/english, phone_dict/hindi, phone_dict/kannada, phone_dict/tamil, phone_dict/telugu,
+            "Unified_parser/pypi_package/src/*", "ssn_parser_new/*", LICENSE, README.md]
+    files:                         # fetched by URL and checked here: the Hub lists the wrong size for this file
+      - path: vocoder/female/aryan/hifigan/generator   # (55,829,161; it serves 55,786,428), so snapshot_download
+        sha256: e403a02111ca5bad958dbe0ffdbb73ce05f690e23834283e84a24191bbef802e   # refuses it. It loads intact.
+    licence: CC-BY-4.0             # repository licence; its EULA (license.pdf) grants royalty-free use with attribution
+    gated: false
+    format: pytorch
+    quantisation: fp32
+    convert: fastspeech2_hs        # applies the two RC-047 front-end patches (see the converter)
+    service: speech-language-service
   - id: indic-parler-tts-codec     # MDL-06 audio codec (DAC 44 kHz decoder) as ONNX (RC-035)
     version: 1.0.0
     repo: ai4bharat/indic-parler-tts

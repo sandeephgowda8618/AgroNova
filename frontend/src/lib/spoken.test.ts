@@ -13,13 +13,18 @@ function fakeAudio(log: string[]) {
   }
 }
 
-function deps(parts: number, log: string[], fail?: number, failTimes = Infinity): SpokenDeps {
+function httpError(status: number) {
+  return Object.assign(new Error(String(status)), { status })
+}
+
+function deps(parts: number, log: string[], fail?: number, failTimes = Infinity, status = 503): SpokenDeps {
   let failed = 0
   return {
     retryDelayMs: 1,
+    waitMs: 200,
     fetchPart: vi.fn(async (n: number) => {
       log.push(`fetch ${n}`)
-      if (n === fail && failed++ < failTimes) throw new Error('503')
+      if (n === fail && failed++ < failTimes) throw httpError(status)
       return { media_id: `m${n}`, part: n, parts }
     }),
     objectUrl: async (id) => `blob:${id}`,
@@ -39,6 +44,24 @@ describe('SpokenPlayer (AGN-DOC-15 §8: one chunk at a time)', () => {
     expect(states[0]).toBe('loading')
     expect(states.at(-1)).toBe('idle')
     expect(log.filter((l) => l.startsWith('revoke'))).toHaveLength(3) // object URLs released
+  })
+
+  it('moves on from a clip that never reports its end (RC-048)', async () => {
+    const log: string[] = []
+    const d = deps(3, log)
+    const play = fakeAudio(log)
+    d.makeAudio = (url) => {
+      const el = play(url)
+      if (url === 'blob:m1') el.play = vi.fn(async () => { log.push(`play ${url}`) }) // no "ended", no error
+      return el
+    }
+    d.fetchPart = vi.fn(async (n: number) => ({ media_id: `m${n}`, part: n, parts: 3, duration_s: 0.01 }))
+    d.endMarginS = 0.02
+    const states: SpokenState[] = []
+    await new SpokenPlayer(d, (s) => states.push(s)).play()
+    expect(log.filter((l) => l.startsWith('play'))).toEqual(['play blob:m0', 'play blob:m1', 'play blob:m2'])
+    expect(log).toContain('pause blob:m1')
+    expect(states.at(-1)).toBe('idle')
   })
 
   it('stops on request and fetches nothing more', async () => {
@@ -69,6 +92,24 @@ describe('SpokenPlayer (AGN-DOC-15 §8: one chunk at a time)', () => {
     expect(log.filter((l) => l === 'fetch 0')).toHaveLength(2)
     expect(log.filter((l) => l.startsWith('play'))).toEqual(['play blob:m0', 'play blob:m1'])
     expect(states.at(-1)).toBe('idle')
+  })
+
+  it('keeps waiting for a later part that is still being generated, then plays it', async () => {
+    const log: string[] = []
+    const states: SpokenState[] = []
+    await new SpokenPlayer(deps(3, log, 1, 6), (s) => states.push(s)).play() // part 1 answers 503 six times
+    expect(log.filter((l) => l === 'fetch 1')).toHaveLength(7)
+    expect(log.filter((l) => l.startsWith('play'))).toEqual(['play blob:m0', 'play blob:m1', 'play blob:m2'])
+    expect(states).toContain('loading') // "Preparing audio…" while part 1 was not ready
+    expect(states.at(-1)).toBe('idle')
+  })
+
+  it('does not retry a part the server refuses', async () => {
+    const log: string[] = []
+    const states: SpokenState[] = []
+    await new SpokenPlayer(deps(2, log, 1, Infinity, 404), (s) => states.push(s)).play()
+    expect(log.filter((l) => l === 'fetch 1')).toHaveLength(1)
+    expect(states.at(-1)).toBe('error')
   })
 
   it('reports an error when a part cannot be fetched', async () => {

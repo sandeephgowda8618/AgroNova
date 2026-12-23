@@ -18,7 +18,7 @@ from prometheus_client import Counter
 from app import audio as au
 from app import lang as langid
 from app import tm
-from app.engines import IndicConformer, IndicTrans2, ParlerTTS, Unavailable, Whisper
+from app.engines import FastSpeech2HS, IndicConformer, IndicTrans2, ParlerTTS, TTSRouter, Unavailable, Whisper
 from app.glossary import Glossary
 from app.settings import SpeechSettings
 from app.textproc import sentences, speech_chunks, speech_text
@@ -47,8 +47,9 @@ class SpeechService:
         self.conformer = conformer or IndicConformer(settings.model_store, settings.threads,
                                                      settings.stt_conformer_int8)
         self.mt = mt or IndicTrans2(settings.model_store, settings.threads, settings.mt_int8)
-        self.tts = tts or ParlerTTS(settings.model_store, settings.tts_idle_unload_s, settings.tts_int8,
-                                         settings.tts_codec_threads)
+        self.tts = tts or TTSRouter(
+            FastSpeech2HS(settings.model_store, settings.tts_fast_threads, settings.tts_fast_languages),
+            ParlerTTS(settings.model_store, settings.tts_idle_unload_s, settings.tts_int8, settings.tts_codec_threads))
         self.get_media, self.put_media, self.sign_media = get_media, put_media, sign_media
         self._inflight: dict[str, asyncio.Future] = {}  # synthesis by cache key: one run per recording
 
@@ -141,6 +142,8 @@ class SpeechService:
         if src == tgt or not text:
             return {"text": text, "pivoted": False, "model_version": self.mt.version}
         model_seg = f"{self.mt.version}+g{self.glossary.version if use_glossary else '-'}"
+        if use_glossary and src != "en" and self.s.glossary_keep_terms:
+            model_seg += "+it"  # RC-048: translations made before approved terms were kept are not reused
         key = f"agn:speech:tr:{src}:{tgt}:{model_seg}:{_sha(text)}"
         try:
             cached = await self.redis.get(key)
@@ -169,8 +172,10 @@ class SpeechService:
             return out, True, n1 + n2
         sents = sentences(text) or [text]
         notes: list[str] = []
-        if not (use_glossary and src == "en"):
+        if not use_glossary or src != "en" and not self.s.glossary_keep_terms:
             return " ".join(await self._mt(sents, src, tgt, "-")), False, notes
+        if src != "en":
+            return " ".join(await self._from_indic(sents, src, notes)), False, notes
         done: dict[int, str] = {}
         for i, sent in enumerate(sents):  # RC-040: approved templates first
             hit = await self._template(sent, tgt)
@@ -191,6 +196,24 @@ class SpeechService:
                     notes.append("glossary_unverified:" + ",".join(missing))
             result[i] = restored
         return " ".join(result[i] for i in range(len(sents))), False, notes
+
+    async def _from_indic(self, sents: list[str], src: str, notes: list[str]) -> list[str]:
+        """Indic→en with the approved terms kept (RC-048). Each disease, pest or input term goes in as its English
+        term; a sentence whose translation then lacks a term or a crop it named is translated as written, and any
+        approved term that is lost is added in brackets."""
+        inl = [self.glossary.inline_terms(x, src) for x in sents]
+        outs = await self._mt([t for t, _ in inl], src, "en", "-")
+        crops = [[e for e in self.glossary.terms_in(x, src) if e.get("category") == "crop"] for x in sents]
+        bad = [i for i, ((_, found), out) in enumerate(zip(inl, outs, strict=True))
+               if found and not self.glossary.has_terms(out, found + crops[i])]
+        if bad:
+            notes.append("inline_lost")
+            plain = await self._mt([sents[i] for i in bad], src, "en", "-")
+            for i, out in zip(bad, plain, strict=True):
+                outs[i], lost = self.glossary.keep_terms(sents[i], src, out)
+                if lost:
+                    notes.append("glossary_added:" + ",".join(lost))
+        return outs
 
     async def _template(self, sentence: str, tgt: str) -> str | None:
         """An approved template's translation with its slots filled (RC-040), or None."""
@@ -294,7 +317,7 @@ class SpeechService:
         return await asyncio.shield(self._recording_task(chunks, language, voice))
 
     def _recording_task(self, chunks: list[str], language: str, voice: str | None) -> asyncio.Future:
-        key = f"agn:speech:tts:{language}:{voice or '-'}:{self.tts.version}:{_sha(*chunks)}"
+        key = f"agn:speech:tts:{language}:{voice or '-'}:{self._tts_version(language, chunks)}:{_sha(*chunks)}"
         if (task := self._inflight.get(key)) is not None:
             return task
         task = start_detached(self._synthesise(key, chunks, language, voice))
@@ -307,13 +330,13 @@ class SpeechService:
             hit = await self.redis.hgetall(key)
             if hit:
                 return {"media_id": hit[b"media_id"].decode(), "duration_s": float(hit[b"duration_s"]),
-                        "model_version": self.tts.version}
+                        "model_version": self._tts_version(language, chunks)}
         except Exception:
             pass
         t0 = time.perf_counter()
         try:
             pieces, rate = [], 24000
-            with model_call(SVC, *split_model(self.tts.version)):
+            with model_call(SVC, *split_model(self._tts_version(language, chunks))):
                 for chunk in chunks:
                     wav, rate = await self.tts.synthesize(chunk, language, voice)
                     pieces.extend([wav, np.zeros(int(rate * 0.15), np.float32)])
@@ -332,8 +355,14 @@ class SpeechService:
             await self.redis.expire(key, self.s.cache_ttl_s)
         except Exception:
             pass
-        return {"media_id": media_id, "duration_s": duration, "model_version": self.tts.version}
+        return {"media_id": media_id, "duration_s": duration, "model_version": self._tts_version(language, chunks)}
+
+    def _tts_version(self, language: str, chunks: list[str] | None = None) -> str:
+        """The voice model that speaks this text (RC-047, RC-048): part of the cache key, so a recording made by one
+        voice is never served for another."""
+        version_for = getattr(self.tts, "version_for", None)
+        return version_for(language, " ".join(chunks or [])) if version_for else self.tts.version
 
     def models(self) -> dict[str, bool]:
         return {"whisper": self.whisper.available, "indic_conformer": self.conformer.available,
-                "indictrans2": self.mt.available, "parler_tts": self.tts.available}
+                "indictrans2": self.mt.available, "tts": self.tts.available}

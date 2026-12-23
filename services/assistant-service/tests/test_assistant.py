@@ -360,6 +360,56 @@ def test_voice_answers_are_prepared_for_listening(client, keys):  # FR-VOX-004; 
     ask(client, keys, user, sid, text="how to control late blight in tomato")  # typed: nothing prepared
     _time.sleep(0.1)
     assert len(f.called("synthesize")) == 2
+    # RC-047: a typed answer in a fast-voice language (Kannada) is prepared too
+    f.detected = ("kn", 0.97)
+    f.drafts = [GOOD]
+    ask(client, keys, user, sid, text="ಟೊಮೆಟೊ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ ಹೇಗೆ?")
+    for _ in range(50):
+        if len(f.called("synthesize")) > 2:
+            break
+        _time.sleep(0.02)
+    assert [c[1:] for c in f.called("synthesize")[2:]] == [("kn", 0)]
+
+
+async def test_fixed_messages_are_prerecorded_in_every_part():  # RC-047
+    import asyncio
+
+    from app.graph import MESSAGES
+    from app.service import AssistantService
+    from app.settings import AssistantSettings
+
+    from tests.fakes import FakeClients
+    f = FakeClients()
+    flaky = {"left": 2}
+    real = f.synthesize
+
+    async def synthesize(text, language, part=0):  # the first two requests time out while the voice loads
+        if flaky["left"]:
+            flaky["left"] -= 1
+            f.calls.append(("synthesize-timeout", language, part))
+            raise Unavailable("still loading")
+        return await real(text, language, part)
+    f.synthesize = synthesize
+    svc = AssistantService.__new__(AssistantService)
+    svc.s, svc.clients = AssistantSettings(audio_prerecord_languages=("en", "kn")), f
+    import app.service as service_module
+    sleeps = []
+
+    async def no_wait(aw, **kwargs):  # the 10 s pause between attempts, without waiting
+        sleeps.append(kwargs["timeout"])
+        aw.close()
+        raise TimeoutError
+    orig = service_module.asyncio.wait_for
+    service_module.asyncio.wait_for = no_wait
+    try:
+        done = await svc.prerecord(asyncio.Event(), keys=("low_relevance", "emergency"))
+    finally:
+        service_module.asyncio.wait_for = orig
+    assert done == 4 and len(sleeps) == 2
+    spoken = [(c[1], c[2]) for c in f.calls if c[0] == "synthesize"]
+    assert spoken == [("en", 0), ("en", 1), ("en", 2)] * 2 + [("kn", 0), ("kn", 1), ("kn", 2)] * 2  # every part
+    translated = [c[3] for c in f.calls if c[0] == "translate"]
+    assert translated == [MESSAGES["low_relevance"], MESSAGES["emergency"]]  # localised as an answer is
 
 
 def test_prompt_is_compressed_for_cpu_inference():  # RC-037: passages clipped at sentence ends, short history
@@ -399,3 +449,60 @@ def test_passages_are_focused_on_the_question():  # RC-045 context compression
     assert "150 kg N, 100 kg P and 50 kg K per hectare" in out and len(out) <= 100
     assert focus_passage("Short passage.", "anything", 90) == "Short passage."
     assert focus_passage(text, "zzz", 60).startswith("Tomato needs")  # nothing shared: cut at the start
+
+
+def test_a_named_crop_is_answered_only_from_its_own_documents(client, keys, db):  # RC-048
+    f = fake(client)
+    f.passages = [passage("Adopt the seed rate of 20 kg per hectare for maize hybrids.", "Maize guide", 0.6,
+                          crops=["maize"])]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="What is the seed rate for wheat?")
+    assert f.crop_filters[-1] == ["wheat"]
+    assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "FALLBACK_LOW_RELEVANCE"
+    assert "20 kg" not in str(ev)  # the maize dose never reaches a wheat farmer
+    ask(client, keys, user, sid, text="What seed rate do maize hybrids need?")
+    assert f.crop_filters[-1] == ["maize"] and ("search", "What seed rate do maize hybrids need?", None) in f.calls
+    ask(client, keys, user, sid, text="How do I keep weeds down before the rains?")
+    assert f.crop_filters[-1] == []  # no crop named: the whole library is searched
+
+
+def test_crops_named_reads_plurals_and_local_names():
+    from app import rules
+    assert rules.crops_named("Can I grow tomatoes after paddy?") == ["tomato", "rice"]
+    assert rules.crops_named("When should I irrigate?") == []
+
+
+def test_a_figure_in_the_section_heading_is_supported(client, keys, db):  # RC-048
+    f = fake(client)
+    f.passages = [passage("Treat the seed with carbendazim before sowing in rows 22.5 cm apart.",
+                          "Crop Production Guide: Wheat", 0.9, section="3. SEED RATE: 100 kg/ha", crops=["wheat"])]
+    f.drafts = ["Sow wheat at a seed rate of 100 kg/ha. [1]"]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="What is the seed rate for wheat?")
+    assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "ANSWERED"
+    assert "100 kg/ha" in str(ev)
+
+
+def test_a_flattened_table_is_focused_on_the_row_asked_about():  # RC-048
+    from app.graph import focus_passage
+    table = ("to control leaf blights and downy mildew diseases | • Flubendiamide 480 SC 4 ml/10 l • Chlorantraniliprole "
+             "18.5 SC 4 ml/10 l Name of the Disease | Recommendations Rust: Puccinia sorghi | CIB recommendation • Spray "
+             "kresoxim-methyl 44.3% SC @ 1 ml/l of water Downy mildew or Crazy top: Peronosclerospora sorghi | • Sow "
+             "resistant hybrid TNAU maize hybrid CO-6 and COH (M) 8 • Rogue out downy mildew infected plants")
+    out = focus_passage(table, "How do I control common rust in maize?", 200)
+    assert "Flubendiamide" not in out  # the insect-pest row before it is no longer what the model reads first
+    assert "Rust: Puccinia sorghi | CIB recommendation • Spray kresoxim-methyl 44.3% SC @ 1 ml/l" in out
+
+
+def test_sentences_cited_once_at_the_end_are_each_verified(client, keys, db):  # RC-048
+    f = fake(client)
+    f.passages = [passage("Rust: spray kresoxim-methyl 44.3% SC at 1 ml per litre of water on the maize crop.",
+                          "Maize guide", 0.9, crops=["maize"])]
+    # the model's own pattern: two sentences, one citation; the second is not supported by the passage
+    f.drafts = ["Spray kresoxim-methyl 44.3% SC at 1 ml per litre of water. Spray zineb at 9 g per litre. [1]"]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control rust in maize?")
+    shown = str(ev)
+    assert "kresoxim-methyl 44.3% SC at 1 ml per litre" in shown  # kept with the citation it inherited
+    assert "zineb" not in shown  # inheriting a citation is not support: 9 g is not in the passage
+    assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "ANSWERED"

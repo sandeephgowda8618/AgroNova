@@ -215,7 +215,74 @@ def convert_clip_gate_int8(src: Path, out: Path, spec: dict) -> None:
                      op_types_to_quantize=["MatMul", "Gemm"], per_channel=True, extra_options={"MatMulConstBOnly": True})
 
 
-CONVERTERS = {"none": convert_none, "llama_requantize": convert_llama_requantize, "onnx_int8": convert_onnx_int8,
+FS2_LANGUAGES = ("hindi", "kannada", "tamil", "telugu")
+# RC-047 patches to the IIT Madras front-end, applied at install (the upstream files stay as published in the
+# source hashes of the manifest). Each must match exactly once, so a new upstream revision cannot drift silently.
+FS2_PATCHES = [
+    # the Tamil parser runs a bundled x86-64 executable, which cannot run on arm64 hosts; the same program ships as
+    # Python source next to it, with the same arguments
+    ("ssn_parser_new/scripts/vul.py",
+     'command = ["scripts/tamil_trans_py", "lists/tamil_map", sys.argv[1], "lists/trans_word"]',
+     'command = [sys.executable, "scripts/tamil_trans_py.py", "lists/tamil_map", sys.argv[1], "lists/trans_word"]'),
+    # g2p_en (English pronunciation, with NLTK data it downloads on import) is constructed as soon as the module is
+    # imported, for every language. These voices never speak English text, so it is loaded only if it is used.
+    ("text_preprocess_for_inference.py",
+     "from g2p_en import G2p\n",
+     "class G2p:  # AgroNova RC-047: g2p_en loads only if English is phonified\n"
+     "    def __init__(self):\n        self._g2p = None\n\n"
+     "    def __call__(self, *args, **kwargs):\n        if self._g2p is None:\n"
+     "            from g2p_en import G2p as _G2p\n            self._g2p = _G2p()\n"
+     "        return self._g2p(*args, **kwargs)\n"),
+]
+
+
+FS2_VOCODER = "vocoder/female/aryan/hifigan/generator"
+# The vocoder is saved in PyTorch's pre-1.6 format, which torch 2.16 no longer reads with weights_only. It is read
+# once here, with torch 2.9 from the speech runtime's environment (whose weights-only unpickler still accepts that
+# format and executes nothing), and written as safetensors, so the service never unpickles it.
+FS2_VOCODER_TO_SAFETENSORS = """
+import sys, torch
+from safetensors.torch import save_file
+state = torch.load(sys.argv[1], map_location="cpu", weights_only=True)["generator"]
+save_file({k: v.contiguous() for k, v in state.items()}, sys.argv[2])
+"""
+
+
+def convert_fastspeech2_hs(src: Path, out: Path, spec: dict) -> None:
+    convert_none(src, out, spec)
+    (out / "ssn_parser_new" / "scripts" / "tamil_trans_py").unlink(missing_ok=True)  # the x86-64 executable
+    legacy = out / FS2_VOCODER
+    speech_python = ROOT / ".venv-speech" / "bin" / "python"
+    subprocess.run([str(speech_python), "-I", "-c", FS2_VOCODER_TO_SAFETENSORS, str(legacy),
+                    str(legacy.with_suffix(".safetensors"))], check=True)
+    legacy.unlink()
+    for rel, old, new in FS2_PATCHES:
+        f = out / rel
+        text = f.read_text(encoding="utf-8")
+        if text.count(old) != 1:
+            raise SystemExit(f"{spec['id']}: patch for {rel} matches {text.count(old)} times, expected 1")
+        f.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def fetch_files(spec: dict, src: Path) -> None:
+    """Files the Hub serves but snapshot_download refuses (models.yaml `files`), fetched from the pinned revision's
+    URL and checked against the SHA-256 pinned next to them before anything else sees them."""
+    import urllib.request
+    for f in spec.get("files", []):
+        url = f"https://huggingface.co/{spec['repo']}/resolve/{spec['revision']}/{f['path']}"
+        dst = src / f["path"]
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        log(f"{spec['id']}: fetching {f['path']} by URL")
+        req = urllib.request.Request(url, headers={"User-Agent": "model-download/1.0"})
+        with urllib.request.urlopen(req, timeout=600) as r, dst.open("wb") as w:
+            shutil.copyfileobj(r, w, 1 << 20)
+        if (got := sha256(dst)) != f["sha256"]:
+            dst.unlink()
+            raise SystemExit(f"{spec['id']}: {f['path']} SHA-256 {got} is not the pinned {f['sha256']}")
+
+
+CONVERTERS = {"none": convert_none, "fastspeech2_hs": convert_fastspeech2_hs,
+              "llama_requantize": convert_llama_requantize, "onnx_int8": convert_onnx_int8,
               "optimum_onnx_int8_reranker": convert_optimum_onnx_int8_reranker, "clip_leaf_gate": convert_clip_leaf_gate,
               "parler_codec_onnx": convert_parler_codec_onnx, "conformer_int8": convert_conformer_int8,
               "clip_gate_int8": convert_clip_gate_int8}
@@ -326,6 +393,22 @@ def smoke(spec: dict, out: Path) -> str:
         codes = np.random.default_rng(0).integers(0, cfg["codebook_size"], (1, cfg["num_codebooks"], 40))
         audio = sess.run(None, {"codes": codes.astype(np.int64)})[0]
         return f"audio {_digest(audio.ravel()[::997][:16])} samples {audio.shape[1]}"
+    if kind == "fastspeech2-hs":  # every voice and the vocoder load as PyTorch weights; the patches are in place
+        import torch
+        from safetensors.torch import load_file
+        voc = load_file(out / f"{FS2_VOCODER}.safetensors")
+        sizes = []
+        for lang in FS2_LANGUAGES:
+            d = out / lang / "female" / "model"
+            missing = [n for n in ("config.yaml", "model.pth", "feats_stats.npz") if not (d / n).exists()]
+            if missing:
+                raise RuntimeError(f"{lang}: missing {missing}")
+            state = torch.load(d / "model.pth", map_location="cpu", weights_only=True)
+            sizes.append(sum(v.numel() for k, v in state.items() if k.startswith("tts.")))
+        if "sys.executable" not in (out / "ssn_parser_new/scripts/vul.py").read_text():
+            raise RuntimeError("Tamil parser patch missing")
+        vocoder = sum(v.numel() for v in voc.values())
+        return f"voices {len(sizes)} x {min(sizes)}-{max(sizes)} params, vocoder {vocoder} params"
     if kind == "indic-conformer-600m":
         names = {p.name for p in out.iterdir()}
         if not names & {"model.onnx", "assets"} and not any(n.endswith(".onnx") for n in names):
@@ -361,6 +444,7 @@ def install(spec: dict) -> None:
         log(f"{spec['id']}: fetching {spec['repo']}@{short}")
         src = Path(snapshot_download(spec["repo"], revision=spec["revision"], allow_patterns=spec["allow"],
                                      local_dir=staging / "src"))
+        fetch_files(spec, src)
 
     files = {str(p.relative_to(src)): sha256(p) for p in sorted(src.rglob("*"))
              if p.is_file() and ".cache" not in p.parts

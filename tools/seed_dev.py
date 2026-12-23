@@ -135,8 +135,10 @@ def dealer(http: httpx.Client, admin_auth: dict) -> None:
     log(f"dealer listed: {DEALER_SHOP['shop_name']} (login {DEALER['mobile']})")
 
 
-VOICE_QUESTIONS = {"en": ("Samantha", "When should I water my tomato plants?"),
-                   "hi": ("Lekha", "टमाटर के पौधों को कब पानी देना चाहिए?")}
+# questions the official guides answer (RC-048: the tomato-watering test document is retired, and the TNAU tomato
+# chapter gives no watering schedule)
+VOICE_QUESTIONS = {"en": ("Samantha", "How do I control late blight in potato?"),
+                   "hi": ("Lekha", "आलू में पछेती झुलसा रोग का उपचार क्या है?")}
 
 
 def voice_question() -> None:
@@ -148,10 +150,12 @@ def voice_question() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         aiff = out.with_suffix(".aiff")
         subprocess.run(["say", "-v", voice, "-o", str(aiff), text], check=True)
-        # a second of silence first: recording starts before the page is listening for the file's start
+        # a second of silence first: recording starts before the page is listening for the file's start; three after:
+        # Chrome loops the file, and the journey's 5 s recording must not reach the question's second playing
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-t", "1", "-i",
-                        "anullsrc=r=16000:cl=mono", "-i", str(aiff), "-filter_complex",
-                        "[1:a]aresample=16000,aformat=channel_layouts=mono[s];[0:a][s]concat=n=2:v=0:a=1",
+                        "anullsrc=r=16000:cl=mono", "-i", str(aiff), "-f", "lavfi", "-t", "3", "-i",
+                        "anullsrc=r=16000:cl=mono", "-filter_complex",
+                        "[1:a]aresample=16000,aformat=channel_layouts=mono[s];[0:a][s][2:a]concat=n=3:v=0:a=1",
                         str(out)], check=True)
         aiff.unlink()
         log(f"voice question: {out.relative_to(ROOT)}")

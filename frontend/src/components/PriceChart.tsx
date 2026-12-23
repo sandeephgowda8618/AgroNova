@@ -141,7 +141,9 @@ export function PriceChart({ history, horizon, granularity }: { history: History
             <span className="inline-flex items-center gap-2"><span className="h-3 w-5 rounded-sm bg-band95" aria-hidden />{t('prices.legend95', 'Wider range (95%)')}</span>
           </>
         )}
-        <button type="button" className="btn-link ml-auto" aria-expanded={table} onClick={() => setTable((v) => !v)}>
+        {/* the name says which table: the prices page has a second one, for rain (RC-048) */}
+        <button type="button" className="btn-link ml-auto" aria-expanded={table} onClick={() => setTable((v) => !v)}
+          aria-label={`${table ? t('prices.hideTable', 'Hide table') : t('prices.showTable', 'Show as table')}: ${t('prices.tableLabel', 'Price table')}`}>
           {table ? t('prices.hideTable', 'Hide table') : t('prices.showTable', 'Show as table')}
         </button>
       </figcaption>

@@ -78,10 +78,21 @@ def route_of(*texts: str) -> tuple[str, str | None]:
     return "knowledge", None
 
 
+CROP_ALIASES = {"paddy": "rice", "dhan": "rice", "corn": "maize", "makka": "maize", "tamatar": "tomato",
+                "pyaz": "onion", "aloo": "potato", "gehun": "wheat"}
+
+
+def crops_named(text: str) -> list[str]:
+    """Every catalogue crop a question names, in catalogue order (RC-048: knowledge search is limited to them)."""
+    low = text.lower()
+    named = {c["crop_code"] for c in catalogue()["commodities"] if re.search(rf"\b{c['crop_code']}(e?s)?\b", low)}
+    named |= {code for alias, code in CROP_ALIASES.items() if re.search(rf"\b{alias}\b", low)}
+    return [c["crop_code"] for c in catalogue()["commodities"] if c["crop_code"] in named]
+
+
 def match_commodity(text: str) -> dict | None:
     low = text.lower()
-    aliases = {"paddy": "rice", "dhan": "rice", "corn": "maize", "makka": "maize", "tamatar": "tomato", "pyaz": "onion",
-               "aloo": "potato", "gehun": "wheat"}
+    aliases = CROP_ALIASES
     for c in catalogue()["commodities"]:
         if re.search(rf"\b{c['crop_code']}s?\b", low):
             return c
@@ -124,7 +135,9 @@ def complete_sentences(buffer: str) -> tuple[list[str], str]:
     """Sentences already finished in a streaming buffer (end mark plus any citation markers, then a space)."""
     done, rest = [], buffer
     while True:
-        m = re.search(r"[.!?।](\s*\[\d+\])*\s+(?=\S)", rest)
+        # the next sentence must have begun: a "[" after the full stop is this sentence's citation (". [1]"), still
+        # arriving; splitting there cut the citation off and the sentence was refused as uncited (RC-048)
+        m = re.search(r"[.!?।](\s*\[\d+\])*\s+(?=[^\s\[])", rest)
         if not m:
             return done, rest
         done.append(rest[: m.end()].strip())

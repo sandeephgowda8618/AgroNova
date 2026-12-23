@@ -118,7 +118,8 @@ export function RainChart({ bars }: { bars: RainBar[] }) {
       <figcaption className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-graphite">
         <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-data" aria-hidden />{t('field.rainPast', 'Rain (recorded)')}</span>
         <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-band80" aria-hidden />{t('field.rainNext', 'Rain (forecast)')}</span>
-        <button type="button" className="link ml-auto" onClick={() => setTable((v) => !v)} aria-expanded={table}>
+        <button type="button" className="link ml-auto" onClick={() => setTable((v) => !v)} aria-expanded={table}
+          aria-label={`${table ? t('prices.hideTable', 'Hide table') : t('prices.showTable', 'Show as table')}: ${t('field.rainMm', 'Rain (mm)')}`}>
           {table ? t('prices.hideTable', 'Hide table') : t('prices.showTable', 'Show as table')}
         </button>
       </figcaption>

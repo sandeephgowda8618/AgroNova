@@ -64,9 +64,25 @@ async def consumer_job(app: FastAPI, stop: asyncio.Event) -> None:
             await asyncio.sleep(2)
 
 
+async def prerecord_job(app: FastAPI, stop: asyncio.Event) -> None:
+    """RC-047: the fixed messages, spoken in advance (AssistantService.prerecord)."""
+    s: AssistantSettings = app.state.settings
+    if not s.audio_prerecord or s.environment == "test":
+        return
+    try:
+        await asyncio.wait_for(stop.wait(), timeout=s.prerecord_delay_s)
+        return
+    except TimeoutError:
+        pass
+    try:
+        await app.state.assistant.prerecord(stop)
+    except Exception as exc:  # noqa: BLE001 - best effort: each message is still spoken on demand
+        log.warning("prerecord_failed", error=repr(exc))
+
+
 def build(settings: AssistantSettings | None = None) -> FastAPI:
     return create_app(settings or AssistantSettings(), [router], on_startup=[startup],
-                      background=[outbox_relay_job, consumer_job, purge_job])
+                      background=[outbox_relay_job, consumer_job, purge_job, prerecord_job])
 
 
 app = build()

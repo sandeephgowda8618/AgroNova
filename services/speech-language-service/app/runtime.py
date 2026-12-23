@@ -13,10 +13,13 @@ from typing import Any
 import numpy as np
 from agn_common.errors import AgnError
 from agn_common.grpc import raise_grpc
+from agn_common.logging import get_logger
 from agn_proto.agronova.speech.v1 import runtime_pb2 as rp
 from agn_proto.agronova.speech.v1 import runtime_pb2_grpc as rpg
 
-from app.engines import Unavailable, model_dir, model_version
+from app.engines import FS2_LANGUAGES, Unavailable, fast_reads, model_dir, model_version
+
+log = get_logger(__name__)
 
 SR = 16_000
 
@@ -101,12 +104,27 @@ class RuntimeServicer(rpg.SpeechRuntimeServicer):
 async def _call(client, method: str, request):
     """A model container that is down, starting or too slow is the same to the service as a model that is not
     installed: engines.Unavailable, which it already turns into the farmer-facing "unavailable" answers."""
-    try:
-        return await client.call(method, request)
-    except AgnError as exc:
-        if exc.code in ("PLT_SERVICE_UNAVAILABLE", "PLT_DEADLINE_EXCEEDED", "PLT_TIMEOUT"):
-            raise Unavailable(f"speech runtime: {exc.code}") from exc
-        raise
+    for attempt in (1, 2):
+        try:
+            return await client.call(method, request)
+        except AgnError as exc:
+            if exc.code in ("PLT_SERVICE_UNAVAILABLE", "PLT_DEADLINE_EXCEEDED", "PLT_TIMEOUT"):
+                raise Unavailable(f"speech runtime: {exc.code}") from exc
+            if wrong_runtime(exc):
+                # RC-048: the three runtimes share port 9107. When they are recreated together their addresses can
+                # swap, and a channel still open to the old address reaches another runtime, which says so
+                if attempt == 1:
+                    log.warning("speech_runtime_reconnect", target=client.target, method=method)
+                    await client.reconnect()
+                    continue
+                raise Unavailable("speech runtime: wrong container") from exc
+            raise
+    raise AssertionError("unreachable")
+
+
+def wrong_runtime(exc: AgnError) -> bool:
+    # only the code and message cross gRPC (agn_common.grpc.raise_grpc), so the servicer's own words are matched
+    return exc.code == "PLT_VALIDATION_FAILED" and "does not hold" in (exc.message or "")
 
 
 class RemoteSlot:
@@ -184,10 +202,22 @@ class RemoteMT:
 
 
 class RemoteTTS(_Remote):
-    def __init__(self, client, store: str, int8: bool) -> None:
+    def __init__(self, client, store: str, int8: bool, fast_languages: tuple[str, ...] = ()) -> None:
         super().__init__(client, store, "indic-parler-tts", "indic-parler-tts@0.0.0")
         self.version += "+int8" if int8 else ""
         self.slot = RemoteSlot(client, "tts")
+        # RC-047: which model the tts container speaks each language with, read from the same model store, so the
+        # API container keys its recording cache by the voice that made it
+        fast = model_dir(store, "fastspeech2-hs")
+        self.fast_version = model_version(fast, "fastspeech2-hs@0.0.0")
+        self.fast_languages = tuple(lang for lang in fast_languages if lang in FS2_LANGUAGES) if fast.exists() else ()
+
+    @property
+    def available(self) -> bool:
+        return self.path.exists() or bool(self.fast_languages)
+
+    def version_for(self, language: str, text: str = "") -> str:
+        return self.fast_version if language in self.fast_languages and fast_reads(text) else self.version
 
     async def synthesize(self, sentence: str, language: str, voice: str | None) -> tuple[np.ndarray, int]:
         r = await _call(self.client, "SynthesizeSentence", rp.RuntimeSynthesizeRequest(

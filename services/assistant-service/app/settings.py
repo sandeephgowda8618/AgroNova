@@ -8,6 +8,15 @@ class AssistantSettings(ServiceSettings):
     knowledge_grpc_target: str = "knowledge-service:9105"
     llm_grpc_target: str = "llm-inference-service:9106"
     speech_grpc_target: str = "speech-language-service:9107"
+    # RC-047: answers in these languages are spoken by FastSpeech2-HS (about 1 s a sentence), so their audio is made
+    # as soon as the answer is written, whether it was asked by voice or typed. Other languages (English: Parler-TTS,
+    # 12-27 s a sentence) are prepared only for voice questions, which are usually listened to.
+    audio_prepare_languages: tuple[str, ...] = ("hi", "kn", "ta", "te")
+    # RC-047: the fixed messages (MESSAGES in app.graph) are spoken once after start-up in every language, so Listen
+    # on them is a cache hit; prerecord_delay_s lets the speech models load first
+    audio_prerecord: bool = True
+    audio_prerecord_languages: tuple[str, ...] = ("en", "hi", "kn", "ta", "te")
+    prerecord_delay_s: float = 60.0
     market_grpc_target: str = "market-data-service:9109"
     disease_grpc_target: str = "disease-service:9108"
     profile_grpc_target: str = "profile-service:9103"
@@ -34,5 +43,8 @@ class AssistantSettings(ServiceSettings):
     rate_per_day: int = 200
     session_retention_days: int = 180
     crop_boost: float = 0.05
+    inherit_citations: bool = True  # RC-048: an uncited sentence takes the next citation, then is verified as usual
+    inherit_max: int = 3
+    filter_named_crops: bool = True  # RC-048: search only the documents of the crops a question names
     max_tokens: int = 192  # RC-037: answers are 2-4 cited sentences; 400 only lengthened the slowest turns
     temperature: float = 0.2

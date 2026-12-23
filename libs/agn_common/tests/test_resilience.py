@@ -100,6 +100,19 @@ async def test_non_idempotent_methods_are_never_retried(faulty):
     assert servicer.calls == 1
 
 
+async def test_a_timed_out_model_call_is_not_retried(faulty):  # RC-048
+    servicer, client = faulty
+    servicer.mode = "hang"
+    c = client(deadline_s=0.2, final_deadline=frozenset({"HasDealerReplied"}))
+    with pytest.raises(AgnError):
+        await c.call("HasDealerReplied", REQ)
+    assert servicer.calls == 1  # the callee is still working on it: a retry would only add load
+    servicer.mode = "unavailable"
+    with pytest.raises(AgnError):
+        await c.call("HasDealerReplied", REQ)
+    assert servicer.calls == 1 + 3  # an unavailable callee is still retried
+
+
 def test_full_jitter_backoff_is_bounded():
     assert rz.backoff(1, rng=lambda: 1.0) == pytest.approx(0.1)
     assert rz.backoff(3, rng=lambda: 1.0) == pytest.approx(0.4)
@@ -150,7 +163,8 @@ def test_per_method_deadlines_from_the_call_table():
     media = next(r for r in load_call_table() if r.caller == "speech-language-service" and r.callee == "media-service")
     assert "PutObject" in media.non_idempotent
     knowledge = next(r for r in load_call_table() if r.caller == "assistant-service" and r.callee == "knowledge-service")
-    assert knowledge.deadline_for("Search") == 2.5 and knowledge.deadline_for("Score") == 1.5  # RC-045
+    assert knowledge.deadline_for("Search") == 4.0 and knowledge.deadline_for("Score") == 1.5  # RC-045, RC-048
+    assert knowledge.final_deadline == frozenset({"Search"})
 
 
 # ---------------------------------------------------------------- circuit breaker

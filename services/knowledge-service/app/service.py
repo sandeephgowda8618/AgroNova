@@ -258,21 +258,30 @@ class KnowledgeService:
         # passages in the user's language); cross-lingual pairs score far lower on MDL-03 and would fail the gate.
         queries = [q_orig if rows[c].language == language else q_en for c in top]
         keep = max(1, min(top_k or 5, 30))
+        scored = {c: self._scored_text(rows[c]) for c in top}
         if self.ranker is not None and len(top) > max(keep, self.s.verify_min):
             # RC-014 cascade: the fast ranker orders all candidates; MDL-03 re-scores the best ones, so every returned
             # rerank_score is on MDL-03's calibrated scale (the assistant's relevance gate depends on it).
             with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.ranker, "version", "ranker"))):
-                first = await asyncio.to_thread(self.ranker.score, queries, [rows[c].text for c in top])
+                first = await asyncio.to_thread(self.ranker.score, queries, [scored[c] for c in top])
             best = sorted(range(len(top)), key=lambda i: first[i], reverse=True)[:max(keep, self.s.verify_min)]
             top, queries = [top[i] for i in best], [queries[i] for i in best]
         with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.reranker, "version", "reranker"))):
-            scores = await asyncio.to_thread(self.reranker.score, queries, [rows[c].text for c in top])
+            scores = await asyncio.to_thread(self.reranker.score, queries, [scored[c] for c in top])
         order = sorted(zip(top, scores, strict=True), key=lambda x: x[1], reverse=True)[:keep]
         return {"index_version": await self.version_number(session, vid), "passages": [
             {"chunk_id": str(cid), "document_id": str(rows[cid].document_id), "text": rows[cid].text,
              "title": rows[cid].title, "publisher": rows[cid].publisher, "section": rows[cid].section or "",
              "language": rows[cid].language, "crop_ids": list(rows[cid].crop_codes),
              "hybrid_score": round(fused[cid], 6), "rerank_score": round(score, 4)} for cid, score in order]}
+
+    def _scored_text(self, row) -> str:
+        """What the rankers read for a passage (RC-048): its document title and section, then the passage. The
+        passage text returned to callers is unchanged."""
+        if not self.s.rerank_context:
+            return row.text
+        head = " — ".join(x for x in (row.title, (row.section or "").strip()) if x)[: self.s.rerank_context_chars]
+        return f"{head}\n{row.text}" if head else row.text
 
     # ------------------------------------------------------------------ documents (API-05-002 … 004, GetDocument)
     async def get(self, session: AsyncSession, document_id: str) -> dict[str, Any]:

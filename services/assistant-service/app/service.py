@@ -208,7 +208,9 @@ class AssistantService:
                                     "citations_count": len(state.get("citations") or []), "outcome": state["outcome"].lower(),
                                     "audio_url": f"/api/v1/assistant/turns/{turn_id}/audio"})
                 answer = " ".join(state.get("answer") or [])
-                if req.get("input_mode") == "VOICE" and answer:  # asked by voice: likely listened to (FR-VOX-004)
+                # asked by voice: likely listened to (FR-VOX-004); a fast voice: cheap enough for every answer (RC-047)
+                if answer and (req.get("input_mode") == "VOICE"
+                               or req["language"].lower() in self.s.audio_prepare_languages):
                     start_detached(self._prepare_audio(turn_id, answer, req["language"]))
             metrics.ASSISTANT_ANSWERS.labels(state["outcome"], req["language"]).inc()
             log.info("turn_done", turn_id=str(turn_id), outcome=state.get("outcome"), route=state.get("route"),
@@ -271,6 +273,38 @@ class AssistantService:
             await self.clients.synthesize(answer, language.lower(), 0)  # cached by speech-language-service
         except Exception as exc:  # noqa: BLE001 - the Listen request will try again and report it
             log.info("audio_prepare_failed", turn_id=str(turn_id), error=type(exc).__name__)
+
+    async def prerecord(self, stop: asyncio.Event, keys: tuple[str, ...] = G.PRERECORD) -> int:
+        """RC-047: speak each fixed message once in every language, every part of it, so Listen on a fallback is a
+        cache hit. The text is localised exactly as an answer is (the same cached translation), so the recording's
+        cache key matches. A part that is still being made (a slow voice, a model loading) is asked for again."""
+        done = 0
+        for language in self.s.audio_prerecord_languages:
+            for key in keys:
+                if stop.is_set():
+                    return done
+                try:
+                    text = G.MESSAGES[key] if language == "en" else await self.clients.translate(
+                        G.MESSAGES[key], "en", language)
+                except Exception as exc:  # noqa: BLE001 - translation not up yet: this message is spoken on demand
+                    log.info("prerecord_skipped", language=language, key=key, error=type(exc).__name__)
+                    continue
+                part, parts = 0, 1
+                while part < parts and not stop.is_set():
+                    for _attempt in range(12):
+                        try:
+                            parts = (await self.clients.synthesize(text, language, part))["parts"] or 1
+                            break
+                        except Exception:  # noqa: BLE001 - still being made: the speech service finishes it anyway
+                            try:
+                                await asyncio.wait_for(stop.wait(), timeout=10)
+                                return done
+                            except TimeoutError:
+                                pass
+                    part += 1
+                done += 1
+        log.info("prerecorded", messages=done)
+        return done
 
     async def owned_turn(self, session: AsyncSession, turn_id: str, user_id: str):
         try:

@@ -17,6 +17,7 @@ class SpeechSettings(ServiceSettings):
     tts_idle_unload_s: int = 600  # vox.tts.idle_unload_s
     tts_bitrate: str = "24k"  # vox.tts.bitrate
     cache_ttl_s: int = 30 * 24 * 3600  # agn:speech:tr / agn:speech:tts, 30 days (AGN-DOC-11)
+    glossary_keep_terms: bool = True  # RC-048: Indic→en adds the approved English term the translation lost
     tm_ttl_s: int = 180 * 24 * 3600  # agn:speech:tm phrase memory, 180 days; keyed by model and glossary version (RC-040)
     threads: int = 2
     # RC-036 deployment role: "all" runs every model in this process (tests, single container); "api" serves the
@@ -36,3 +37,7 @@ class SpeechSettings(ServiceSettings):
     # Runtime with its own threads (2.5x faster than PyTorch on Linux arm64). The model is loaded only while speaking.
     tts_int8: bool = False  # RC-035: int8 measured less clear (en WER 51.2 vs 33.7 %) and heavier (6.7 vs 4.2 GB)
     tts_codec_threads: int = 4
+    # RC-047: FastSpeech2-HS speaks these languages (about 1 s a sentence, as clear as Parler-TTS on the
+    # transcribe-back check); Parler-TTS speaks the rest. Its worker process uses tts_fast_threads.
+    tts_fast_languages: tuple[str, ...] = ("hi", "kn", "ta", "te")
+    tts_fast_threads: int = 4

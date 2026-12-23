@@ -36,6 +36,7 @@ class FakeClients:
         self.drafts: list[str | Exception] = []
         self.rewrites: list[str] = []
         self.calls: list[tuple] = []
+        self.crop_filters: list[list[str]] = []
         self.search_down = False
         self.translate_down = False
         self.detected = ("en", 0.99)
@@ -68,11 +69,12 @@ class FakeClients:
                 "part": part, "parts": 3, "text": f"chunk {part}",
                 "audio_url": f"http://localhost:9000/tts-cache/{part}?sig={len(self.calls)}"}
 
-    async def search(self, q_en, q_orig, language, top_k):
+    async def search(self, q_en, q_orig, language, top_k, crop_ids=None):
         self.calls.append(("search", q_en, q_orig))
+        self.crop_filters.append(list(crop_ids or []))
         if self.search_down:
             raise Unavailable("knowledge")
-        return list(self.passages), 1
+        return [p for p in self.passages if not crop_ids or set(crop_ids) & set(p.get("crop_ids") or [])], 1
 
     async def score(self, pairs):
         self.calls.append(("score", len(pairs)))

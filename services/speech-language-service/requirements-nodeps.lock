@@ -5,5 +5,8 @@ descript-audio-codec-unofficial==1.0.0 \
     --hash=sha256:6f6c7588fd05af57be156650a0359b8cdcfb8083faea4124515c5b1b40d5e1c5
 descript-audiotools-unofficial==0.7.4 \
     --hash=sha256:5d5e1f6a0bf44b593ba6a67b25981d2c0bf6ab3eff4d6495b169e227b8e2b666
+espnet==202609.post2 \
+    --hash=sha256:39e94a7eac7bcf55c1c755fe6b42af728845decb69df610c8232e7fe64646c46 \
+    --hash=sha256:c806d80009212610824c09937b0c9f5b9697bdddaf7090f72e93b77d55dff20e
 parler-tts==0.2.3 \
     --hash=sha256:9fd8e33b9c23e7d79ec717cfbd11d7a45c5d76391b606fbc7011569646a2a703

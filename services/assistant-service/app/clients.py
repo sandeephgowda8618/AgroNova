@@ -65,9 +65,11 @@ class GrpcClients:
                 "part": r.part, "parts": r.parts, "text": r.text, "audio_url": r.audio_url}
 
     # knowledge (§4, §7)
-    async def search(self, q_en: str, q_orig: str | None, language: str, top_k: int) -> tuple[list[dict], int]:
-        r = await self._call(self.knowledge, "Search", kp.SearchRequest(query=q_en, language=language, top_k=top_k,
-                                                                       original_query=q_orig or ""))
+    async def search(self, q_en: str, q_orig: str | None, language: str, top_k: int,
+                     crop_ids: list[str] | None = None) -> tuple[list[dict], int]:
+        r = await self._call(self.knowledge, "Search", kp.SearchRequest(
+            query=q_en, language=language, top_k=top_k, original_query=q_orig or "",
+            filters=kp.SearchFilters(crop_ids=crop_ids or [])))
         return [{"chunk_id": p.chunk_id, "document_id": p.document_id, "text": p.text, "title": p.title,
                  "publisher": p.publisher, "section": p.section, "language": p.language,
                  "rerank_score": float(p.rerank_score), "crop_ids": list(p.crop_ids)} for p in r.passages], r.index_version
