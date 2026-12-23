@@ -11,7 +11,7 @@ class ForecastSettings(ServiceSettings):
     drift_check_ist: str = "06:00"  # FR-MKT-013: daily drift check, at most one retrain per series a day
     chronos_enabled: bool = True  # MDL-09 challenger
     model_store: str = "/models"
-    pipeline_version: str = "1.0.0"
+    pipeline_version: str = "1.1.0"  # RC-039: arrivals coverage gate, weather-model mask
     mlflow_tracking_uri: str | None = None
     monthly_prices: bool = True
     weather_enabled: bool = True  # RC-039: local weather as LightGBM features for volatile prices

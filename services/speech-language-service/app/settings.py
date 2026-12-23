@@ -34,5 +34,5 @@ class SpeechSettings(ServiceSettings):
     stt_conformer_int8: bool = True
     # MDL-06 speed (RC-035): the decoder's Linear layers in dynamic int8 (2.7x faster), and the DAC codec through ONNX
     # Runtime with its own threads (2.5x faster than PyTorch on Linux arm64). The model is loaded only while speaking.
-    tts_int8: bool = True
+    tts_int8: bool = False  # RC-035: int8 measured less clear (en WER 51.2 vs 33.7 %) and heavier (6.7 vs 4.2 GB)
     tts_codec_threads: int = 4

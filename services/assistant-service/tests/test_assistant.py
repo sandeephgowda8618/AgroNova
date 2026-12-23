@@ -379,3 +379,23 @@ def test_prompt_is_compressed_for_cpu_inference():  # RC-037: passages clipped a
     users = [m["content"] for m in msgs if m["role"] == "user"]
     assert users[:-1] == ["q4", "q5"]  # the last two turns only
     assert all(len(m["content"]) <= s.gen_answer_chars + 2 for m in msgs if m["role"] == "assistant")
+
+
+def test_agronomy_rates_are_not_price_questions():  # RC-045: "seed rate" asks for a quantity, not a market price
+    from app.rules import route_of
+    for q in ("What is the seed rate for maize hybrids?", "Application rate of urea for rice?",
+              "rate of sowing for wheat"):
+        assert route_of(q)[0] == "knowledge", q
+    for q in ("What is the tomato rate today?", "maize mandi rate in Kolar", "onion price"):
+        assert route_of(q)[0] == "tool_price", q
+
+
+def test_passages_are_focused_on_the_question():  # RC-045 context compression
+    from app.graph import focus_passage
+    text = ("Tomato needs well drained soil. Raise the nursery on raised beds. "
+            "Apply 150 kg N, 100 kg P and 50 kg K per hectare in three splits. "
+            "Stake the plants 30 days after planting. Harvest when fruits turn red.")
+    out = focus_passage(text, "How much fertilizer N P K per hectare for tomato?", 90)
+    assert "150 kg N, 100 kg P and 50 kg K per hectare" in out and len(out) <= 100
+    assert focus_passage("Short passage.", "anything", 90) == "Short passage."
+    assert focus_passage(text, "zzz", 60).startswith("Tomato needs")  # nothing shared: cut at the start

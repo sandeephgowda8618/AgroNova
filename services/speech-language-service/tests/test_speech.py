@@ -406,10 +406,11 @@ async def test_synthesis_survives_a_caller_that_gives_up():  # a retry after a d
     assert retry["media_id"] == done[0]["media_id"] and len(tts.calls) == 1
 
 
-def test_tts_int8_and_onnx_codec_settings(tmp_path):  # RC-035
+def test_tts_precision_and_onnx_codec_settings(tmp_path):  # RC-035: fp32 by default (clearer); int8 still available
     from app.engines import ParlerTTS
     s = SpeechSettings()
-    assert s.tts_int8 is True and s.tts_codec_threads == 4
+    assert s.tts_int8 is False and s.tts_codec_threads == 4
+    assert not ParlerTTS(str(tmp_path), 600).version.endswith("+int8")
     assert ParlerTTS(str(tmp_path), 600, int8=True).version.endswith("+int8")
     assert ParlerTTS(str(tmp_path), 600).codec_path.parts[-2] == "indic-parler-tts-codec"
 

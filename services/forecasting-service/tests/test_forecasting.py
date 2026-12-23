@@ -268,3 +268,11 @@ def test_retraining_schedule_and_drift_threshold_boundaries():  # BR-MKT-007, TC
     # drift.threshold = +50 % MAPE: exactly 50 % above the backtest MAPE is allowed, 51 % triggers (TC-MKT-044/045)
     assert P.drift([100] * 4, [70] * 4, 0.20)[0] is False  # 4-week MAPE 0.30 = 0.20 × 1.50
     assert P.drift([100] * 4, [69.8] * 4, 0.20)[0] is True  # 0.302 = 0.20 × 1.51
+
+
+def test_unreported_arrivals_are_not_forecast():  # RC-039: an unreported week is unknown, not a zero
+    sparse = [None] * 300 + [40.0, None, None, 55.0] + [None] * 100
+    with pytest.raises(ValueError, match="INSUFFICIENT_HISTORY: arrivals reported in 2 of"):
+        P.run_series(sparse, "ARRIVAL", "WEEKLY")
+    full = list(np.random.default_rng(4).gamma(4, 10, 160))
+    assert P.run_series(full, "ARRIVAL", "WEEKLY").model

@@ -31,7 +31,7 @@ async def server():
 
 def test_call_table_matches_reference_rows():
     rules = load_call_table()
-    assert len(rules) == 18
+    assert len(rules) == 19  # AGN-DOC-05 §6.1's 18 rows, plus speech-language-service calling its runtimes (RC-036)
     assert any(r.caller == "dealer-service" and r.callee == "messaging-service" and r.deadline_s == 0.5 for r in rules)
 
 

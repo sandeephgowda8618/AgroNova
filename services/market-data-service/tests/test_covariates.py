@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import httpx
 from agn_common.db import make_engine, make_sessionmaker
 from agn_common.testing import async_url
-from app.covariates import Covariates, daily_rows, load_national_apy, soil_summary
+from app.covariates import Covariates, daily_rows, load_district_apy, load_national_apy, soil_summary
 
 TODAY = date(2026, 12, 22)
 
@@ -70,6 +70,10 @@ def test_refresh_stores_and_api_serves_weather_soil_and_production(client, keys,
     apy = tmp_path / "apy.csv"  # the provided All-India file's shape: years as columns, lakh ha / lakh t
     apy.write_text('"Crop","Season","Area-2024-25","Production-2024-25","Yield-2024-25"\n'
                    '"Tomato","Total","10.0","200.5","20050"\n', encoding="utf-8")
+    dist = tmp_path / "district.csv"  # data.gov.in district-wise APY: hectares and tonnes, district names
+    dist.write_text("area_,crop,crop_year,district_name,production_,season,state_name\n"
+                    "5000,Tomato,2013,KOLAR,150000,Whole Year,Karnataka\n"
+                    "800,Tomato,2013,MYSORE,NA,Whole Year,Karnataka\n", encoding="utf-8")
     import app.covariates as cov_mod
     real_sleep = asyncio.sleep
     monkeypatch.setattr(cov_mod.asyncio, "sleep", lambda *_: real_sleep(0))  # SoilGrids pacing, not in tests
@@ -82,6 +86,7 @@ def test_refresh_stores_and_api_serves_weather_soil_and_production(client, keys,
             cov = Covariates(make_sessionmaker(engine), http)
             stats = await cov.refresh(TODAY)
             await load_national_apy(make_sessionmaker(engine), apy, {"tomato": 78, "paddy(dhan)(common)": 2})
+            await load_district_apy(make_sessionmaker(engine), dist, {"tomato": 78, "paddy(dhan)(common)": 2})
             return stats
         finally:
             await engine.dispose()
@@ -100,6 +105,10 @@ def test_refresh_stores_and_api_serves_weather_soil_and_production(client, keys,
     assert soil["summary"]["sampled_at"] is not None  # found by walking out from the market point
     prod = client.get("/api/v1/commodities/Tomato/production", headers=h).json()
     assert prod["items"] and prod["items"][0]["area_kha"] == 1000.0  # 10 lakh ha
+    here = client.get("/api/v1/commodities/tomato/production?market=KA-kolar", headers=h).json()
+    local = [r for r in here["items"] if r["scope"] == "district"]
+    assert here["district"] == "KOLAR" and [r["district"] for r in local] == ["KOLAR"]  # Mysore is not Kolar's
+    assert local[0]["area_kha"] == 5.0 and local[0]["production_kt"] == 150.0
     assert client.get("/api/v1/markets/NOPE/weather", headers=h).status_code == 404
     assert client.get("/api/v1/markets/KA-kolar/weather").status_code == 401
 

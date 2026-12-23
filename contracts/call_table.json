@@ -1,13 +1,13 @@
 {
   "_doc": "Allowed internal gRPC calls: caller -> callee -> methods, with deadline (s) and retries. AGN-DOC-05 §6.1; entries marked rc are reference changes (docs/reference-changes.md). Optional method_deadlines_s gives per-RPC deadlines where §6.1 lists several; non_idempotent methods are never retried (AGN-DOC-19 §3.1).",
   "calls": [
-    {"caller": "assistant-service", "callee": "knowledge-service", "methods": ["Search", "GetDocument", "Score"], "deadline_s": 1.5, "retries": 2},
+    {"caller": "assistant-service", "callee": "knowledge-service", "methods": ["Search", "GetDocument", "Score"], "deadline_s": 1.5, "retries": 2, "rc": "RC-045", "method_deadlines_s": {"Search": 2.5}},
     {"caller": "assistant-service", "callee": "llm-inference-service", "methods": ["Generate", "ModelInfo"], "deadline_s": 30, "retries": 0, "method_deadlines_s": {"ModelInfo": 1}},
     {"caller": "assistant-service", "callee": "speech-language-service", "methods": ["Transcribe", "Translate", "Synthesize", "DetectLanguage"], "deadline_s": 10, "retries": 1, "method_deadlines_s": {"Transcribe": 10, "Translate": 3, "Synthesize": 8, "DetectLanguage": 3}},
     {"caller": "assistant-service", "callee": "market-data-service", "methods": ["GetLatestPrice"], "deadline_s": 0.8, "retries": 2},
     {"caller": "assistant-service", "callee": "disease-service", "methods": ["ListDiagnoses", "GetDiagnosis"], "deadline_s": 0.8, "retries": 2},
     {"caller": "assistant-service", "callee": "profile-service", "methods": ["GetProfile"], "deadline_s": 0.3, "retries": 2},
-    {"caller": "disease-service", "callee": "knowledge-service", "methods": ["Search"], "deadline_s": 1.5, "retries": 2},
+    {"caller": "disease-service", "callee": "knowledge-service", "methods": ["Search"], "deadline_s": 2.5, "retries": 2, "rc": "RC-045"},
     {"caller": "disease-service", "callee": "media-service", "methods": ["GetObject"], "deadline_s": 2, "retries": 2},
     {"caller": "disease-service", "callee": "speech-language-service", "methods": ["Synthesize", "Translate"], "deadline_s": 8, "retries": 1, "rc": "RC-004", "method_deadlines_s": {"Synthesize": 8, "Translate": 3}},
     {"caller": "forecasting-service", "callee": "market-data-service", "methods": ["GetSeries"], "deadline_s": 60, "retries": 3},

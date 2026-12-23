@@ -331,5 +331,38 @@ def test_spoken_guidance_by_part(client, keys):  # API-08-004, FR-VOX-004; AGN-D
     assert first.status_code == 200 and (first.json()["part"], first.json()["parts"]) == (0, 2)
     second = client.get(f"/api/v1/diagnoses/{did}/guidance/audio", headers=keys.headers(user),
                         params={"language": "kn", "part": 1}).json()
-    assert second["part"] == 1 and calls == [("kn", 0), ("kn", 1)]
+    # part 0 was already started when the diagnosis returned (RC-041 prefetch), then asked for by the player
+    assert second["part"] == 1 and sorted(calls) == [("kn", 0), ("kn", 0), ("kn", 1)]
     assert client.get(f"/api/v1/diagnoses/{did}/guidance/audio", headers=keys.headers(uid())).status_code == 404
+
+
+def test_guidance_is_kept_per_class_and_language_and_warmed(client, keys, db):  # RC-041
+    d = setup(client, FakeClassifier(probs(TOMATO__EARLY_BLIGHT=0.86, TOMATO__SEPTORIA_LEAF_SPOT=0.06)))
+    searched, translated = [], []
+    search, translate = d.search, d.translate
+
+    async def counting_search(*a, **k):
+        searched.append(a)
+        return await search(*a, **k)
+
+    async def counting_translate(*a):
+        translated.append(a)
+        return await translate(*a)
+    d.search, d.translate = counting_search, counting_translate
+    for _ in range(2):  # two farmers, same disease, same language: retrieval and translation run once
+        r = client.post("/api/v1/diagnoses", headers=keys.headers(uid()), params={"language": "hi"},
+                        json={"media_id": upload(client, leaf()), "crop_hint": "tomato"})
+        assert r.status_code == 201 and r.json()["guidance"]["passages"][0]["text"].startswith("[hi] ")
+    assert len(searched) == 1 and len(translated) == 1
+    # a translation failure is shown with its notice but never kept
+    async def down(*a):
+        from agn_common.errors import AgnError
+        raise AgnError("PLT_SERVICE_UNAVAILABLE")
+    d.translate = down
+    r = client.post("/api/v1/diagnoses", headers=keys.headers(uid()), params={"language": "ta"},
+                    json={"media_id": upload(client, leaf()), "crop_hint": "tomato"}).json()
+    assert r["guidance"]["notice"] == "translation_unavailable"
+    d.translate = counting_translate
+    n = client.portal.call(d.warm_guidance, client.app_state.sessionmaker, ("ta",))
+    classes = db.execute("SELECT count(*) FROM disease_classes").fetchone()[0]
+    assert n == classes and len(searched) == 2 + classes  # the failed ta call and every class in ta

@@ -1,5 +1,6 @@
 .venv/
 .venv-speech/
+.venv-train/
 __pycache__/
 *.pyc
 .pytest_cache/

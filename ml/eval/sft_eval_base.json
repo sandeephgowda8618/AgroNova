@@ -1,0 +1,196 @@
+{
+ "summary": {
+  "model": "base",
+  "examples": 300,
+  "seconds": 776,
+  "citation_accuracy": 0.872,
+  "abstain_recall": 0.833,
+  "abstain_precision": 0.854,
+  "false_no_answer_rate": 0.023,
+  "number_fidelity": 0.986,
+  "format_ok": 0.41,
+  "token_f1": 0.659
+ },
+ "samples": [
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 0.64,
+   "out": "Control measures of leaf minner in pumpkin: Spray tricel at 2 ml per liter of water [3]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 0.631578947368421,
+   "out": "The control measure for the damage caused by trunk borer in lemon is to apply malathion dust mix with mud and mud pluster the affected holes. [2]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 0.7000000000000001,
+   "out": "Treatment of ascities of broiller farm: Administer liver tonic and change the litter. [2]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 0.7857142857142858,
+   "out": "Plant protection of rice after storage: Apply neem leaves or black pepper for insect control after storage. [4]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.7142857142857143,
+   "out": "Want to know regarding rotting disease in mustard? [2] Spray bavistin at 2 g per lit of water. [2]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.8181818181818181,
+   "out": "Aphid problem in potato: Spray rogor at 2 ml per litre of water. [3]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 0.6376811594202899,
+   "out": "[1] The training programme for piggery can be obtained from the district level dvo office or kvk of the local district. [1] The programme is usually run by local government in collaboration with the central government."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.7407407407407406,
+   "out": "Name of variety for bitter gourd: Palee F1 bitter gourd variety of East West Seed Co. [1]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 0.761904761904762,
+   "out": "Cultivation practices of chilli are given in details about the package of practices. [2]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 0.0,
+   "out": "Diseases in betel vine? [2]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.5925925925925926,
+   "out": "The benefit of vitamin solution in king chilli is provided by Tracel-2 at 2 gm./litre of water. [4]"
+  },
+  {
+   "abstain": true,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": null,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 0.6341463414634146,
+   "out": "The advice to go for cauliflower variety like early kuwari, pusa deepali, pusa keteki is provided in passage [2].  \nNo_ANSWER"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.72,
+   "out": "Problem of downy mildew in spine gourd? [2] Apply bavistin at 2 gm per liter of water."
+  },
+  {
+   "abstain": false,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 0.0,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": true,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": null,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": true,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": null,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.7777777777777778,
+   "out": "The fertilizer dose of coconut is 750gm urea, 1250 gm ssp, 750 gm mop, 50 gm borax, and 15 kg cowdung. [1]"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": false,
+   "nums_ok": true,
+   "format_ok": false,
+   "f1": 0.40909090909090906,
+   "out": "Termite problem in brinjal? [2] Apply chlorpyriphos at 3 ml per liter of water. [1] Cultivate early varieties of raddish like pusa deshi, pusa setki, pusa himani. early varieties of cauliflower like snowball, pusa ketki, early kunwari."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 0.7000000000000001,
+   "out": "Control of bacterial wilt in brinjal: Spray streptocycline at 1gm /5l of water [2]."
+  }
+ ]
+}

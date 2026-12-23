@@ -23,9 +23,13 @@ class AssistantSettings(ServiceSettings):
     context_tokens: int = 600
     gen_history_turns: int = 2
     gen_answer_chars: int = 400
-    passage_tokens: int = 1200
-    passage_max_tokens: int = 350
+    # RC-045: official passages run to ~350 tokens, so four filled the prompt to ~1,700 tokens (~6 s to first token at
+    # the runtime's ~290 prompt tokens/s, past §6.1's 5 s). Each passage is now focused on the question (graph.py
+    # focus_passage) to ~150 tokens, keeping the prompt near 900 tokens (~3 s).
+    passage_tokens: int = 600
+    passage_max_tokens: int = 150
     max_passages: int = 4
+    search_top_k: int = 6  # MDL-03 re-scores this many (it was 10); at most max_passages are used
     rate_per_hour: int = 30  # BR-AST-006
     rate_per_day: int = 200
     session_retention_days: int = 180

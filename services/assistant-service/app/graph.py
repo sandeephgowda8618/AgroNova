@@ -282,7 +282,7 @@ async def retrieve(state: S, config) -> S:
     q_orig = state["question"] if state["language"] != "en" else None
     try:
         note(state, "knowledge.Search")
-        passages, version = await d.clients.search(q_en or state["question"], q_orig, state["language"], 10)
+        passages, version = await d.clients.search(q_en or state["question"], q_orig, state["language"], d.s.search_top_k)
     except Unavailable:
         state["outcome"] = "FAILED"
         return state
@@ -295,7 +295,7 @@ async def retrieve(state: S, config) -> S:
                reverse=True)
     budget, kept = d.s.passage_tokens * 4, []
     for p in gated[: min(d.s.max_citations, d.s.max_passages)]:
-        p = {**p, "text": clip_passage(p["text"], d.s.passage_max_tokens * 4)}
+        p = {**p, "text": focus_passage(p["text"], q_en or state["question"], d.s.passage_max_tokens * 4)}
         if budget - len(p["text"]) < 0 and kept:
             break
         budget -= len(p["text"])
@@ -318,6 +318,43 @@ def clip_passage(text: str, max_chars: int) -> str:
     cut = text[:max_chars]
     end = max(cut.rfind(". "), cut.rfind("। "), cut.rfind("? "), cut.rfind("! "))
     return cut[: end + 1] if end > max_chars // 2 else cut.rsplit(" ", 1)[0] + " …"
+
+
+FOCUS_STOP = {"what", "which", "when", "where", "how", "should", "could", "would", "about", "with", "from", "that", "this",
+              "there", "their", "have", "does", "give", "much", "many", "for", "the", "and", "are", "can", "my", "do", "you"}
+SENTENCE = re.compile(r"(?<=[.!?;।])\s+|\n+")
+
+
+def _terms(text: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[^\W\d_]{3,}", text.lower()) if w not in FOCUS_STOP}
+
+
+def focus_passage(text: str, query: str, max_chars: int) -> str:
+    """RC-045 context compression: the run of consecutive sentences that shares most words with the question, up to
+    about max_chars, in the passage's own order. Sentences are kept whole, so every number the model sees, and the
+    §7 checks look for, is in the passage as written. Without any shared word the passage is cut at its start."""
+    if len(text) <= max_chars:
+        return text
+    q = _terms(query)
+    sents = [x.strip() for x in SENTENCE.split(text) if x.strip()]
+    if not q or len(sents) < 2:
+        return clip_passage(text, max_chars)
+    score = [len(_terms(x) & q) for x in sents]
+    best, best_span = -1, (0, 1)
+    for i in range(len(sents)):
+        total, size, j = 0, 0, i
+        while j < len(sents) and (size + len(sents[j]) + 1 <= max_chars or j == i):
+            size += len(sents[j]) + 1
+            total += score[j]
+            j += 1
+        if total > best:
+            best, best_span = total, (i, j)
+    if best <= 0:
+        return clip_passage(text, max_chars)
+    i, j = best_span
+    out = " ".join(sents[i:j])
+    out = clip_passage(out, max_chars) if len(out) > max_chars else out
+    return ("… " if i > 0 else "") + out + (" …" if j < len(sents) else "")
 
 
 def prompt(state: S, d: Deps, strict: bool) -> list[dict]:

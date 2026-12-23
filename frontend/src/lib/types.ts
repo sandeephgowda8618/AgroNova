@@ -210,5 +210,5 @@ export interface Soil {
   market: { code: string; name: string }; properties: Record<string, Record<string, number | string | null>>; attribution: string
   summary: { ph: number | null; reaction: 'acidic' | 'neutral' | 'alkaline' | null; clay_pct: number | null; sand_pct: number | null; organic_carbon_g_kg: number | null; texture: 'clayey' | 'sandy' | 'loamy' | null; nitrogen_g_kg: number | null; cec_cmol_kg: number | null }
 }
-export interface CropStat { crop: string; season: string; year: string; scope: 'national' | 'state' | 'district'; state: string | null; area_kha: number | null; production_kt: number | null; yield_kg_ha: number | null }
-export interface Production { commodity: string; items: CropStat[]; attribution: string }
+export interface CropStat { crop: string; season: string; year: string; scope: 'national' | 'state' | 'district'; state: string | null; district?: string | null; area_kha: number | null; production_kt: number | null; yield_kg_ha: number | null }
+export interface Production { commodity: string; state?: string | null; district?: string | null; items: CropStat[]; attribution: string }

@@ -15,6 +15,11 @@ UNITS = (r"(ml|millilitres?|g|grams?|gm|kg|kilograms?|litres?|liters?|l|%|per ?c
 NUM_UNIT = re.compile(rf"(\d+(?:[.,]\d+)?)\s*{UNITS}(?!\w)", re.I)  # (?!\w): '%' has no word boundary after it
 REFERENTIAL = re.compile(r"\b(it|this|that|these|those|them|and for|what about|how about|same for)\b", re.I)
 PRICE = re.compile(r"\b(price|prices|rate|rates|mandi|market rate|selling at|bhav|bhaav)\b", re.I)
+# "rate" in an agronomy phrase is a quantity, not a price: seed rate, application rate, germination rate …
+AGRONOMY_RATE = re.compile(r"\b(seed|seeding|sowing|planting|application|spray|spraying|fertili[sz]er|dose|dosage|"
+                           r"irrigation|water|watering|flow|growth|germination|survival|interest|discharge|mixing|"
+                           r"nitrogen|urea|manure)\s+rates?\b|\brates?\s+of\s+(application|seed|sowing|spray|"
+                           r"fertili[sz]er|urea|irrigation)\b", re.I)
 DIAGNOSIS = re.compile(r"\b(my (last |latest )?(diagnosis|diagnoses|scan|scans|crop disease|leaf photo)|last scan)\b", re.I)
 CHEMICAL = re.compile(r"\b(spray|fungicide|insecticide|pesticide|herbicide|chemical|g per litre|ml per litre|g/l|ml/l)\b", re.I)
 PROTECTIVE = re.compile(r"\b(gloves|mask|protective|ppe|goggles|face cover|wash hands|full sleeves?)\b", re.I)
@@ -68,7 +73,7 @@ def route_of(*texts: str) -> tuple[str, str | None]:
     q = " ".join(t for t in texts if t)
     if DIAGNOSIS.search(q):
         return "tool_diagnoses", None
-    if PRICE.search(q) and match_commodity(q):
+    if PRICE.search(AGRONOMY_RATE.sub(" ", q)) and match_commodity(q):
         return "tool_price", None
     return "knowledge", None
 

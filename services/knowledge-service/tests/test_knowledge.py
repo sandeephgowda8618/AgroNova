@@ -45,9 +45,9 @@ def add(client, keys, body_text, crops, title="Guide", publisher="Tamil Nadu Agr
     media_id = str(uuid.uuid4())
     client.app_state.media[media_id] = (data if data is not None else body_text.encode(), content_type)
     r = client.post("/api/v1/admin/knowledge/documents", headers=admin(keys), json={
-        "title": title, "publisher": publisher, "language": "en", "crop_ids": crops, "media_id": media_id,
-        "publication_date": (published or date(2024, 6, 1)).isoformat(), "licence": "Government Open Data Licence - India",
-        **extra})
+        "title": title, "publisher": publisher, "language": extra.pop("language", "en"), "crop_ids": crops,
+        "media_id": media_id, "publication_date": (published or date(2024, 6, 1)).isoformat(),
+        "licence": "Government Open Data Licence - India", **extra})
     assert r.status_code == 202, r.text
     doc = r.json()
     tx(client, lambda s: client.app_state.knowledge.index_document(s, doc["document_id"]))
@@ -246,3 +246,25 @@ async def test_grpc_search_contract(client, keys, grpc_knowledge):
         ServiceClient(ServiceIdentity("community-service", key, pubs), "knowledge-service", f"127.0.0.1:{port}",
                       pbg.KnowledgeStub)
     await assistant.close()
+
+
+def test_original_question_searched_only_where_passages_exist_in_its_language(client, keys):  # RC-042
+    add(client, keys, EARLY_BLIGHT, ["tomato"])
+    k = client.app_state.knowledge
+    seen = []
+    embed = k.embedder.embed
+
+    def recording(texts):
+        seen.append(list(texts))
+        return embed(texts)
+    k.embedder.embed = recording
+    try:
+        search(client, "early blight control", language="kn", original_query="ಮುಂಚಿನ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ")
+        assert seen[-1] == ["early blight control"]  # English-only index: the translation alone
+        add(client, keys, "ಟೊಮೆಟೊ ಮುಂಚಿನ ಅಂಗಮಾರಿ: ಹಳೆಯ ಎಲೆಗಳನ್ನು ತೆಗೆದುಹಾಕಿ ಮತ್ತು ಶಿಲೀಂಧ್ರನಾಶಕ ಸಿಂಪಡಿಸಿ.", ["tomato"],
+            title="ಮಾರ್ಗದರ್ಶಿ", language="kn")
+        k._lang_cache.clear()
+        search(client, "early blight control", language="kn", original_query="ಮುಂಚಿನ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ")
+        assert seen[-1] == ["early blight control", "ಮುಂಚಿನ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ"]  # Kannada passages exist: both
+    finally:
+        k.embedder.embed = embed

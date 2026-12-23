@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Spinner } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
 import { date, number } from '@/lib/format'
-import type { Production, Soil, Weather, WeatherDay } from '@/lib/types'
+import type { CropStat, Production, Soil, Weather, WeatherDay } from '@/lib/types'
 
 const H = 200
 const M = { top: 12, right: 8, bottom: 26, left: 40 }
@@ -20,6 +20,24 @@ export function rainBars(observed: WeatherDay[], forecast: WeatherDay[], days = 
   const last = past.at(-1)?.day ?? ''
   const next = forecast.filter((d) => d.day > last).map((d) => ({ day: d.day, mm: d.precipitation_mm ?? 0, forecast: true }))
   return [...past, ...next]
+}
+
+export interface DistrictYear { year: string; area_ha: number; production_t: number | null; yield_kg_ha: number | null; seasons: number }
+
+/** The latest year of a district's rows, all seasons added up (the district files list Kharif, Rabi, Whole Year …
+ *  separately); yield is recomputed from the sums rather than averaged. */
+export const DISTRICT_MIN_YEAR = '2010' // the district series ends in 2014; an older latest year would mislead
+
+export function districtLatest(items: CropStat[]): DistrictYear | null {
+  const rows = items.filter((r) => r.scope === 'district' && r.area_kha != null && !/total/i.test(r.season))
+  const year = rows.map((r) => r.year).sort().at(-1)
+  if (!year || year < DISTRICT_MIN_YEAR) return null
+  const y = rows.filter((r) => r.year === year)
+  const area = y.reduce((a, r) => a + (r.area_kha ?? 0) * 1000, 0)
+  const withProd = y.filter((r) => r.production_kt != null)
+  const prod = withProd.length ? withProd.reduce((a, r) => a + (r.production_kt ?? 0) * 1000, 0) : null
+  const prodArea = withProd.reduce((a, r) => a + (r.area_kha ?? 0) * 1000, 0)
+  return { year, area_ha: area, production_t: prod, yield_kg_ha: prod != null && prodArea > 0 ? (prod * 1000) / prodArea : null, seasons: y.length }
 }
 
 export function RainChart({ bars }: { bars: RainBar[] }) {
@@ -131,7 +149,7 @@ export function FieldConditions({ market, crop }: { market: string; crop: string
   const lang = i18n.language
   const weather = useQuery({ queryKey: ['weather', market], queryFn: () => api.get<Weather>(`markets/${market}/weather`, { days: 60 }), retry: false, staleTime: 3600_000 })
   const soil = useQuery({ queryKey: ['soil', market], queryFn: () => api.get<Soil>(`markets/${market}/soil`), retry: false, staleTime: 86400_000 })
-  const prod = useQuery({ queryKey: ['production', crop], queryFn: () => api.get<Production>(`commodities/${crop}/production`), retry: false, staleTime: 86400_000 })
+  const prod = useQuery({ queryKey: ['production', crop, market], queryFn: () => api.get<Production>(`commodities/${crop}/production`, { market }), retry: false, staleTime: 86400_000 })
   const bars = useMemo(() => rainBars(weather.data?.observed ?? [], weather.data?.forecast ?? []), [weather.data])
   const sum = weather.data?.summary
   const missing = (e: unknown) => e instanceof ApiError && e.status === 404
@@ -140,6 +158,8 @@ export function FieldConditions({ market, crop }: { market: string; crop: string
   const latestYear = national.map((r) => r.year).sort().at(-1)
   const latest = national.filter((r) => r.year === latestYear)
   const total = latest.find((r) => /total/i.test(r.season)) ?? latest[0]
+  const here = useMemo(() => districtLatest(prod.data?.items ?? []), [prod.data])
+  const districtName = prod.data?.district ? prod.data.district.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : null
   const s = soil.data?.summary
   const reaction = { acidic: t('field.acidic', 'acidic'), neutral: t('field.neutral', 'neutral'), alkaline: t('field.alkaline', 'alkaline') }
   const texture = { clayey: t('field.clayey', 'Clayey'), sandy: t('field.sandy', 'Sandy'), loamy: t('field.loamy', 'Loamy') }
@@ -194,6 +214,18 @@ export function FieldConditions({ market, crop }: { market: string; crop: string
             </>
           ) : <p className="mt-3 text-pewter">{t('field.noStats', 'No national statistics for this crop yet.')}</p>}
         </div>
+        {here && districtName && (
+          <div className="card bg-bone lg:col-span-2">
+            <p className="eyebrow">{t('field.district', 'This crop in {{district}} district', { district: districtName })}</p>
+            <p className="mt-1 text-sm text-pewter">{t('field.districtYear', 'All seasons, {{year}} (latest year published)', { year: here.year })}</p>
+            <dl className="mt-3 grid grid-cols-3 gap-4">
+              <div><dt className="text-sm text-pewter">{t('field.area', 'Area')}</dt><dd className="text-xl font-medium tabular-nums">{t('field.ha', '{{v}} ha', { v: number(here.area_ha, lang, 0) })}</dd></div>
+              <div><dt className="text-sm text-pewter">{t('field.production', 'Production')}</dt><dd className="text-xl font-medium tabular-nums">{here.production_t != null ? t('field.tonnes', '{{v}} t', { v: number(here.production_t, lang, 0) }) : '—'}</dd></div>
+              <div><dt className="text-sm text-pewter">{t('field.yield', 'Yield')}</dt><dd className="text-xl font-medium tabular-nums">{here.yield_kg_ha != null ? t('field.kgHa', '{{v}} kg/ha', { v: number(here.yield_kg_ha, lang, 0) }) : '—'}</dd></div>
+            </dl>
+            <p className="mt-4 text-sm text-pewter">{t('field.districtNote', 'District figures are older than the national ones. The district series is published only up to this year.')}</p>
+          </div>
+        )}
       </div>
     </section>
   )

@@ -1,0 +1,196 @@
+{
+ "summary": {
+  "model": "sft",
+  "examples": 300,
+  "seconds": 282,
+  "citation_accuracy": 0.996,
+  "abstain_recall": 1.0,
+  "abstain_precision": 1.0,
+  "false_no_answer_rate": 0.0,
+  "number_fidelity": 1.0,
+  "format_ok": 0.957,
+  "token_f1": 0.996
+ },
+ "samples": [
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Spray tricel at 2 ml per litr of water [3]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Apply malathion dust mix with mud and mud pluster the affected holes [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Administer liver tonic and change the litter [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Apply neem leaves or black pepper for insect control after storage [4]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Advice to spray bavistin at 2 g per lit of water [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Spray rogor at 2 ml per litre of water [3]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Take the necessary information from district level dvo office / kvk of the local district - if the scheme is run local govt in collaboration with central government information can be obtain from such state level office [1]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Grow palee f1 bitter gourd variety of east west seed co [1]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Given in details about the package of practices [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Registered and transfered to agri expert [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Tracel-2 at 2 gm./litre of water [4]."
+  },
+  {
+   "abstain": true,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": null,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": false,
+   "f1": 1.0,
+   "out": "Advice to go for cauliflower variety like early kuwari, pusa deepali, pusa keteki. cabbage variety include golden acar, pride of india [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Apply bavistin at 2 gm per liter of water [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Status : Pending for approval at Sub-District/Block Level [3]."
+  },
+  {
+   "abstain": true,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": null,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": true,
+   "said_no": true,
+   "cite_ok": false,
+   "nums_ok": null,
+   "format_ok": true,
+   "f1": null,
+   "out": "NO_ANSWER"
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Apply 750gm urea,1250 gm ssp,750 gm mop,50 gm borax & 15 kg cowdung [1]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Apply chlorpyriphos at 3 ml per liter of water [2]."
+  },
+  {
+   "abstain": false,
+   "said_no": false,
+   "cite_ok": true,
+   "nums_ok": true,
+   "format_ok": true,
+   "f1": 1.0,
+   "out": "Spray streptocycline at 1gm /5l of water [2]."
+  }
+ ]
+}

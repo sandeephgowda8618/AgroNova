@@ -250,6 +250,10 @@ class ForecastService:
                 reason = str(exc)
                 if reason.startswith(("INSUFFICIENT_HISTORY", "STALE")):  # BR-MKT-003: no forecast, said plainly
                     skipped.append({"series_id": series_id, "granularity": gran.lower(), "reason": reason[:200]})
+                    async with self.maker() as session, session.begin():  # a forecast from earlier data is not kept
+                        await session.execute(text(
+                            "UPDATE forecasts SET is_current = false WHERE series_id = :s "
+                            "AND granularity = CAST(:g AS granularity) AND is_current"), {"s": series_id, "g": gran})
                     if digest:
                         await self._remember(series_id, gran, digest, reason.split(":")[0], "skipped")
                 else:

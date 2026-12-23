@@ -17,11 +17,13 @@ class KnowledgeSettings(ServiceSettings):
     candidates: int = 50
     rrf_k: int = 60
     fused_keep: int = 30
-    # AGN-DOC-14 §4: 30 candidates × 512 tokens. RC-014: the first-stage ranker scores all of them (~0.45 s on CPU);
-    # MDL-03 re-scores only the best max(verify_min, top_k), so returned scores stay on its calibrated scale.
-    rerank_top: int = 30
+    # AGN-DOC-14 §4: 30 candidates × 512 tokens. RC-014: the first-stage ranker orders them; MDL-03 re-scores only the
+    # best max(verify_min, top_k), so returned scores stay on its calibrated scale. RC-045: with full-length official
+    # passages the ranker took ~1.1 s for 30 (over the 1.5 s Search deadline with embedding and SQL); 20 keeps MDL-03's
+    # best passage in all 20 test questions (top-4 agreement 0.75 vs 0.79) at ~0.7 s.
+    rerank_top: int = 20
     rerank_max_tokens: int = 512
-    rerank_threads: int = 4
+    rerank_threads: int = 8  # RC-045: 5 full-length passages on MDL-03 take 1.17 s at 4 threads, 0.65 s at 8 (14-CPU VM)
     verify_min: int = 5
     dedupe_jaccard: float = 0.9
     review_age_years: int = 10  # BR-AST-005 (ast.corpus.review_age)

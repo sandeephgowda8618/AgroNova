@@ -60,7 +60,9 @@ async def diagnose(body: DiagnoseIn, request: Request, language: Lang = "en", p:
             raise CommittingError("PLT_SERVICE_UNAVAILABLE", "Disease detection is temporarily unavailable.")
         return r
     await run_tx(session, run)
-    return JSONResponse(await s.get(session, did, p.user_id, language), status_code=201)
+    result = await s.get(session, did, p.user_id, language)
+    s.prefetch_audio(result, language)  # RC-041
+    return JSONResponse(result, status_code=201)
 
 
 @router.get("/diagnoses")  # API-08-002

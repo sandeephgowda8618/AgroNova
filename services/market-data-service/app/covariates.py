@@ -41,7 +41,8 @@ SOIL_DEPTHS = ["0-5cm", "5-15cm", "15-30cm"]
 SOIL_OFFSETS = [(0, 0)] + [(r * a, r * b) for r in (0.036, 0.072) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
 ATTRIBUTION = {"weather": "Weather data by Open-Meteo.com (CC BY 4.0), ERA5 reanalysis by ECMWF/Copernicus",
                "soil": "SoilGrids 2.0 by ISRIC — World Soil Information (CC BY 4.0)",
-               "statistics": "Directorate of Economics and Statistics, Ministry of Agriculture & Farmers Welfare"}
+               "statistics": "Directorate of Economics and Statistics, Ministry of Agriculture & Farmers Welfare; "
+                             "district figures via data.gov.in (Government Open Data Licence – India)"}
 
 UPSERT_WEATHER = text(f"""
 INSERT INTO weather_daily (market_id, day, kind, {", ".join(COLUMNS)}, source, fetched_at)
@@ -207,14 +208,26 @@ class Covariates:
         return {"market": {"code": m["code"], "name": m["name"]}, "properties": row[0],
                 "summary": soil_summary(row[0]), "attribution": ATTRIBUTION["soil"]}
 
-    async def production(self, session: AsyncSession, commodity: str) -> dict:
+    async def production(self, session: AsyncSession, commodity: str, state: str | None = None,
+                         market: str | None = None) -> dict:
+        """National rows; with a state, that state's district rows too. With a market, its own district's rows
+        (named in the response) — the district APY files use names, the platform uses district codes."""
+        district = None
+        if market:
+            m = (await session.execute(text("SELECT district_code FROM markets WHERE code = :c OR id::text = :c"),
+                                       {"c": market})).scalar()
+            state, district = APY_DISTRICTS.get(m or "", (state, None))
         rows = (await session.execute(text("""
-            SELECT s.crop, s.season, s.year, s.scope, s.state, s.area_kha, s.production_kt, s.yield_kg_ha
+            SELECT s.crop, s.season, s.year, s.scope, s.state, s.district, s.area_kha, s.production_kt, s.yield_kg_ha
             FROM crop_statistics s JOIN commodities c ON c.id = s.commodity_id
-            WHERE lower(c.name) = lower(:c) OR c.id::text = :c
-            ORDER BY s.scope, s.season, s.year"""), {"c": commodity})).mappings().all()
-        return {"commodity": commodity, "items": [{k: (float(v) if hasattr(v, "is_finite") else v) for k, v in r.items()}
-                                                  for r in rows], "attribution": ATTRIBUTION["statistics"]}
+            WHERE (lower(c.name) = lower(:c) OR c.id::text = :c OR lower(c.crop_code) = lower(:c))
+              AND (s.scope = 'national' OR (s.scope = 'district' AND lower(s.state) = lower(:st)
+                                             AND (:d = '' OR upper(s.district) = upper(:d))))
+            ORDER BY s.scope, s.season, s.year, s.district"""),
+            {"c": commodity, "st": state or "", "d": district or ""})).mappings().all()
+        return {"commodity": commodity, "state": state, "district": district,
+                "items": [{k: (float(v) if hasattr(v, "is_finite") else v) for k, v in r.items()} for r in rows],
+                "attribution": ATTRIBUTION["statistics"]}
 
     async def _market(self, session: AsyncSession, code: str) -> dict:
         row = (await session.execute(text("SELECT id, code, name FROM markets WHERE code = :c OR id::text = :c"),
@@ -223,6 +236,21 @@ class Covariates:
             from agn_common.errors import AgnError
             raise AgnError("PLT_NOT_FOUND", "Unknown market.")
         return dict(row)
+
+
+# Market district code → (state, district name as spelt in the data.gov.in district-wise APY files). Madanapalli's
+# Annamayya district was carved out of Chittoor in 2022, after the APY series ends; Delhi has no district APY rows.
+APY_DISTRICTS = {
+    "AP-ANM": ("Andhra Pradesh", "CHITTOOR"), "BR-PRN": ("Bihar", "PURNIA"), "GJ-RJT": ("Gujarat", "RAJKOT"),
+    "HR-KNL": ("Haryana", "KARNAL"), "KA-BLU": ("Karnataka", "BENGALURU URBAN"), "KA-BGM": ("Karnataka", "BELGAUM"),
+    "KA-CKB": ("Karnataka", "CHIKBALLAPUR"), "KA-DVG": ("Karnataka", "DAVANGERE"), "KA-GDG": ("Karnataka", "GADAG"),
+    "KA-KPL": ("Karnataka", "KOPPAL"), "KA-HSN": ("Karnataka", "HASSAN"), "KA-HVR": ("Karnataka", "HAVERI"),
+    "KA-DWD": ("Karnataka", "DHARWAD"), "KA-KLR": ("Karnataka", "KOLAR"), "KA-MDY": ("Karnataka", "MANDYA"),
+    "KA-MYS": ("Karnataka", "MYSORE"), "KA-RCR": ("Karnataka", "RAICHUR"), "KA-SMG": ("Karnataka", "SHIMOGA"),
+    "MH-NSK": ("Maharashtra", "NASHIK"), "MP-IDR": ("Madhya Pradesh", "INDORE"), "MP-UJN": ("Madhya Pradesh", "UJJAIN"),
+    "PB-LDH": ("Punjab", "LUDHIANA"), "RJ-KOT": ("Rajasthan", "KOTA"), "TG-NZB": ("Telangana", "NIZAMABAD"),
+    "UP-AGR": ("Uttar Pradesh", "AGRA"), "UP-FRK": ("Uttar Pradesh", "FARRUKHABAD"),
+}
 
 
 def _row(r) -> dict:
@@ -303,12 +331,20 @@ async def load(base: Path) -> None:
         if apy.exists():
             n = await load_national_apy(maker, apy, commodity_ids)
             print(f"crop statistics (national): {n} rows")
+        district = base / "apy" / "district_apy.csv"
+        if district.exists():
+            n = await load_district_apy(maker, district, commodity_ids)
+            print(f"crop statistics (district): {n} rows")
     finally:
         await engine.dispose()
 
 
 def _f(v: str | None) -> float | None:
-    return float(v) if v not in (None, "") else None
+    """A number from an open-data cell; blank, NA and other non-numbers are missing."""
+    try:
+        return float(str(v).replace(",", "")) if v not in (None, "") else None
+    except ValueError:
+        return None
 
 
 CROP_TO_COMMODITY = {"rice": "paddy(dhan)(common)", "wheat": "wheat", "maize": "maize", "onion": "onion",
@@ -338,6 +374,35 @@ async def load_national_apy(maker, path: Path, commodity_ids: dict[str, int]) ->
                                              yield_kg_ha, source)
                 VALUES (:crop, :cid, :season, :year, 'national', :area * 100, :prod * 100, :yld, 'DES:all-india')"""),
                 rows)
+    return len(rows)
+
+
+async def load_district_apy(maker, path: Path, commodity_ids: dict[str, int]) -> int:
+    """data.gov.in district-wise, season-wise crop production (area in hectares, production in tonnes), the
+    platform's crops only."""
+    rows, seen = [], set()
+    with path.open(encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            crop = (r.get("crop") or "").strip()
+            cid = commodity_ids.get(CROP_TO_COMMODITY.get(crop.lower(), ""))
+            if cid is None:
+                continue
+            area, prod = _f(r.get("area_")), _f(r.get("production_"))
+            key = (crop, r["season"].strip(), r["crop_year"].strip(), r["state_name"].strip(), r["district_name"].strip())
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"crop": crop, "cid": cid, "season": key[1], "year": key[2], "state": key[3], "district": key[4],
+                         "area": None if area is None else area / 1000, "prod": None if prod is None else prod / 1000,
+                         "yld": round(prod * 1000 / area, 2) if area and prod is not None else None})
+    async with maker() as session, session.begin():
+        await session.execute(text("DELETE FROM crop_statistics WHERE scope = 'district' AND source = 'data.gov.in:apy'"))
+        for i in range(0, len(rows), 2000):
+            await session.execute(text("""
+                INSERT INTO crop_statistics (crop, commodity_id, season, year, scope, state, district, area_kha,
+                                             production_kt, yield_kg_ha, source)
+                VALUES (:crop, :cid, :season, :year, 'district', :state, :district, :area, :prod, :yld,
+                        'data.gov.in:apy')"""), rows[i:i + 2000])
     return len(rows)
 
 

@@ -14,7 +14,7 @@ from agn_common.ids import uuid7
 from agn_common.logging import get_logger
 from agn_common.outbox import add_event
 from agn_common.pagination import encode_cursor
-from agn_common.resilience import record_fallback
+from agn_common.resilience import record_fallback, start_detached
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,9 +52,12 @@ class Models:
         return Path(self.s.model_store) / self.s.classifier_model
 
     def gate(self) -> vision.LeafGate | None:
-        path = Path(self.s.model_store) / self.s.gate_model / "current"
-        if self._gate is None and (path / "image_encoder.onnx").exists():
-            self._gate = vision.LeafGate(path, self.s.threads)
+        if self._gate is None:
+            for name in (self.s.gate_model, self.s.gate_fallback_model):  # RC-041: INT8 when installed
+                path = Path(self.s.model_store) / name / "current"
+                if (path / "image_encoder.onnx").exists():
+                    self._gate = vision.LeafGate(path, self.s.threads)
+                    break
         return self._gate
 
     def store_versions(self) -> list[vision.Card]:
@@ -321,9 +324,26 @@ class DiseaseService:
         return out
 
     async def guidance(self, d, preds, language: str) -> dict[str, Any]:
-        """FR-DIS-006: cited source passages for the class (no LLM), translated sentence by sentence."""
+        """FR-DIS-006: cited source passages for the class (no LLM), translated sentence by sentence. The classes are a
+        fixed list, so each (class, language) is kept in Redis (RC-041) and warmed in the background."""
         if self.search is None:
             return {"available": False, "passages": []}
+        key = f"agn:disease:guidance:v1:{d.status}:{d.top_class_code}:{language}"
+        try:
+            hit = await self.redis.get(key)
+            if hit is not None:
+                return json.loads(hit)
+        except Exception:
+            pass
+        out = await self._guidance(d, preds, language)
+        if out["available"] and out.get("notice") is None:  # never keep a fallback (untranslated) result
+            try:
+                await self.redis.set(key, json.dumps(out), ex=self.s.guidance_cache_ttl_s)
+            except Exception:
+                pass
+        return out
+
+    async def _guidance(self, d, preds, language: str) -> dict[str, Any]:
         crop = (d.top_class_code or "").split("__")[0].lower()
         name = preds[0].names["en"] if preds else crop
         try:
@@ -348,6 +368,32 @@ class DiseaseService:
                     record_fallback("disease-service", "speech-language-service", "Translate")
                     notice = "translation_unavailable"  # original text shown with a notice (AGN-DOC-15 §9)
         return {"available": bool(passages), "passages": passages, "notice": notice}
+
+    def prefetch_audio(self, result: dict[str, Any], language: str) -> None:
+        """RC-041: start the first spoken chunk while the farmer reads the diagnosis, so Listen starts at once. The
+        speech service keys recordings by text, so every farmer with the same class and language shares it."""
+        passages = (result.get("guidance") or {}).get("passages") or []
+        if passages and self.synthesize is not None:
+            async def go() -> None:
+                try:
+                    await self.synthesize(" ".join(p["text"] for p in passages), language, 0)
+                except Exception as exc:  # the farmer can still press Listen; this only saves the wait
+                    log.info("guidance_audio_prefetch_failed", error=repr(exc)[:200])
+            start_detached(go())
+
+    async def warm_guidance(self, session_maker, languages: tuple[str, ...] = ("en", "hi", "kn", "te", "ta")) -> int:
+        """RC-041: guidance for every known class (and healthy-crop prevention) in every language, ahead of time."""
+        from types import SimpleNamespace
+        async with session_maker() as session:
+            classes = (await session.execute(text("SELECT code, names, is_healthy FROM disease_classes"))).all()
+        n = 0
+        for c in classes:
+            d = SimpleNamespace(status="HEALTHY" if c.is_healthy else "DIAGNOSED", top_class_code=c.code)
+            for lang in languages:
+                out = await self.guidance(d, [SimpleNamespace(names=c.names)], lang)
+                n += bool(out["available"])
+                await asyncio.sleep(0.5)  # background work: leave room for live requests
+        return n
 
     async def guidance_audio(self, session: AsyncSession, diagnosis_id: str, user_id: str, language: str,
                              part: int = 0) -> dict:

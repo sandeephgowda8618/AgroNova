@@ -147,8 +147,10 @@ def test_per_method_deadlines_from_the_call_table():
     assert (rule.deadline_for("Transcribe"), rule.deadline_for("Translate"), rule.deadline_for("Synthesize")) == (10, 3, 8)
     llm = next(r for r in load_call_table() if r.callee == "llm-inference-service")
     assert llm.deadline_for("Generate") == 30  # AGN-DOC-05 §6.1: 30 s total
-    media = next(r for r in load_call_table() if r.caller == "speech-language-service")
+    media = next(r for r in load_call_table() if r.caller == "speech-language-service" and r.callee == "media-service")
     assert "PutObject" in media.non_idempotent
+    knowledge = next(r for r in load_call_table() if r.caller == "assistant-service" and r.callee == "knowledge-service")
+    assert knowledge.deadline_for("Search") == 2.5 and knowledge.deadline_for("Score") == 1.5  # RC-045
 
 
 # ---------------------------------------------------------------- circuit breaker

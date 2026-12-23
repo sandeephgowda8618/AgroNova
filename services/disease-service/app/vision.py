@@ -98,7 +98,7 @@ class LeafGate:
         mask = np.array([e.attention_mask for e in enc], np.int64)
         t = text.run(None, {"input_ids": ids, "attention_mask": mask})[0]  # text embeddings computed once at start-up
         self.text = t / np.linalg.norm(t, axis=1, keepdims=True)
-        self.version = _version(path, "clip-vit-b32@0.0.0")
+        self.version = _version(path, f"{path.parent.name}@0.0.0")
 
     def score(self, im: Image.Image) -> float:
         x = (_resize_crop(im, 224, 224) - CLIP_MEAN) / CLIP_STD

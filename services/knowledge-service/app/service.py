@@ -2,6 +2,7 @@
 with reciprocal rank fusion and reranking (§4, Q-AST-005 … 008), blue/green index versions."""
 import asyncio
 import re
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
@@ -195,6 +196,20 @@ class KnowledgeService:
         return kept
 
     # ------------------------------------------------------------------ retrieval (§4, Search)
+    async def _has_language(self, session: AsyncSession, vid, language: str) -> bool:
+        """Whether the active index holds passages in this language (kept 5 minutes per index version)."""
+        if language == "en":
+            return True
+        cache = self.__dict__.setdefault("_lang_cache", {})
+        hit = cache.get((vid, language))
+        if hit and time.monotonic() - hit[1] < 300:
+            return hit[0]
+        found = bool((await session.execute(text(
+            "SELECT EXISTS (SELECT 1 FROM chunks WHERE index_version_id = :v AND lower(language::text) = :l)"),
+            {"v": vid, "l": language})).scalar())
+        cache[(vid, language)] = (found, time.monotonic())
+        return found
+
     async def search(self, session: AsyncSession, query: str, language: str = "en", original_query: str | None = None,
                      crop_ids: list[str] | None = None, disease_code: str | None = None,
                      top_k: int = 5) -> dict[str, Any]:
@@ -205,7 +220,9 @@ class KnowledgeService:
         vid = await self.ensure_active_version(session)
         await session.execute(text(f"SET LOCAL hnsw.ef_search = {int(self.s.hnsw_ef_search)}"))
         await session.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
-        queries = list(dict.fromkeys([q_orig, q_en]))
+        # RC-042: the question in the farmer's own words joins the dense search only when the index holds passages in
+        # that language. Against English-only passages it lowered recall@1 (hi 0.93 → 0.83 fused, ta 0.87 → 0.80)
+        queries = list(dict.fromkeys([q_en] + ([q_orig] if await self._has_language(session, vid, language) else [])))
         with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.embedder, "version", "embedder"))):
             vectors = await asyncio.to_thread(self.embedder.embed, queries)
         cond = "d.status = 'INDEXED'"

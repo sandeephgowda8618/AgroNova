@@ -46,7 +46,7 @@ def media_fetcher(app: FastAPI):
 
 WARM_UP_QUERIES = ["When should I water tomato plants?", "टमाटर के पौधों को कब पानी देना चाहिए?"]
 WARM_UP_PASSAGE = ("Water tomato plants early in the morning at the base of the plant. Uneven watering causes blossom "
-                   "end rot; mulch reduces evaporation during hot weeks. ") * 4
+                   "end rot; mulch reduces evaporation during hot weeks. ") * 12  # ~370 tokens, as indexed passages
 
 
 def warm_up(k: KnowledgeService) -> None:
@@ -54,10 +54,13 @@ def warm_up(k: KnowledgeService) -> None:
     on the first run; on the stack that first run pushed the first Hindi question's Search past its 1.5 s deadline
     (AGN-DOC-05 §6.1) three attempts in a row, and the farmer saw "knowledge service unavailable"."""
     k.embedder.embed(WARM_UP_QUERIES)
-    for model in (k.ranker, k.reranker):
+    # RC-045: the shapes a real search uses (full-length passages; rerank_top for the ranker, verify_min for MDL-03),
+    # so ONNX Runtime's arenas are sized before the first farmer's question rather than during it.
+    shapes = ((k.ranker, k.s.rerank_top), (k.reranker, max(k.s.verify_min, 4)))
+    for model, n in shapes:
         if model is not None:
-            model.score(WARM_UP_QUERIES[0], [WARM_UP_PASSAGE] * 4)
-            model.score(WARM_UP_QUERIES[1], [WARM_UP_PASSAGE] * 4)
+            for q in WARM_UP_QUERIES[:2]:
+                model.score(q, [WARM_UP_PASSAGE] * n)
 
 
 async def startup(app: FastAPI) -> None:

@@ -41,9 +41,10 @@ async def market_soil(request: Request, market: str, _: Principal = Depends(curr
 
 
 @router.get("/commodities/{commodity}/production")  # RC-038: area, production and yield (DES)
-async def commodity_production(request: Request, commodity: str, _: Principal = Depends(current_principal),
-                               session: AsyncSession = Depends(get_session)):
-    return await request.app.state.covariates.production(session, commodity)
+async def commodity_production(request: Request, commodity: str, state: str | None = Query(None, max_length=60),
+                               market: str | None = Query(None, max_length=60),
+                               _: Principal = Depends(current_principal), session: AsyncSession = Depends(get_session)):
+    return await request.app.state.covariates.production(session, commodity, state, market)
 
 
 @router.get("/commodities")  # API-09-002

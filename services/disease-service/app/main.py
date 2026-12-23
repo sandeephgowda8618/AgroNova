@@ -140,6 +140,31 @@ async def recovery_job(app: FastAPI, stop: asyncio.Event) -> None:
             pass
 
 
+async def guidance_warm_job(app: FastAPI, stop: asyncio.Event) -> None:
+    """RC-041: once the stack has settled, then daily, every class's guidance in every language (one replica)."""
+    s: DiseaseSettings = app.state.settings
+    if not s.guidance_warm:
+        return
+    delay = 180.0
+    while True:
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=delay)
+            return
+        except TimeoutError:
+            pass
+        delay = 24 * 3600.0
+        lock = LeaderLock(app.state.redis_rl, "disease", "guidance-warm", ttl_ms=3_600_000)
+        if not await lock.acquire():
+            continue
+        try:
+            n = await app.state.disease.warm_guidance(app.state.sessionmaker)
+            log.info("guidance_warmed", entries=n)
+        except Exception as exc:
+            log.warning("guidance_warm_failed", error=repr(exc))
+        finally:
+            await lock.release()
+
+
 async def grpc_job(app: FastAPI, stop: asyncio.Event) -> None:
     s: DiseaseSettings = app.state.settings
     if not s.grpc_port:
@@ -154,7 +179,7 @@ async def grpc_job(app: FastAPI, stop: asyncio.Event) -> None:
 
 def build(settings: DiseaseSettings | None = None) -> FastAPI:
     return create_app(settings or DiseaseSettings(), [router], on_startup=[startup],
-                      background=[outbox_relay_job, consumers_job, recovery_job, grpc_job])
+                      background=[outbox_relay_job, consumers_job, recovery_job, guidance_warm_job, grpc_job])
 
 
 app = build()

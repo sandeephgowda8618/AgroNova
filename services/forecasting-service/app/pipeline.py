@@ -222,7 +222,9 @@ def m_lightgbm(z: np.ndarray, h: int, m: int, weather: np.ndarray | None = None)
     for k in range(1, h + 1):
         target = np.full(len(z), np.nan)
         target[: len(z) - k + 1] = z[k - 1:]
-        ok = ~np.isnan(lags).any(1) & ~np.isnan(target)
+        # short lags (1-4) and the 4-period mean must exist; the 8-52 lags may be missing (LightGBM routes NaN),
+        # so the first year of a series still trains
+        ok = ~np.isnan(lags[:, [0, 1, 2, 3, len(LAGS)]]).any(1) & ~np.isnan(target)
         if ok.sum() < 30:
             raise RuntimeError("too little history for LightGBM")
         params = {"objective": "regression", "learning_rate": 0.05, "num_leaves": 15, "min_data_in_leaf": 10,
@@ -474,6 +476,12 @@ def run_series(values: list[float | None], kind: str, granularity: str, chronos:
     regime, regime_info = route(values, kind, granularity)
     if regime == "STALE":
         raise ValueError(f"STALE: no trading in the latest {regime_info['trailing_missing_periods']} period(s)")
+    if kind == "ARRIVAL":  # RC-039: an unreported week is unknown, not zero (most AGMARKNET archive rows carry no arrivals)
+        seen = [i for i, v in enumerate(values) if v is not None]
+        reported = len(seen)
+        span = len(values) - seen[0] if seen else 0
+        if reported < plan.min_history or reported < 0.5 * span:
+            raise ValueError(f"INSUFFICIENT_HISTORY: arrivals reported in {reported} of {span} periods")
     intermittent, sb = classify_intermittent(values) if kind != "PRICE" else (False, {})
     if intermittent:
         y = np.nan_to_num(np.array([np.nan if v is None else float(v) for v in values]))

@@ -203,9 +203,22 @@ def convert_conformer_int8(src: Path, out: Path, spec: dict) -> None:
                      extra_options={"MatMulConstBOnly": True})
 
 
+def convert_clip_gate_int8(src: Path, out: Path, spec: dict) -> None:
+    """RC-041: the leaf gate's image encoder with its MatMul/Gemm weights in dynamic INT8 (per channel); the text
+    encoder, used once at start-up, stays FP32. On 300 test leaves and 60 non-leaf images every decision at 0.50 matched
+    FP32 (mean |Δscore| 0.001 on leaves); 352 MB → 96 MB, same latency (~11 ms, 2 threads)."""
+    from onnxruntime.quantization import QuantType, quantize_dynamic
+    for p in sorted(src.iterdir()):
+        if p.is_file() and p.name not in ("image_encoder.onnx", "MANIFEST.json"):
+            shutil.copy2(p, out / p.name)
+    quantize_dynamic(str(src / "image_encoder.onnx"), str(out / "image_encoder.onnx"), weight_type=QuantType.QInt8,
+                     op_types_to_quantize=["MatMul", "Gemm"], per_channel=True, extra_options={"MatMulConstBOnly": True})
+
+
 CONVERTERS = {"none": convert_none, "llama_requantize": convert_llama_requantize, "onnx_int8": convert_onnx_int8,
               "optimum_onnx_int8_reranker": convert_optimum_onnx_int8_reranker, "clip_leaf_gate": convert_clip_leaf_gate,
-              "parler_codec_onnx": convert_parler_codec_onnx, "conformer_int8": convert_conformer_int8}
+              "parler_codec_onnx": convert_parler_codec_onnx, "conformer_int8": convert_conformer_int8,
+              "clip_gate_int8": convert_clip_gate_int8}
 
 
 # ------------------------------------------------------------------ smoke tests (fixed input → recorded output hash)
@@ -257,7 +270,7 @@ def smoke(spec: dict, out: Path) -> str:
         segments, info = model.transcribe(np.zeros(16000, dtype=np.float32), language="en")
         list(segments)
         return f"loaded duration {info.duration}"
-    if kind == "clip-vit-b32":
+    if kind in ("clip-vit-b32", "clip-vit-b32-int8"):
         import numpy as np
         import onnxruntime as ort
         img = ort.InferenceSession(str(out / "image_encoder.onnx"), providers=["CPUExecutionProvider"])

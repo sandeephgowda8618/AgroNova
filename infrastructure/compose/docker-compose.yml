@@ -278,7 +278,8 @@ services:
     profiles: [ai, all]
     volumes: ["../../ml/models/qwen3-1.7b-q4km/current:/m:ro"]
     command: ["-m", "/m/Qwen3-1.7B-Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "2",
-              "-t", "6", "--jinja", "--alias", "qwen3-1.7b-q4km", "--metrics", "--cache-reuse", "256"]
+              "-t", "6", "--jinja", "--alias", "qwen3-1.7b-q4km", "--metrics", "--cache-reuse", "256",
+              "--cache-ram", "512"]  # RC-044: the prompt cache defaults to 8 GiB and was OOM-killing this 3 GB container
     mem_limit: 3g
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
@@ -306,7 +307,8 @@ services:
                   AGN_GRPC_PORT: "9107", AGN_MODEL_STORE: /models, AGN_ROLE: api}
     mem_limit: 1g  # the API only: models run in the three containers below (RC-036)
 
-  # RC-036: SVC-07's models in their own containers, built from the speech image and sharing its identity. Each has a
+  # RC-036: SVC-07's models in their own containers, built from the speech image and sharing its identity (build
+  # speech-language-service, then start these with --no-build: they inherit the template's build key). Each has a
   # memory cap, so a peak in one (Parler loading, IndicConformer loading) is contained there instead of the kernel
   # killing whichever process is largest, which took the whole speech service down on the 16 GB Docker VM.
   speech-stt-runtime:
