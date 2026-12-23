@@ -3,10 +3,13 @@ import asyncio
 
 from agn_common.app import create_app, outbox_relay_job
 from agn_common.consumer import EventConsumer
+from agn_common.grpc import ServiceIdentity, grpc_server
 from agn_common.logging import get_logger
+from agn_proto.agronova.profile.v1 import profile_pb2_grpc as pbg
 from fastapi import FastAPI
 
 from app.api import router
+from app.grpc_api import ProfileServicer
 from app.service import ProfileService
 from app.settings import ProfileSettings
 
@@ -48,9 +51,23 @@ async def identity_consumer_job(app: FastAPI, stop: asyncio.Event) -> None:
             await asyncio.sleep(2)
 
 
+async def grpc_job(app: FastAPI, stop: asyncio.Event) -> None:
+    """GetProfile for the assistant (FR-AST-006). It had no server: every answer lost the farmer's crops and district."""
+    s: ProfileSettings = app.state.settings
+    if not s.grpc_port:
+        return
+    identity = getattr(app.state, "service_identity", None) or ServiceIdentity.load(s.service_name, s.secrets_dir)
+    server = grpc_server(identity)
+    pbg.add_ProfileServicer_to_server(ProfileServicer(app), server)
+    server.add_insecure_port(f"0.0.0.0:{s.grpc_port}")
+    await server.start()
+    await stop.wait()
+    await server.stop(5)
+
+
 def build(settings: ProfileSettings | None = None) -> FastAPI:
     return create_app(settings or ProfileSettings(), [router], on_startup=[startup],
-                      background=[outbox_relay_job, identity_consumer_job])
+                      background=[outbox_relay_job, identity_consumer_job, grpc_job])
 
 
 app = build()

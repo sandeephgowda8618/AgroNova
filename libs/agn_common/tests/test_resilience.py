@@ -113,6 +113,23 @@ async def test_a_timed_out_model_call_is_not_retried(faulty):  # RC-048
     assert servicer.calls == 1 + 3  # an unavailable callee is still retried
 
 
+async def test_a_channel_that_reached_another_server_is_resolved_again(faulty):  # RC-048
+    servicer, client = faulty
+    c = client()
+    right = c.target
+    other = grpc.aio.server()  # serves no Messaging, like a speech runtime on the speech service's old address
+    port = other.add_insecure_port("127.0.0.1:0")
+    await other.start()
+    try:
+        await c.channel.close()  # the channel points at the other server, as after a recreated container
+        c.channel = grpc.aio.insecure_channel(f"127.0.0.1:{port}")
+        c.stub = pbg.MessagingStub(c.channel)
+        assert (await c.call("HasDealerReplied", REQ)).replied  # UNIMPLEMENTED there: resolved again and sent once more
+        assert servicer.calls == 1 and c.target == right
+    finally:
+        await other.stop(None)
+
+
 def test_full_jitter_backoff_is_bounded():
     assert rz.backoff(1, rng=lambda: 1.0) == pytest.approx(0.1)
     assert rz.backoff(3, rng=lambda: 1.0) == pytest.approx(0.4)

@@ -106,3 +106,44 @@ def test_catalogues_are_localised_and_public(client):
     d = client.get("/api/v1/catalogue/districts", params={"state": "ka"}, headers={"Accept-Language": "kn"}).json()
     assert len(d["items"]) == 31 and any(i["name"] == "ಮೈಸೂರು" for i in d["items"])
     assert client.get("/api/v1/profiles/me").status_code == 401
+
+
+async def test_grpc_get_profile_for_the_assistant(client, keys):  # FR-AST-006, AGN-DOC-06 §7 call table
+    import pytest
+    from agn_common.db import make_engine, make_sessionmaker
+    from agn_common.grpc import ServiceClient, ServiceIdentity, grpc_server
+    from agn_proto.agronova.profile.v1 import profile_pb2 as pb
+    from agn_proto.agronova.profile.v1 import profile_pb2_grpc as pbg
+    from app.grpc_api import ProfileServicer
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    uid = registered(client)
+    h = keys.headers(uid)
+    assert client.patch("/api/v1/profiles/me", headers={**h, "If-Match": 'W/"1"'}, json={
+        "district_code": "KA-KLR", "crop_codes": ["tomato", "ragi"]}).status_code == 200
+    key = Ed25519PrivateKey.generate()
+    pubs = {n: key.public_key() for n in ("profile-service", "assistant-service", "market-data-service")}
+    engine = make_engine(client.app_state.settings.database_url)
+
+    class _App:  # servicer bound to this test loop's engine
+        class state:
+            profiles = client.app_state.profiles
+            sessionmaker = make_sessionmaker(engine)
+
+    server = grpc_server(ServiceIdentity("profile-service", key, pubs))
+    pbg.add_ProfileServicer_to_server(ProfileServicer(_App), server)
+    port = server.add_insecure_port("127.0.0.1:0")
+    await server.start()
+    try:
+        assistant = ServiceClient(ServiceIdentity("assistant-service", key, pubs), "profile-service",
+                                  f"127.0.0.1:{port}", pbg.ProfileStub)
+        r = await assistant.call("GetProfile", pb.GetProfileRequest(user_id=uid))
+        assert (r.language, r.district_code, r.state_code, sorted(r.crops)) == ("kn", "KA-KLR", "KA", ["ragi", "tomato"])
+        with pytest.raises(Exception, match="PLT_NOT_FOUND"):
+            await assistant.call("GetProfile", pb.GetProfileRequest(user_id=str(uuid.uuid4())))
+        with pytest.raises(RuntimeError, match="not in the call table"):  # only listed callers get a client
+            ServiceClient(ServiceIdentity("market-data-service", key, pubs), "profile-service",
+                          f"127.0.0.1:{port}", pbg.ProfileStub)
+    finally:
+        await server.stop(0)
+        await engine.dispose()

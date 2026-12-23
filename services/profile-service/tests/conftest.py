@@ -31,7 +31,7 @@ def client(db_url, keys):
     from app.main import build
     from app.settings import ProfileSettings
 
-    app = build(ProfileSettings(database_url=async_url(db_url), kafka_enabled=False, log_json=False))
+    app = build(ProfileSettings(database_url=async_url(db_url), kafka_enabled=False, log_json=False, grpc_port=None))
     app.state.redis = app.state.redis_rl = fakeredis.aioredis.FakeRedis()
     app.state.token_verifier = keys.verifier()
     with TestClient(app) as c:

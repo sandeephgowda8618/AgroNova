@@ -211,7 +211,7 @@ services:
     <<: *service
     build: {context: ../.., dockerfile: services/Dockerfile, args: {SERVICE: profile-service}}
     profiles: [core, all]
-    environment: {SERVICE: profile-service, PORT: "8103", AGN_SERVICE_NAME: profile-service,
+    environment: {SERVICE: profile-service, PORT: "8103", AGN_SERVICE_NAME: profile-service, AGN_GRPC_PORT: "9103",
                   AGN_DATABASE_URL: "postgresql+asyncpg://agn_profile_app:${AGN_DB_PASSWORD:-agn_dev}@postgres:5432/agn_profile"}
 
   media-service:

@@ -278,13 +278,21 @@ class ServiceClient:
         breaker = self._admit(method)
         fn = getattr(self.stub, method)
         retries = 0 if method in self.rule.non_idempotent else self.rule.retries
-        attempt, verdict = 0, False
+        attempt, verdict, moved = 0, False, False
         try:
             while True:
                 timeout = self._timeout(method, deadline_s)
                 try:
                     result = await fn(request, timeout=timeout, metadata=self.metadata())
                 except grpc.aio.AioRpcError as exc:
+                    if exc.code() == grpc.StatusCode.UNIMPLEMENTED and not moved:
+                        # RC-048: the callee serves this method (call table), so the channel reached another server:
+                        # after containers are recreated an old address can belong to a different one on the same
+                        # port. Resolve the name again and send once more; the request never ran.
+                        moved = True
+                        await self.reconnect()
+                        fn = getattr(self.stub, method)
+                        continue
                     self._record(breaker, exc)
                     verdict = True
                     final = exc.code() == grpc.StatusCode.DEADLINE_EXCEEDED and method in self.rule.final_deadline
@@ -317,6 +325,8 @@ class ServiceClient:
             breaker.success()
             verdict = True
         except grpc.aio.AioRpcError as exc:
+            if exc.code() == grpc.StatusCode.UNIMPLEMENTED:
+                await self.reconnect()  # as in _call; a stream is not resent, the next one goes to the right server
             self._record(breaker, exc)
             verdict = True
             raise to_agn_error(exc) from exc
