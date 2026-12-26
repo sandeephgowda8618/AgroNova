@@ -63,6 +63,8 @@ jobs:
         run: python tools/traceability.py --check
       - name: Migrations follow the expand/contract rules (AGN-DOC-21 §8)
         run: python tools/release.py lint-migrations
+      - name: Install every service (the OpenAPI export imports each app)
+        run: for d in services/*/; do pip install -q -e "$d"; done
       - name: Contract compatibility (AGN-DOC-21 §6, §7.1; NFR-PLT-MNT-003)
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}

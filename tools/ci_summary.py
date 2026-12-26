@@ -9,7 +9,8 @@ import xml.etree.ElementTree as ET  # nosec B405: reads the report this job just
 
 def summary(title: str, path: str) -> str:
     try:
-        root = ET.parse(path).getroot()  # nosec B314
+        # the JUnit report this job's own pytest just wrote, not outside input
+        root = ET.parse(path).getroot()  # nosec B314  # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse
     except (OSError, ET.ParseError):
         return f"### {title}\n\nNo test report: the job stopped before the tests ran.\n"
     suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
