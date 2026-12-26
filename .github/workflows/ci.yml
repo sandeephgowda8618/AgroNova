@@ -287,6 +287,7 @@ jobs:
           cp infrastructure/compose/.env.example infrastructure/compose/.env
           echo "AGN_COLLECTOR_CONFIG=collector-dev.yaml" >> infrastructure/compose/.env
           python tools/gen_secrets.py
+          sudo chown -R 10001:10001 secrets   # the images run as uid 10001 (services/Dockerfile); keys stay 0600
           $COMPOSE up -d --build --wait --wait-timeout 900
       - name: One real request per core service through the gateway
         run: python tools/smoke.py --wait 300
