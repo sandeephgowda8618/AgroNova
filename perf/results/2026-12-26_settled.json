@@ -1,0 +1,64 @@
+{
+  "label": "settled",
+  "at": "2026-12-26T08:57:10.826Z",
+  "commit": "f71f2de3a0c892a636624bb25df506a9d8a54175",
+  "notes": "same code as collector-fixed, started with the voice runtime idle (the collector-fixed run overlapped the start-up pre-recordings)",
+  "questions": 12,
+  "voice_questions": 2,
+  "metrics": {
+    "ask_first_text_ms": {
+      "med": 13746,
+      "p90": 34082.4,
+      "p95": 37100.7,
+      "max": 40119,
+      "min": 1813,
+      "count": 7
+    },
+    "ask_total_ms": {
+      "med": 21010,
+      "p90": 34133.4,
+      "p95": 37175.7,
+      "max": 40218,
+      "min": 1819,
+      "count": 7
+    },
+    "ask_search_ms": {
+      "med": 2524,
+      "p90": 3162.4,
+      "p95": 3375.7,
+      "max": 3589,
+      "min": 1003,
+      "count": 7
+    },
+    "ask_generate_ms": {
+      "med": 19007.5,
+      "p90": 32811.5,
+      "p95": 35609.75,
+      "max": 38408,
+      "min": 11994,
+      "count": 6
+    },
+    "ask_request_ms": {
+      "med": 21065.981,
+      "p90": 34248.7372,
+      "p95": 37306.1971,
+      "max": 40363.657,
+      "min": 1855.522,
+      "count": 7
+    },
+    "audio_first_part_ms": {
+      "med": 162,
+      "p90": 232.4,
+      "p95": 251.2,
+      "max": 270,
+      "min": 86,
+      "count": 5
+    },
+    "voice_transcription_ms": null
+  },
+  "outcomes": {
+    "answered": 5,
+    "refused": 2,
+    "failed": 7
+  }
+}

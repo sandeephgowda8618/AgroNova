@@ -1,0 +1,64 @@
+{
+  "label": "collector-fixed",
+  "at": "2026-12-26T08:51:17.088Z",
+  "commit": "f71f2de3a0c892a636624bb25df506a9d8a54175",
+  "notes": "as read-ahead-2, plus the OTel collector capped at 1 CPU and discarding traces while Tempo/Loki are off (it had been using ~11 CPUs)",
+  "questions": 12,
+  "voice_questions": 2,
+  "metrics": {
+    "ask_first_text_ms": {
+      "med": 13943,
+      "p90": 17192.8,
+      "p95": 18074.399999999998,
+      "max": 18956,
+      "min": 1217,
+      "count": 9
+    },
+    "ask_total_ms": {
+      "med": 20119,
+      "p90": 31867.800000000003,
+      "p95": 35957.399999999994,
+      "max": 40047,
+      "min": 1218,
+      "count": 9
+    },
+    "ask_search_ms": {
+      "med": 2561,
+      "p90": 3688.8,
+      "p95": 3780.4,
+      "max": 3872,
+      "min": 1206,
+      "count": 9
+    },
+    "ask_generate_ms": {
+      "med": 19027,
+      "p90": 30597.7,
+      "p95": 33631.85,
+      "max": 36666,
+      "min": 7099,
+      "count": 8
+    },
+    "ask_request_ms": {
+      "med": 20139.338,
+      "p90": 31930.489400000002,
+      "p95": 36032.5822,
+      "max": 40134.675,
+      "min": 1239.424,
+      "count": 9
+    },
+    "audio_first_part_ms": {
+      "med": 187,
+      "p90": 63789.5,
+      "p95": 67714.75,
+      "max": 71640,
+      "min": 89,
+      "count": 8
+    },
+    "voice_transcription_ms": null
+  },
+  "outcomes": {
+    "answered": 8,
+    "refused": 1,
+    "failed": 5
+  }
+}

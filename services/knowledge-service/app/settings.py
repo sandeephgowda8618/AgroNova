@@ -26,9 +26,9 @@ class KnowledgeSettings(ServiceSettings):
     # passage like "Irrigate the furrows … life irrigation on the 3rd day" otherwise never says what it is about.
     rerank_context: bool = True
     rerank_context_chars: int = 160
-    rerank_top: int = 20
+    rerank_top: int = 12  # RC-050: 20 before row passages and any-word keyword search (RC-049)
     row_name_score: float = 0.5  # RC-049: a table row naming the pest or disease asked about scores at least this
-    rerank_max_tokens: int = 512
+    rerank_max_tokens: int = 320  # RC-050: passages are ≤ 200 tokens since RC-049; 512 only padded the batch
     rerank_threads: int = 8  # RC-045: 5 full-length passages on MDL-03 take 1.17 s at 4 threads, 0.65 s at 8 (14-CPU VM)
     verify_min: int = 5
     dedupe_jaccard: float = 0.9

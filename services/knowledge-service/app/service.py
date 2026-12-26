@@ -298,6 +298,9 @@ class KnowledgeService:
             "d.crop_codes FROM chunks c JOIN documents d ON d.id = c.document_id WHERE c.id = ANY(:ids)"),
             {"ids": top})).all()}
         top = [cid for cid in top if cid in rows and not other_crop_section(rows[cid].section, list(crop_ids or []))]
+        if self.s.row_name_score:  # RC-050: rows naming what was asked are scored even when fusion ranked them low
+            named = [c for c in top if row_names_asked(q_en, rows[c].text, list(crop_ids or []))]
+            top = named + [c for c in top if c not in named]
         top = top[:self.s.rerank_top]
         # RC-014: each passage is scored with the query in its own language (q_en for English passages, q_orig for
         # passages in the user's language); cross-lingual pairs score far lower on MDL-03 and would fail the gate.
@@ -310,6 +313,9 @@ class KnowledgeService:
             with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.ranker, "version", "ranker"))):
                 first = await asyncio.to_thread(self.ranker.score, queries, [scored[c] for c in top])
             best = sorted(range(len(top)), key=lambda i: first[i], reverse=True)[:max(keep, self.s.verify_min)]
+            if self.s.row_name_score:  # a row naming what was asked always reaches MDL-03 (RC-050)
+                best += [i for i, c in enumerate(top) if i not in best
+                         and row_names_asked(q_en, rows[c].text, list(crop_ids or []))]
             top, queries = [top[i] for i in best], [queries[i] for i in best]
         with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.reranker, "version", "reranker"))):
             scores = await asyncio.to_thread(self.reranker.score, queries, [scored[c] for c in top])
