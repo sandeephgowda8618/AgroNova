@@ -40,6 +40,7 @@ class Deps:
 
 
 class S(TypedDict, total=False):
+    timings: dict  # RC-050: step milliseconds for the done event
     user_id: str
     question: str
     language: str  # en | hi | kn | te | ta
@@ -290,6 +291,12 @@ async def tool_diagnoses(state: S, config) -> S:
     return state
 
 
+def timing(state: S, key: str, t0: float) -> None:
+    """RC-050: milliseconds spent in a step, added up over retries, reported in the done event."""
+    t = state.setdefault("timings", {})
+    t[key] = t.get(key, 0) + int((time.perf_counter() - t0) * 1000)
+
+
 async def retrieve(state: S, config) -> S:
     """§4: multi-query hybrid search and rerank in knowledge-service; only passages over the gate go further."""
     d = deps(config)
@@ -298,6 +305,7 @@ async def retrieve(state: S, config) -> S:
     # RC-048: a question that names a crop is answered only from documents about that crop. Unfiltered, "seed rate
     # for wheat" was answered from the maize chapter's seed rate; with nothing for the crop the farmer is told so.
     named = rules.crops_named(q_en or state["question"]) if d.s.filter_named_crops else []
+    t0 = time.perf_counter()
     try:
         note(state, "knowledge.Search")
         passages, version = await d.clients.search(q_en or state["question"], q_orig, state["language"],
@@ -305,6 +313,8 @@ async def retrieve(state: S, config) -> S:
     except Unavailable:
         state["outcome"] = "FAILED"
         return state
+    finally:
+        timing(state, "search_ms", t0)
     state["index_version"] = version
     state["best"] = max((p["rerank_score"] for p in passages), default=0.0)
     crops = set((state.get("profile") or {}).get("crops") or [])
@@ -524,6 +534,7 @@ async def generate(state: S, config) -> S:
             await emit_sentence(d, state, kept)
         return True
 
+    t0 = time.perf_counter()
     try:
         note(state, "llm.Generate")
         async for tok in d.clients.generate(prompt(state, d, strict=state["attempts"] > 1), d.s.max_tokens,
@@ -546,6 +557,8 @@ async def generate(state: S, config) -> S:
             state["no_answer"] = True
     except Unavailable:
         state["llm_failed"] = True
+    finally:
+        timing(state, "generate_ms", t0)  # streaming and the sentence checks with it, summed over attempts
     return state
 
 

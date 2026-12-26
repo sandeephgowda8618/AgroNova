@@ -1,0 +1,71 @@
+{
+  "label": "baseline",
+  "at": "2026-12-26T06:00:27.142Z",
+  "commit": "2eb29fc08fc554c2a360b9cd5aa5e98e52f3871b",
+  "notes": "Qwen3.5-4B (RC-049); 350-token passages; 600-token passage budget; 192 answer tokens",
+  "questions": 12,
+  "voice_questions": 2,
+  "metrics": {
+    "ask_first_text_ms": {
+      "med": 15699,
+      "p90": 19456.800000000003,
+      "p95": 22612.399999999998,
+      "max": 25768,
+      "min": 3894,
+      "count": 9
+    },
+    "ask_total_ms": {
+      "med": 25339,
+      "p90": 38716,
+      "p95": 39370,
+      "max": 40024,
+      "min": 3897,
+      "count": 9
+    },
+    "ask_search_ms": {
+      "med": 3361,
+      "p90": 3789.4,
+      "p95": 3834.2,
+      "max": 3879,
+      "min": 2602,
+      "count": 9
+    },
+    "ask_generate_ms": {
+      "med": 23796,
+      "p90": 35349.5,
+      "p95": 35757.25,
+      "max": 36165,
+      "min": 12010,
+      "count": 8
+    },
+    "ask_request_ms": {
+      "med": 29115.797,
+      "p90": 38824.1758,
+      "p95": 39613.4474,
+      "max": 40402.719,
+      "min": 3945.671,
+      "count": 9
+    },
+    "audio_first_part_ms": {
+      "med": 71747.5,
+      "p90": 82702.5,
+      "p95": 88090.25,
+      "max": 93478,
+      "min": 621,
+      "count": 6
+    },
+    "voice_transcription_ms": {
+      "med": 6700.835499999999,
+      "p90": 7353.8270999999995,
+      "p95": 7435.45105,
+      "max": 7517.075,
+      "min": 5884.596,
+      "count": 2
+    }
+  },
+  "outcomes": {
+    "answered": 8,
+    "refused": 1,
+    "failed": 5
+  }
+}

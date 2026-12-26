@@ -88,6 +88,8 @@ for (const lang of ['en', 'kn'] as const) {
     test(`DLR: find the Kolar dealer on the map and list (${lang})`, async ({ page }) => {
       await signIn(page, farmer.mobile, lang)
       await page.goto('/dealers')
+      // near the browser's own position (Kolar, playwright.live.config.ts), not a location saved in the profile
+      await page.getByRole('button', { name: exact(tr(lang, 'dealers.useLocation', 'Use my current location')) }).click()
       const dealer = page.getByRole('link', { name: new RegExp(DEALER.shop.replace(/[()]/g, '\\$&')) }).last()
       await expect(dealer).toBeVisible()
       await expect(page.locator('.leaflet-container')).toBeVisible()
@@ -99,6 +101,7 @@ for (const lang of ['en', 'kn'] as const) {
     test(`MSG: farmer and dealer chat in real time (${lang})`, async ({ page, browser }) => {
       await signIn(page, farmer.mobile, lang)
       await page.goto('/dealers')
+      await page.getByRole('button', { name: exact(tr(lang, 'dealers.useLocation', 'Use my current location')) }).click()
       await page.getByRole('link', { name: /Sri Ganesh Agro Centre/ }).last().click()
       await page.getByRole('button', { name: tr(lang, 'dealers.startChat', 'Start a chat') }).click()
       await expect(page).toHaveURL(/\/chats\/[0-9a-f-]{36}/)

@@ -298,6 +298,48 @@ def test_table_rows_stay_whole_and_apart():  # RC-049
     lines = table_lines(rows)
     assert lines == ["Thrips | Apply carbofuran 3CG 33.3 kg/ha",
                      "Fall armyworm (FAW), | • Apply neem cake @ 250 kg/ha. • Treat seeds with thiamethoxam 30 FS @ 10 g/kg."]
-    chunks = split([Section("CROP PROTECTION", "\n".join(lines), "en")], lambda t: len(t.split()), minimum=1)
-    body = chunks[0].text.splitlines()
-    assert body == lines  # each row on its own line, never cut at the full stop inside a cell
+    chunks = split([Section("CROP PROTECTION", "Name of the Disease | Recommendations\n" + "\n".join(lines), "en")],
+                   lambda t: len(t.split()), minimum=1, row_minimum=5)
+    assert [c.text for c in chunks] == ["Name of the Disease | Recommendations", *lines]  # one passage per row
+
+
+def test_crop_headings_divide_a_chapter():  # RC-049
+    from app.text import sections
+    text = ("6. Bulb vegetables\n1. Onion - Small onion (Aggregatum) (Allium cepa var. aggregatum);\nAlliaceae\n"
+            "Spacing 45 x 10 cm.\nGarlic (Allium sativum) ; Alliaceae\nCloves are planted at 15 x 7.5 cm spacing.")
+    secs = sections(text, "en")
+    assert [s.path for s in secs] == [
+        "6. Bulb vegetables > 1. Onion - Small onion (Aggregatum) (Allium cepa var. aggregatum); Alliaceae",
+        "6. Bulb vegetables > Garlic (Allium sativum) ; Alliaceae"]
+
+
+def test_wrapped_lines_are_joined_and_rows_kept_apart():  # RC-049
+    from app.text import join_units
+    assert join_units(["Seeds @", "2.5 kg/ha.", "Thrips | Apply carbofuran", "Aphids | Spray dimethoate", "Then"]) == \
+        "Seeds @ 2.5 kg/ha.\nThrips | Apply carbofuran\nAphids | Spray dimethoate\nThen"
+
+
+def test_keyword_search_matches_any_meaningful_word():  # RC-049
+    from app.service import lexical_query
+    assert lexical_query("How do I control common rust in maize?") == "control | common | rust | maize"
+    assert lexical_query("ಮೆಕ್ಕೆಜೋಳ ತುಕ್ಕು?") == "ಮೆಕ್ಕೆಜೋಳ | ತುಕ್ಕು" and lexical_query("how do I?") == ""
+
+
+def test_a_row_naming_what_was_asked_is_recognised():  # RC-049
+    from app.service import row_names_asked
+    row = "Rust: Puccinia sorghi | CIB recommendation • Spray kresoxim-methyl 44.3% SC @ 1 ml/l of water"
+    assert row_names_asked("How do I control rust in maize?", row, ["maize"])
+    assert not row_names_asked("How do I control blast in rice?", row, ["rice"])
+    stalk = "Post Flowering Stalk rot: Macrophomina phaseolina | • Follow crop rotation"
+    assert not row_names_asked("How do I control rust in maize?", stalk, ["maize"])
+    assert not row_names_asked("How do I control diseases in maize?", stalk, ["maize"])  # generic words never count
+    assert not row_names_asked("maize rust", "Maize rust is common.\nSpray | x", ["maize"])  # not a single row
+
+
+def test_a_section_for_another_crop_is_left_out():  # RC-049
+    from app.service import other_crop_section
+    garlic = "6. Bulb vegetables > Garlic (Allium sativum) ; Alliaceae"
+    assert other_crop_section(garlic, ["onion"]) and not other_crop_section(garlic, ["garlic"])
+    assert not other_crop_section("6. Bulb vegetables > 2. Big onion or common onion (Allium cepa var. cepa); Alliaceae",
+                                  ["onion"])
+    assert not other_crop_section("8. WATER MANAGEMENT", ["wheat"]) and not other_crop_section(garlic, [])

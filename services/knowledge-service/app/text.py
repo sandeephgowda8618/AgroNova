@@ -19,6 +19,10 @@ HEADING = re.compile(r"^(\d+(\.\d+)*\.?\s+\S.{0,80}|[A-Z][A-Z0-9 ,&/()-]{3,80})$
 # RC-048: a numbered heading is a section number ("8.", "1.2", "1.1.1.") and then words; "60 kg for hybrids",
 # "4 4" and "0 | 100 | 25" are table cells and figures that became section names and citations.
 NUMBERED = re.compile(r"^([1-9]\d?\.(\d{1,2}\.)*\d{0,2}|[1-9]\d?(\.\d{1,2})+)\s+[A-Z(]")  # "0.1 per cent" is a figure
+# RC-049: a crop's own heading in the guides, "Big onion or common onion (Allium cepa var. cepa); Alliaceae" or
+# "4. Potato (Solanum tuberosum L.); Solanaceae". Its ";" made it look like a table line, and onion and garlic shared
+# one "Bulb vegetables" section, so search could not tell them apart.
+CROP_HEADING = re.compile(r"^.{2,90}\([A-Z][a-z]+ [a-z][^)]{0,60}\)\s*;\s*[A-Z][a-z]+aceae\.?$")
 TABLE_CHARS = re.compile(r"[|=@%:;]")
 
 
@@ -190,9 +194,14 @@ def sections(text: str, default_language: str) -> list[Section]:
             out.append(Section(" > ".join(path) or "", body, detect_language(body, default_language)))
         buf.clear()
 
+    text = re.sub(r";\s*\n\s*([A-Z][a-z]+aceae\.?)[ \t]*$", r"; \1", text, flags=re.M)  # a crop heading wrapped
     for ln in text.splitlines():
         s = ln.strip()
-        if is_heading(s):
+        if CROP_HEADING.match(s):  # under the chapter heading, in place of any earlier crop
+            flush()
+            keep = path[:1] if path and not CROP_HEADING.match(path[0]) else []
+            path[:] = keep + [s]
+        elif is_heading(s):
             flush()
             depth = len(s.split()[0].rstrip(".").split(".")) if s[0].isdigit() else 1
             path[:] = path[:depth - 1] + [s]
@@ -202,8 +211,18 @@ def sections(text: str, default_language: str) -> list[Section]:
     return out
 
 
+def join_units(units: list[str]) -> str:
+    """Text joined with spaces (the PDF's wrapped lines become sentences again); each table row on its own line."""
+    out, out_row = "", False
+    for u in units:
+        row = " | " in u
+        out += ("\n" if out and (row or out_row) else " " if out else "") + u
+        out_row = row
+    return out.strip()
+
+
 def split(secs: list[Section], count_tokens: Callable[[str], int], target: int = 350, overlap: int = 50,
-          minimum: int = 50, maximum: int = 512) -> list[Chunk]:
+          minimum: int = 50, maximum: int = 512, row_minimum: int = 12) -> list[Chunk]:
     """Sentence-packed chunks of ~target tokens with ~overlap tokens carried over; never above maximum."""
     chunks: list[Chunk] = []
     for sec in secs:
@@ -216,7 +235,7 @@ def split(secs: list[Section], count_tokens: Callable[[str], int], target: int =
 
         def emit(sec: Section = sec) -> None:
             nonlocal cur, size, fresh
-            body = "\n".join(s for s, _ in cur).strip()  # lines kept: table rows stay apart (RC-049)
+            body = join_units([s for s, _ in cur])
             if body:
                 n = count_tokens(body)
                 if n >= minimum or not chunks or chunks[-1].section != sec.path:
@@ -245,6 +264,14 @@ def split(secs: list[Section], count_tokens: Callable[[str], int], target: int =
                     fresh += 1
                     if size >= target:
                         emit()
+                continue
+            if " | " in sent and n >= row_minimum:
+                # RC-049: a table row is one recommendation (a pest or disease and what to do); as its own passage it
+                # is found by its name, where among other rows its score was diluted (maize rust 0.14-0.34)
+                if fresh:
+                    emit()
+                chunks.append(Chunk(len(chunks), sec.path, sec.language, sent, n))
+                cur, size, fresh = [], 0, 0
                 continue
             if size + n > target and cur:
                 emit()

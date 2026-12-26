@@ -78,6 +78,11 @@ Integration tests use a real PostgreSQL with PostGIS and pgvector (`AGN_TEST_PG`
 `postgresql://localhost:5434/postgres`). Without Docker, `tools/dev-pg.sh start` runs one from Homebrew
 (`brew install postgresql@18 postgis pgvector`).
 
+## Measured latency
+
+<!-- perf:start -->
+<!-- perf:end -->
+
 ## Status
 | Phase | Scope | State |
 |---|---|---|

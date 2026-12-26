@@ -35,8 +35,8 @@ class AssistantSettings(ServiceSettings):
     # RC-045: official passages run to ~350 tokens, so four filled the prompt to ~1,700 tokens (~6 s to first token at
     # the runtime's ~290 prompt tokens/s, past §6.1's 5 s). Each passage is now focused on the question (graph.py
     # focus_passage) to ~150 tokens, keeping the prompt near 900 tokens (~3 s).
-    passage_tokens: int = 600
-    passage_max_tokens: int = 150
+    passage_tokens: int = 800  # RC-049: passages are now 200-token units, each focused on one subject
+    passage_max_tokens: int = 200
     max_passages: int = 4
     search_top_k: int = 6  # MDL-03 re-scores this many (it was 10); at most max_passages are used
     rate_per_hour: int = 30  # BR-AST-006
@@ -46,5 +46,5 @@ class AssistantSettings(ServiceSettings):
     inherit_citations: bool = True  # RC-048: an uncited sentence takes the next citation, then is verified as usual
     inherit_max: int = 3
     filter_named_crops: bool = True  # RC-048: search only the documents of the crops a question names
-    max_tokens: int = 192  # RC-037: answers are 2-4 cited sentences; 400 only lengthened the slowest turns
+    max_tokens: int = 256  # RC-037: 2-4 cited sentences (192); RC-049: 256, the 4B lists stages and doses in full
     temperature: float = 0.2

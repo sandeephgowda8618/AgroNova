@@ -31,7 +31,12 @@ PASSWORD = "Krishi-e2e-test-2026"
 # E2E accounts: one per journey language (AGN-DOC-22 §5: English plus one other language)
 FARMERS = [{"mobile": "+919800000001", "display_name": "Ravi Kumar", "language": "en"},
            {"mobile": "+919800000002", "display_name": "Lakshmi Devi", "language": "kn"},
-           {"mobile": "+919800000003", "display_name": "Suresh Yadav", "language": "hi"}]  # voice journey (hi speech)
+           {"mobile": "+919800000003", "display_name": "Suresh Yadav", "language": "hi"},  # voice journey (hi speech)
+           # RC-050: tests/load/bench.js only, so a benchmark never meets the hourly question limit (30) left used
+           # by journeys or manual testing on the accounts above
+           {"mobile": "+919800000011", "display_name": "Bench English", "language": "en"},
+           {"mobile": "+919800000012", "display_name": "Bench Kannada", "language": "kn"},
+           {"mobile": "+919800000013", "display_name": "Bench Hindi", "language": "hi"}]
 LABEL = "AgroNova synthetic test corpus. Written to exercise the platform; it is not agronomic advice."
 PUBLISHER = "AgroNova test corpus"
 DOCUMENTS = [

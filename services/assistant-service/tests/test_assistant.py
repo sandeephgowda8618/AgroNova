@@ -599,3 +599,15 @@ def test_an_abbreviation_does_not_end_a_sentence():  # RC-049
     from app import rules
     done, rest = rules.complete_sentences("You need 800 sq.m. of nursery area for one hectare [2]. The next")
     assert done == ["You need 800 sq.m. of nursery area for one hectare [2]."] and rest == "The next"
+
+
+def test_the_done_event_reports_step_timings(client, keys):  # RC-050: read by tests/load/bench.js
+    f = fake(client)
+    f.passages = [passage("Rust: spray kresoxim-methyl 44.3% SC @ 1 ml/l of water.", "Maize guide", 0.9,
+                          crops=["maize"])]
+    f.drafts = ["Spray kresoxim-methyl 44.3% SC @ 1 ml/l of water [1]."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control rust in maize?")
+    t = [e[1] for e in ev if e[0] == "done"][0]["timings"]
+    assert {"first_text_ms", "total_ms", "search_ms", "generate_ms"} <= set(t)
+    assert 0 <= t["first_text_ms"] <= t["total_ms"] and t["search_ms"] <= t["total_ms"]

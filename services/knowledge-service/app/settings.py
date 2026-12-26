@@ -10,8 +10,8 @@ class KnowledgeSettings(ServiceSettings):
     ranker_model: str = "mmarco-mminilm-l12"  # RC-014 first stage: orders the candidates, ~7× faster than MDL-03
     media_grpc_target: str = "media-service:9115"
     # AGN-DOC-14 §3–4
-    chunk_tokens: int = 350
-    chunk_overlap: int = 50
+    chunk_tokens: int = 200  # RC-049: was 350; a passage mixing seed rate, sowing and spacing scored low for each
+    chunk_overlap: int = 40
     chunk_min: int = 50
     chunk_max: int = 512
     candidates: int = 50
@@ -27,6 +27,7 @@ class KnowledgeSettings(ServiceSettings):
     rerank_context: bool = True
     rerank_context_chars: int = 160
     rerank_top: int = 20
+    row_name_score: float = 0.5  # RC-049: a table row naming the pest or disease asked about scores at least this
     rerank_max_tokens: int = 512
     rerank_threads: int = 8  # RC-045: 5 full-length passages on MDL-03 take 1.17 s at 4 threads, 0.65 s at 8 (14-CPU VM)
     verify_min: int = 5

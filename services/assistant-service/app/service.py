@@ -174,12 +174,15 @@ class AssistantService:
         turn_id = uuid.uuid4()
 
         first = True
+        first_ms: int | None = None
 
         async def emit(event: str, data: dict) -> None:
-            nonlocal first
-            if event == "token" and first:
+            nonlocal first, first_ms
+            if event in ("token", "fallback") and first:  # the first words the farmer sees, answer or fallback
                 first = False
-                metrics.ASSISTANT_FIRST_TOKEN.labels(req["language"]).observe(time.perf_counter() - t0)
+                first_ms = int((time.perf_counter() - t0) * 1000)
+                if event == "token":
+                    metrics.ASSISTANT_FIRST_TOKEN.labels(req["language"]).observe(time.perf_counter() - t0)
             await queue.put((event, data))
 
         try:
@@ -206,7 +209,10 @@ class AssistantService:
                 metrics.ASSISTANT_ANSWER.labels(req["language"]).observe(time.perf_counter() - t0)
                 await emit("done", {"turn_id": str(turn_id), "model_version": model_version,
                                     "citations_count": len(state.get("citations") or []), "outcome": state["outcome"].lower(),
-                                    "audio_url": f"/api/v1/assistant/turns/{turn_id}/audio"})
+                                    "audio_url": f"/api/v1/assistant/turns/{turn_id}/audio",
+                                    # RC-050: measured here, where the stream is written, for tests/load/bench.js
+                                    "timings": {"first_text_ms": first_ms, "total_ms": latency,
+                                                **(state.get("timings") or {})}})
                 answer = " ".join(state.get("answer") or [])
                 # asked by voice: likely listened to (FR-VOX-004); a fast voice: cheap enough for every answer (RC-047)
                 if answer and (req.get("input_mode") == "VOICE"

@@ -51,6 +51,49 @@ def vec(v: np.ndarray) -> str:
     return "[" + ",".join(f"{x:.6f}" for x in v.tolist()) + "]"
 
 
+STOPWORDS = frozenset(
+    "a an and are as at be by can do does for from how i in is it my of on or should the to what when where which "
+    "who why will with you your me we our give get use much many any some this that".split())
+
+
+def lexical_query(q: str) -> str:
+    """RC-049: any meaningful word of the question, for to_tsquery. plainto_tsquery joined every word with AND, so a
+    passage had to contain "how", "do" and "control" as well: the maize rust row ("Rust: Puccinia sorghi … spray
+    kresoxim-methyl") never matched, and the keyword list contributed almost nothing to the fusion."""
+    return " | ".join(w for w in words_of(q) if len(w) > 1 and w not in STOPWORDS)
+
+
+def words_of(q: str) -> list[str]:
+    """Lower-case words in any script, split at spaces and punctuation (Kannada vowel signs are not \\w)."""
+    return list(dict.fromkeys(re.findall(r"[^\s.,;:!?\"'()\[\]{}|&<>*\\/=+@#%^~`-]+", q.lower())))
+
+
+GENERIC = STOPWORDS | frozenset(
+    "control manage management treat treatment disease diseases pest pests insect insects spray apply prevent cure "
+    "recommended dose dosage best crop crops plant plants field remedy medicine".split())
+
+
+CROP_PART = re.compile(r"[^>]*\([A-Z][a-z]+ [a-z][^)]*\)\s*;\s*[A-Z][a-z]+aceae")
+
+
+def other_crop_section(section: str, crops: list[str]) -> bool:
+    """RC-049: the passage sits under a crop heading ("Garlic (Allium sativum); Alliaceae") that names none of the
+    crops asked about. The onion chapter holds garlic too, and "onion spacing" was answered with garlic cloves."""
+    m = CROP_PART.search(section or "")
+    return bool(crops) and m is not None and not any(c.lower() in m.group(0).lower() for c in crops)
+
+
+def row_names_asked(question: str, passage: str, crops: list[str]) -> bool:
+    """RC-049: a table row whose first cell (the pest or disease) names the specific thing asked about. MDL-03 scored
+    "Rust: Puccinia sorghi | spray kresoxim-methyl …" 0.07-0.12 for "How do I control rust in maize?" (fp32 alike),
+    under the gate, because the guide's row is terse. Generic words and crop names never count."""
+    if " | " not in passage or "\n" in passage.strip():
+        return False
+    name = set(words_of(passage.split(" | ", 1)[0]))
+    asked = {w for w in words_of(question) if len(w) >= 4 and w not in GENERIC and w not in crops}
+    return bool(name & asked)
+
+
 class KnowledgeService:
     def __init__(self, settings: KnowledgeSettings, embedder: Embedder, reranker: Reranker,
                  fetch_media: MediaFetcher | None = None, ranker: Reranker | None = None) -> None:
@@ -238,10 +281,11 @@ class KnowledgeService:
             lists.append(list((await session.execute(text(
                 f"SELECT c.id FROM chunks c JOIN documents d ON d.id = c.document_id WHERE c.index_version_id = :v "
                 f"AND {cond} ORDER BY c.embedding <=> CAST(:e AS vector) LIMIT :n"), {**params, "e": vec(v)})).scalars()))
-        lists.append(list((await session.execute(text(  # Q-AST-006 with q_en
-            f"SELECT c.id FROM chunks c JOIN documents d ON d.id = c.document_id, plainto_tsquery('simple', :q) query "
-            f"WHERE c.tsv @@ query AND c.index_version_id = :v AND {cond} ORDER BY ts_rank_cd(c.tsv, query) DESC "
-            f"LIMIT :n"), {**params, "q": q_en})).scalars()))
+        if terms := lexical_query(q_en):  # Q-AST-006 with q_en
+            lists.append(list((await session.execute(text(
+                f"SELECT c.id FROM chunks c JOIN documents d ON d.id = c.document_id, to_tsquery('simple', :q) query "
+                f"WHERE c.tsv @@ query AND c.index_version_id = :v AND {cond} ORDER BY ts_rank_cd(c.tsv, query) DESC "
+                f"LIMIT :n"), {**params, "q": terms})).scalars()))
         fused: dict[uuid.UUID, float] = {}
         for ranked in lists:  # reciprocal rank fusion, k = 60 (Q-AST-007 pattern over three lists)
             for r, cid in enumerate(ranked, start=1):
@@ -253,7 +297,8 @@ class KnowledgeService:
             "SELECT c.id, c.document_id, c.text, c.section, lower(c.language::text) AS language, d.title, d.publisher, "
             "d.crop_codes FROM chunks c JOIN documents d ON d.id = c.document_id WHERE c.id = ANY(:ids)"),
             {"ids": top})).all()}
-        top = [cid for cid in top if cid in rows][:self.s.rerank_top]
+        top = [cid for cid in top if cid in rows and not other_crop_section(rows[cid].section, list(crop_ids or []))]
+        top = top[:self.s.rerank_top]
         # RC-014: each passage is scored with the query in its own language (q_en for English passages, q_orig for
         # passages in the user's language); cross-lingual pairs score far lower on MDL-03 and would fail the gate.
         queries = [q_orig if rows[c].language == language else q_en for c in top]
@@ -268,6 +313,9 @@ class KnowledgeService:
             top, queries = [top[i] for i in best], [queries[i] for i in best]
         with metrics.model_call(SERVICE, *metrics.split_model(getattr(self.reranker, "version", "reranker"))):
             scores = await asyncio.to_thread(self.reranker.score, queries, [scored[c] for c in top])
+        floor = self.s.row_name_score
+        scores = [max(sc, floor) if floor and row_names_asked(q_en, rows[c].text, list(crop_ids or [])) else sc
+                  for c, sc in zip(top, scores, strict=True)]
         order = sorted(zip(top, scores, strict=True), key=lambda x: x[1], reverse=True)[:keep]
         return {"index_version": await self.version_number(session, vid), "passages": [
             {"chunk_id": str(cid), "document_id": str(rows[cid].document_id), "text": rows[cid].text,
