@@ -1,9 +1,9 @@
 // Latency benchmark for the Ask page (RC-050). One farmer at a time asks a fixed set of questions, so each run
-// measures the same work and runs can be compared: tools/perf_report.py turns the stored results into the README
+// measures the same work and runs can be compared: tools/perf_report.py turns the stored results into perf/README.md
 // table. Unlike the TS-07 load scripts (fixed load, pass/fail against AGN-DOC-22 §8), this one records numbers.
 //
 //   k6 run -e LABEL=baseline tests/load/bench.js        # writes perf/results/<UTC date>_<LABEL>.json
-//   python tools/perf_report.py                          # rebuilds the README table from every stored run
+//   python tools/perf_report.py                          # rebuilds the perf/README.md table from every stored run
 //
 // k6 reads a streamed (SSE) answer only when it is complete, so the times inside one answer (first words on screen,
 // search, generation) come from the `timings` the assistant puts in its done event; k6 measures the whole request.

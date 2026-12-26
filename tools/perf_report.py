@@ -1,10 +1,10 @@
-"""Rebuild the README's latency table from the benchmark runs in perf/results (RC-050).
+"""Rebuild the latency table in perf/README.md from the benchmark runs in perf/results (RC-050).
 
 Each run is one JSON file written by tests/load/bench.js. The table shows every run in time order, so an optimisation
 appears as a new column beside the run before it, measured on the same questions. Run after each benchmark:
 
-    python tools/perf_report.py            # rewrites the block between the perf markers in README.md
-    python tools/perf_report.py --check    # exits 1 if README.md is out of date
+    python tools/perf_report.py            # rewrites the block between the perf markers in perf/README.md
+    python tools/perf_report.py --check    # exits 1 if perf/README.md is out of date
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "perf" / "results"
-README = ROOT / "README.md"
+README = ROOT / "perf" / "README.md"
 START, END = "<!-- perf:start -->", "<!-- perf:end -->"
 
 # metric, what it is, design target (AGN-DOC-22 §8, AGN-DOC-15 §8), target in ms for p95
@@ -85,17 +85,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
-    text = README.read_text()
+    text = README.read_text() if README.exists() else "# Latency benchmark runs\n"
     new_block = block(runs())
     if START in text and END in text:
         a, b = text.index(START), text.index(END) + len(END)
         new = text[:a] + new_block + text[b:]
     else:
-        new = text.rstrip() + "\n\n## Measured latency\n\n" + new_block + "\n"
+        new = text.rstrip() + "\n\n" + new_block + "\n"
     if args.check:
         return 0 if new == text else 1
     README.write_text(new)
-    print(f"README.md: {len(runs())} run(s)")
+    print(f"perf/README.md: {len(runs())} run(s)")
     return 0
 
 
