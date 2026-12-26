@@ -612,3 +612,19 @@ async def test_translation_runs_one_generate_at_a_time(tmp_path):  # RC-048
     mt.slots = {"en-indic": Slot(), "indic-en": Slot()}
     await asyncio.gather(*(mt.translate([f"s{i}"], "en", "kn") for i in range(4)))
     assert state["most"] == 1  # concurrent requests wait their turn instead of sharing the model
+
+
+async def test_read_ahead_stops_a_few_parts_ahead():  # RC-050: an answer nobody listens to is not rendered whole
+    import asyncio
+
+    from app.textproc import speech_chunks
+    tts = FakeTTS()
+    s = service(tts=tts)
+    s.s.tts_read_ahead_parts = 2
+    text = " ".join(f"Step {i}: water the beds in the early morning before the sun is high." for i in range(8))
+    chunks = speech_chunks(text)
+    assert len(chunks) > 4
+    await s.synthesize(text, "en", part=0)
+    for _ in range(100):
+        await asyncio.sleep(0.01)
+    assert len(tts.calls) == 3  # the part asked for and the next two, not all of them

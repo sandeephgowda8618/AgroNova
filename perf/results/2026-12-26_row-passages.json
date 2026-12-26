@@ -1,0 +1,64 @@
+{
+  "label": "row-passages",
+  "at": "2026-12-26T06:22:27.006Z",
+  "commit": "fb990fd117e11031fd455f8df6fc321a21de301e",
+  "notes": "200-token passages, one per table row; any-word keyword search; row-name match; crop sections; 800-token passage budget, 256 answer tokens",
+  "questions": 12,
+  "voice_questions": 2,
+  "metrics": {
+    "ask_first_text_ms": {
+      "med": 11255.5,
+      "p90": 17723.5,
+      "p95": 18700.75,
+      "max": 19678,
+      "min": 1831,
+      "count": 6
+    },
+    "ask_total_ms": {
+      "med": 15390.5,
+      "p90": 32669,
+      "p95": 36380.5,
+      "max": 40092,
+      "min": 1831,
+      "count": 6
+    },
+    "ask_search_ms": {
+      "med": 2018.5,
+      "p90": 2501,
+      "p95": 2637,
+      "max": 2773,
+      "min": 1286,
+      "count": 6
+    },
+    "ask_generate_ms": {
+      "med": 17546,
+      "p90": 32062.4,
+      "p95": 35084.2,
+      "max": 38106,
+      "min": 7671,
+      "count": 5
+    },
+    "ask_request_ms": {
+      "med": 15429.0635,
+      "p90": 32738.035,
+      "p95": 36458.123499999994,
+      "max": 40178.212,
+      "min": 1880.386,
+      "count": 6
+    },
+    "audio_first_part_ms": {
+      "med": 38228,
+      "p90": 70801.2,
+      "p95": 77576.09999999999,
+      "max": 84351,
+      "min": 727,
+      "count": 4
+    },
+    "voice_transcription_ms": null
+  },
+  "outcomes": {
+    "answered": 5,
+    "refused": 1,
+    "failed": 8
+  }
+}

@@ -16,6 +16,7 @@ class SpeechSettings(ServiceSettings):
     langid_min_probability: float = 0.80  # vox.langid.min_probability (BR-VOX-003)
     tts_idle_unload_s: int = 600  # vox.tts.idle_unload_s
     tts_bitrate: str = "24k"  # vox.tts.bitrate
+    tts_read_ahead_parts: int = 2  # RC-050: parts rendered ahead of the one asked for (was the whole rest)
     cache_ttl_s: int = 30 * 24 * 3600  # agn:speech:tr / agn:speech:tts, 30 days (AGN-DOC-11)
     glossary_keep_terms: bool = True  # RC-048: Indic→en adds the approved English term the translation lost
     tm_ttl_s: int = 180 * 24 * 3600  # agn:speech:tm phrase memory, 180 days; keyed by model and glossary version (RC-040)

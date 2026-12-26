@@ -278,8 +278,11 @@ class SpeechService:
         if not 0 <= part < len(chunks):
             raise AgnError("PLT_VALIDATION_FAILED", details=[{"field": "part", "reason": "OUT_OF_RANGE"}])
         out = await self._recording([chunks[part]], language, voice)
-        if part + 1 < len(chunks):  # read-ahead: the rest of the text, chunk after chunk, while this one plays
-            self._read_ahead(chunks[part + 1:], language, voice)
+        if part + 1 < len(chunks):  # read-ahead: the next chunks, one after another, while this one plays
+            # RC-050: the next few only. The player asks for each part as it plays, which reads further ahead; an
+            # answer nobody listens to past its start no longer keeps the slow English voice busy for minutes, which
+            # slowed knowledge search on the shared cores past its deadline
+            self._read_ahead(chunks[part + 1:part + 1 + self.s.tts_read_ahead_parts], language, voice)
         return {**out, "part": part, "parts": len(chunks), "text": chunks[part],
                 "audio_url": await self._signed(out["media_id"])}
 
