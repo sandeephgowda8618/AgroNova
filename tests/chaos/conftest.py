@@ -37,6 +37,9 @@ QUESTION = "How do I manage early blight on tomato leaves?"  # answered from the
 
 
 def pytest_collection_modifyitems(config, items):
+    # this hook sees every collected test, not only this folder's: mark the failure-injection suite alone
+    here = pathlib.Path(__file__).parent
+    items = [i for i in items if here in pathlib.Path(str(i.fspath)).parents]
     if os.environ.get("AGN_INFRA") != "1":
         skip = pytest.mark.skip(reason="needs the running stack: set AGN_INFRA=1 (see tests/chaos/conftest.py)")
         for item in items:

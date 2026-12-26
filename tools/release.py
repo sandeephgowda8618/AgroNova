@@ -4,6 +4,12 @@
   python tools/release.py compat --base <ref>      no breaking event, gRPC or REST change since <ref> (§7.1)
   python tools/release.py lint-migrations          ML-01 … ML-07 on every revision after the initial schema (§8)
   python tools/release.py plan                     next version of every component from its commits (§4)
+  python tools/release.py prepare                  apply the plan: set versions, prepend each CHANGELOG.md (§4, §10.1)
+  python tools/release.py manifest --platform YYYY.MM.N [--images images.json] [--out FILE]
+                                                   platform manifest (§10.2): versions, images, schema heads, contracts
+  python tools/release.py check-manifest FILE      every consumed event version is still produced (§10.2)
+  python tools/release.py untagged                 JSON list of components whose version has no tag yet (§10.1)
+  python tools/release.py notes <component>        the latest CHANGELOG.md entry of a component (release notes)
 
 Exit status 1 on any finding, so each subcommand can be a CI gate.
 """
@@ -30,7 +36,7 @@ LIBS = sorted(p.name for p in (ROOT / "libs").iterdir() if p.is_dir() and not p.
 # Scope: a service short name (market-data, disease …) or a library (§3); the other top-level areas of the §3
 # layout are accepted for changes that belong to no single service.
 SCOPES = ({s.removesuffix("-service") for s in SERVICES} | {lib.replace("_", "-") for lib in LIBS}
-          | {"frontend", "contracts", "ml", "infrastructure", "tools", "docs", "deps"})
+          | {"frontend", "contracts", "ml", "infrastructure", "tools", "docs", "deps", "release", "ci"})
 COMPONENTS = {**{s: [f"services/{s}/", "libs/"] for s in SERVICES}, "frontend": ["frontend/"]}
 
 
@@ -373,6 +379,110 @@ def lint_all() -> list[str]:
     return out
 
 
+def component_dir(comp: str) -> pathlib.Path:
+    return ROOT / ("frontend" if comp == "frontend" else f"services/{comp}")
+
+
+def set_version(comp: str, version: str) -> None:
+    """Write the version where the component's own tooling reads it (pyproject.toml or package.json + lock)."""
+    d = component_dir(comp)
+    if comp == "frontend":
+        for name in ("package.json", "package-lock.json"):
+            f = d / name
+            data = json.loads(f.read_text())
+            data["version"] = version
+            if name == "package-lock.json" and "" in data.get("packages", {}):
+                data["packages"][""]["version"] = version
+            f.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        return
+    f = d / "pyproject.toml"
+    f.write_text(re.sub(r'(?m)^version = "[^"]*"', f'version = "{version}"', f.read_text(), count=1))
+
+
+def prepare(date: str) -> list[str]:
+    """Apply the release plan: bump each releasable component and prepend its changelog entry. Tags and GitHub
+    Releases are made by the release workflow once this lands on main (§10.1)."""
+    done = []
+    for comp, entry in release_plan().items():
+        if entry["next"] == entry["current"]:
+            continue
+        set_version(comp, entry["next"])
+        log = component_dir(comp) / "CHANGELOG.md"
+        old = log.read_text().split("\n", 2)[2] if log.exists() else ""
+        log.write_text(f"# Changelog\n\n{changelog(comp, entry, date)}\n\n{old}".rstrip() + "\n")
+        done.append(f"{comp} {entry['current'] or '-'} → {entry['next']}")
+    return done
+
+
+def schema_heads() -> dict[str, str]:
+    """Alembic head per service: the revision no other revision names as its parent (§8)."""
+    heads = {}
+    for svc in SERVICES:
+        revs, parents = set(), set()
+        for f in (ROOT / "services" / svc / "migrations" / "versions").glob("*.py"):
+            src = f.read_text()
+            if m := re.search(r'(?m)^revision(?:: str)? = ["\']([^"\']+)', src):
+                revs.add(m[1])
+            if m := re.search(r"(?m)^down_revision.*$", src):
+                parents |= set(re.findall(r'["\']([^"\']+)["\']', m[0]))
+        if head := sorted(revs - parents):
+            heads[svc] = head[-1]
+    return heads
+
+
+def platform_manifest(version: str, images: dict[str, str] | None = None) -> dict[str, Any]:
+    """§10.2: one tested combination of component versions, image digests, schema heads, contracts and models."""
+    import yaml  # a dev dependency; the other subcommands need only the standard library
+
+    if not re.fullmatch(r"20\d\d\.(0[1-9]|1[0-2])\.\d+", version):
+        raise SystemExit(f"platform version must be YYYY.MM.N, got {version}")
+    reg = json.loads((ROOT / "contracts/services.json").read_text())
+    svc_id = {v["name"]: k for k, v in reg.items()}
+    topics = json.loads((ROOT / "infrastructure/kafka/topics.json").read_text())
+    components = {}
+    for comp in COMPONENTS:
+        ver = current_version(comp)
+        components[comp] = {"version": ver, "tag": f"{comp}/v{ver}", "image": (images or {}).get(comp)}
+    events = {comp: {"produces": sorted(t["name"] for t in topics if t["producer"] in (svc_id.get(comp), "all")),
+                     "consumes": sorted(t["name"] for t in topics
+                                        if any(g.split(".")[0] == comp for g in t["consumer_groups"]))}
+              for comp in SERVICES}
+    models = [{"id": m["id"], "version": m["version"], "repo": m["repo"], "revision": m["revision"],
+               "licence": m["licence"], "service": m["service"]}
+              for m in yaml.safe_load((ROOT / "ml/models.yaml").read_text())["models"]]
+    models.append({"id": "leaf-classifier", "version": "1.0.0", "repo": "trained in this repository (ml/disease)",
+                   "revision": "ml/disease/train.py", "licence": "Apache-2.0 base; PlantVillage CC-BY-SA-3.0 data",
+                   "service": "disease-service"})
+    grpc = sorted({p for f in (ROOT / "contracts/proto").rglob("*.proto")
+                   for p in re.findall(r"(?m)^package ([\w.]+);", f.read_text())})
+    return {"platform": version, "commit": git("rev-parse", "HEAD").strip(), "components": components,
+            "schema_heads": schema_heads(), "rest": "/api/v1", "grpc": grpc, "events": events, "models": models}
+
+
+def current_version(comp: str) -> str:
+    d = component_dir(comp)
+    if comp == "frontend":
+        return json.loads((d / "package.json").read_text())["version"]
+    return re.search(r'(?m)^version = "([^"]+)"', (d / "pyproject.toml").read_text())[1]
+
+
+def untagged() -> list[dict[str, str]]:
+    tags = set(git("tag", "--list").split())
+    return [{"component": c, "version": v, "tag": f"{c}/v{v}"} for c in COMPONENTS
+            if f"{c}/v{(v := current_version(c))}" not in tags]
+
+
+def notes(comp: str) -> str:
+    text = (component_dir(comp) / "CHANGELOG.md").read_text()
+    return text.split("\n## ")[1].split("\n", 1)[1].strip() if "\n## " in text else ""
+
+
+def check_manifest(manifest: dict[str, Any]) -> list[str]:
+    produced = {e for c in manifest["events"].values() for e in c["produces"]}
+    return [f"{comp} consumes {e}, which no component produces" for comp, c in manifest["events"].items()
+            for e in c["consumes"] if e not in produced]
+
+
 # ---------------------------------------------------------------- command line
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
@@ -401,6 +511,28 @@ def main(argv: list[str]) -> int:
             print(f"{comp:28} {e['current'] or '-':>8} → {e['next']:8} ({e['bump'] or 'no release'}, "
                   f"{len(e['commits'])} conventional commits)")
         return 0
+    if cmd == "prepare":
+        import datetime
+        print("\n".join(prepare(datetime.date.today().isoformat())) or "nothing to release")
+        return 0
+    if cmd == "manifest" and "--platform" in argv:
+        images = json.loads(pathlib.Path(argv[argv.index("--images") + 1]).read_text()) if "--images" in argv else None
+        text = json.dumps(platform_manifest(argv[argv.index("--platform") + 1], images), indent=2) + "\n"
+        if "--out" in argv:
+            pathlib.Path(argv[argv.index("--out") + 1]).write_text(text)
+        else:
+            print(text, end="")
+        return 0
+    if cmd == "untagged":
+        print(json.dumps(untagged()))
+        return 0
+    if cmd == "notes" and len(argv) == 2:
+        print(notes(argv[1]))
+        return 0
+    if cmd == "check-manifest" and len(argv) == 2:
+        problems = check_manifest(json.loads(pathlib.Path(argv[1]).read_text()))
+        print("\n".join(problems) or "manifest: every consumed event version is produced")
+        return 1 if problems else 0
     print(__doc__)
     return 2
 

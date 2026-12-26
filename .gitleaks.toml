@@ -14,3 +14,9 @@ regexes = ['''^\s*"[^"]+":\s*"[0-9a-f]{64}",?\s*$''']
 description = "Type annotation, not a key"
 regexTarget = "line"
 regexes = ['''^\s*private_key:\s*Ed25519PrivateKey\s*$''']
+
+[[allowlists]]
+description = "Password of the synthetic accounts the failure-injection suite registers on a local stack"
+paths = ['''^tests/chaos/conftest\.py$''']
+regexTarget = "line"
+regexes = ['''^PASSWORD = "Krishi-chaos-test-2026"$''']

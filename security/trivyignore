@@ -2,3 +2,17 @@
 # DS-0002 infrastructure/postgres/Dockerfile: the upstream postgis entrypoint starts as root only to prepare the data
 # directory, then runs the server as the postgres user (gosu).
 DS-0002
+
+# Reviewed 2026-12-26 (RC-051), time-limited: CI fails again after the expiry date until the upgrade is done.
+# transformers 4.x: loading untrusted models or remote code, the `transformers serve` command, and request-supplied file
+# paths. AgroNova loads only local model files pinned by revision; every file's SHA-256 is verified and unlisted files
+# are refused before trust_remote_code imports anything (agn_common.model_integrity, engines.verified); `serve` is never
+# run and no file path comes from a request. Upgrading to 5.x waits on the speech runtime's pins (RC-019).
+CVE-2026-145808 exp:2027-03-31
+CVE-2026-4372 exp:2027-03-31
+CVE-2026-5241 exp:2027-03-31
+CVE-2026-80047 exp:2027-03-31
+CVE-2026-9856 exp:2027-03-31
+# lightgbm 4.7.0 (no fixed version): out-of-bounds write when loading a crafted model file. forecasting-service trains
+# its LightGBM models in process for each run and never loads a model file.
+CVE-2026-92786 exp:2027-03-31

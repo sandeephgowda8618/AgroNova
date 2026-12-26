@@ -1,0 +1,63 @@
+# AGN-DOC-21 §5 nightly, 02:00 IST (20:30 UTC).
+#   infra: the event and storage failure-injection tests (TS-08) on the real broker, core profile, hosted runner
+#   ai:    retrieval golden set, live journeys and the k6 latency benchmark, which need the model store (about 15 GB);
+#          runs on a self-hosted runner labelled `agronova-models` once the repository variable
+#          AGN_MODEL_RUNNER is "true" (Settings → Secrets and variables → Actions → Variables)
+name: nightly
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions: {contents: read}
+
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COMPOSE: >-
+        docker compose -f infrastructure/compose/docker-compose.yml -f infrastructure/compose/docker-compose.chaos.yml
+        --profile core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - name: Start the core stack with the chaos proxy
+        run: |
+          cp infrastructure/compose/.env.example infrastructure/compose/.env
+          echo "AGN_COLLECTOR_CONFIG=collector-dev.yaml" >> infrastructure/compose/.env
+          python tools/gen_secrets.py
+          $COMPOSE up -d --build --wait --wait-timeout 900
+          python tools/smoke.py --wait 300
+      - name: Broker, outbox and database failures (NFR-PLT-REL-001, 002, 005, 006)
+        env: {AGN_INFRA: "1"}
+        run: >
+          pytest tests/chaos -p no:warnings -v -k "poison or crash_after_commit or database_down or broker_restart
+          or relay_takeover or consumer_crash or replay"
+      - if: failure()
+        run: $COMPOSE logs --no-color --tail 300
+
+  ai:
+    if: vars.AGN_MODEL_RUNNER == 'true'
+    runs-on: [self-hosted, agronova-models]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieval golden set (ml/eval, AGN-DOC-13 §10)
+        run: .venv/bin/python ml/eval/eval_reranker.py
+      - name: Live journeys on the running stack (AGN-DOC-22 §5)
+        working-directory: frontend
+        run: npm ci && npx playwright test -c playwright.live.config.ts
+      - name: Latency benchmark (k6, tests/load/bench.js)
+        run: |
+          k6 run -e LABEL=nightly -e GIT_COMMIT=${{ github.sha }} -e NOTES="nightly ${{ github.run_id }}" tests/load/bench.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-reports
+          path: |
+            perf/results/*nightly*.json
+            frontend/playwright-report
+          retention-days: 14

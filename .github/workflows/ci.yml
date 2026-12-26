@@ -13,6 +13,14 @@ jobs:
       - run: python3 tools/release.py check-commit "$TITLE"
         env: {TITLE: "${{ github.event.pull_request.title }}"}
 
+  workflows:  # AGN-DOC-21 §5: workflows validated with actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSL https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz | tar xz -C /tmp actionlint
+          /tmp/actionlint -color
+
   python:
     runs-on: ubuntu-latest
     services:
@@ -94,10 +102,11 @@ jobs:
         run: |
           for d in services/*/; do pip install -q -e "$d" || exit 1; done
           pip install -q -r services/speech-language-service/requirements-models.txt
-          pip-audit --skip-editable $(grep -oE '^PYSEC-[0-9-]+|^GHSA-[a-z0-9-]+|^CVE-[0-9-]+' security/pip-audit-ignore.txt | sed 's/^/--ignore-vuln /')
+          mapfile -t ignored < <(grep -oE '^PYSEC-[0-9-]+|^GHSA-[a-z0-9-]+|^CVE-[0-9-]+' security/pip-audit-ignore.txt | sed 's/^/--ignore-vuln=/')
+          pip-audit --skip-editable "${ignored[@]}"
       - name: Configuration and lock files (Trivy)
         run: |
-          curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.68.1/trivy_0.68.1_Linux-64bit.tar.gz | tar xz -C /tmp trivy
+          curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz | tar xz -C /tmp trivy
           /tmp/trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 --ignorefile security/trivyignore \
             --skip-dirs docs/reference .
 

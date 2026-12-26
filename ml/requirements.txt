@@ -1,0 +1,23 @@
+# Model download, conversion and smoke tests (tools/download_models.py) and leaf-classifier training (ml/disease).
+# Installed into the development environment on top of requirements-dev.txt:
+#   .venv/bin/pip install -r ml/requirements.txt
+# The Parler-TTS conversion and the FastSpeech2 vocoder step run in .venv-speech (tools/speech-venv.sh), which pins
+# the speech model runtime separately (RC-019). Versions are the ones the 1.0.0 models were converted with.
+torch==2.16.0
+transformers==4.57.6
+tokenizers==0.22.2
+optimum==2.1.0
+onnx==1.24.0
+onnxruntime==1.32.0
+huggingface_hub==0.36.2
+safetensors==0.8.0
+sentencepiece==0.2.3
+accelerate==1.16.0
+timm==1.0.32
+pillow==13.0.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+faster-whisper==1.2.1
+ctranslate2==4.9.4
+chronos-forecasting==2.3.2
+lightgbm==4.7.0

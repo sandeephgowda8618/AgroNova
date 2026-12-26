@@ -9,3 +9,41 @@ PYSEC-2026-2289   # malicious config.json _attn_implementation_internal Hub id: 
 PYSEC-2026-2290   # LightGlue loading path: model not used
 PYSEC-2026-3929   # save_pretrained chat_template path traversal: services never save tokenizers
 PYSEC-2026-4174   # load_custom_generate remote file write: not called, Hub offline
+
+# Release review 2026-12-26 (RC-051) for platform 2026.12.0: advisories published since RC-029. Same conditions: local,
+# pinned, SHA-256-verified model files only, HF_HUB_OFFLINE=1, read-only model store. Review again by 2027-03-31.
+# transformers 4.46.1 (speech, pinned by Parler-TTS 0.2.3) and 4.57.6 (forecasting, via chronos-forecasting):
+PYSEC-2024-227    # MobileViTV2 checkpoint deserialization: model type not used
+PYSEC-2024-228    # MaskFormer checkpoint deserialization: model type not used
+PYSEC-2024-229    # Trax checkpoint deserialization: model type not used
+PYSEC-2025-40     # testing_utils.preprocess_string ReDoS: test helper, not imported at runtime
+PYSEC-2025-211    # Perceiver checkpoint deserialization: model type not used
+PYSEC-2025-212    # Transformer-XL checkpoint deserialization: model type not used
+PYSEC-2025-213    # megatron_gpt2 checkpoint deserialization: model type not used
+PYSEC-2025-214    # SEW convert_config code injection: conversion script not used
+PYSEC-2025-215    # SEW-D convert_config code injection: conversion script not used
+PYSEC-2025-216    # HuBERT convert_config code injection: conversion script not used
+PYSEC-2025-218    # GLM4 checkpoint deserialization: model type not used
+PYSEC-2026-1977   # DonutProcessor.token2json ReDoS: Donut not used
+PYSEC-2026-1980   # TF AdamWeightDecay ReDoS: TensorFlow optimiser not used
+PYSEC-2026-1981   # MarianTokenizer.remove_language_code ReDoS: IndicTrans2 has its own tokenizer; Marian not used
+PYSEC-2026-1982   # Nougat tokenizer post-processing ReDoS: Nougat not used
+PYSEC-2026-1983   # convert_tf_weight_name_to_pt_weight_name ReDoS: no TensorFlow weights are converted
+PYSEC-2026-1984   # GPT-NeoX-Japanese tokenizer ReDoS: model not used
+PYSEC-2026-1985   # dynamic_module_utils.get_imports ReDoS: reads only the verified files of a pinned model
+PYSEC-2026-1986   # image_utils URL validation: transformers never loads images or URLs here (CLIP runs in ONNX Runtime)
+PYSEC-2026-1987   # get_configuration_file ReDoS: file names come from the verified, read-only model store
+PYSEC-2026-1988   # Whisper EnglishNormalizer.normalize_numbers ReDoS: speech uses faster-whisper (CTranslate2), not this
+CVE-2026-145808   # `transformers serve` model-pin bypass: the serve command is never run
+# torch 2.9.1 (speech runtime, pinned with Parler-TTS):
+PYSEC-2026-139    # pt2 archive loading: no torch.export archives are loaded
+PYSEC-2025-194    # torch.jit.script memory corruption with crafted local input: jit.script not used
+PYSEC-2025-195    # torch.lstm_cell memory corruption with crafted local arguments: arguments come from the verified model
+PYSEC-2026-1856   # weights_only unpickler and a crafted .pth: fs2_worker loads FastSpeech2's model.pth this way, but only
+PYSEC-2026-2286   # after its SHA-256 matches the pinned manifest. Follow-up: torch >= 2.10 in the speech runtime, or
+                  # convert model.pth to safetensors at install as the vocoder already is (RC-047)
+# others:
+CVE-2026-137940   # Pillow ImageMath INT32_MIN / -1: ImageMath is never used; no fixed version yet
+CVE-2026-144963   # docutils LaTeX writer TeX injection: transitive dependency, no reStructuredText is rendered
+CVE-2026-144966   # docutils HTML writer alt-text XSS: transitive dependency, no reStructuredText is rendered
+CVE-2026-92786    # LightGBM crafted text model file: models are trained in process for each run, never loaded from files

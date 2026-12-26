@@ -129,6 +129,7 @@
    "suite": "TS-02, TS-03, TS-05, TS-06",
    "title": "A user can ask a question in text in any supported language and receive the answer in the same language.",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › AST: a typed question gets an answer with its sources (${lang})",
     "services/assistant-service/tests/test_assistant.py::test_kannada_question_translated_in_and_out"
    ],
    "status": "automated"
@@ -190,7 +191,8 @@
    "suite": "TS-02, TS-03, TS-05, TS-06",
    "title": "Retrieval uses the farmer's crops, district and current season to prioritise relevant documents.",
    "tests": [
-    "services/assistant-service/tests/test_assistant.py::test_profile_and_season_reach_the_answer"
+    "services/assistant-service/tests/test_assistant.py::test_profile_and_season_reach_the_answer",
+    "services/profile-service/tests/test_profile.py::test_grpc_get_profile_for_the_assistant"
    ],
    "status": "automated"
   },
@@ -424,6 +426,7 @@
    "suite": "TS-02, TS-03, TS-04, TS-05, TS-06",
    "title": "The system backfills history from the public archive for all in-scope series.",
    "tests": [
+    "services/market-data-service/tests/test_market.py::test_backfill_command",
     "services/market-data-service/tests/test_market.py::test_backfill_from_archive_csv"
    ],
    "status": "automated"
@@ -1032,6 +1035,7 @@
    "suite": "TS-02, TS-03, TS-05, TS-06",
    "title": "Speech-to-text for all 5 languages for audio up to the length limit in BR-VOX-001.",
    "tests": [
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
     "services/speech-language-service/tests/test_speech.py::test_transcribe_routes_and_confidence"
    ],
    "status": "automated"
@@ -1056,6 +1060,7 @@
    "suite": "TS-02, TS-03, TS-05, TS-06",
    "title": "Text is translated between English and each Indic language, and between Indic languages through English.",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › AST: a typed question gets an answer with its sources (${lang})",
     "services/speech-language-service/tests/test_speech.py::test_translate_glossary_pivot_and_cache"
    ],
    "status": "automated"
@@ -1069,6 +1074,8 @@
    "title": "Assistant answers and diagnosis guidance can be played as speech.",
    "tests": [
     "services/assistant-service/tests/test_assistant.py::test_ratings_review_corrections_audio_and_deletion",
+    "services/assistant-service/tests/test_assistant.py::test_voice_answers_are_prepared_for_listening",
+    "services/disease-service/tests/test_disease.py::test_spoken_guidance_by_part",
     "services/speech-language-service/tests/test_speech.py::test_synthesize_speech_text_opus_and_cache"
    ],
    "status": "automated"
@@ -1663,7 +1670,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-AST-005 corpus.review_age: exactly 10 years is still allowed",
    "tests": [
-    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules"
+    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules",
+    "services/knowledge-service/tests/test_knowledge.py::test_test_publishers_only_outside_production"
    ],
    "status": "automated"
   },
@@ -1675,7 +1683,8 @@
    "suite": "TS-01, TS-02",
    "title": "BR-AST-005 corpus.review_age: 11 years exceeds the limit",
    "tests": [
-    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules"
+    "services/knowledge-service/tests/test_knowledge.py::test_admission_rules",
+    "services/knowledge-service/tests/test_knowledge.py::test_test_publishers_only_outside_production"
    ],
    "status": "automated"
   },
@@ -2086,6 +2095,7 @@
    "title": "BR-MKT-003 stale.after: exactly 2 trading days is still allowed",
    "tests": [
     "services/assistant-service/tests/test_assistant.py::test_price_tool_states_date_and_staleness",
+    "services/forecasting-service/tests/test_forecasting.py::test_price_routing",
     "services/market-data-service/tests/test_market.py::test_staleness_excludes_sundays_and_holidays"
    ],
    "status": "automated"
@@ -2099,6 +2109,7 @@
    "title": "BR-MKT-003 stale.after: 3 trading days exceeds the limit",
    "tests": [
     "services/assistant-service/tests/test_assistant.py::test_price_tool_states_date_and_staleness",
+    "services/forecasting-service/tests/test_forecasting.py::test_price_routing",
     "services/market-data-service/tests/test_market.py::test_staleness_excludes_sundays_and_holidays"
    ],
    "status": "automated"
@@ -2451,6 +2462,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 post.title: exactly 10 –150 is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2463,6 +2475,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 post.title: 11 –150 exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2475,6 +2488,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 post.body_max: exactly 5000 is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2487,6 +2501,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 post.body_max: 5001 exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2499,6 +2514,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 post.images_max: exactly 4 is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2511,6 +2527,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 post.images_max: 5 exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2523,6 +2540,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 comment.max: exactly 2000 is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2535,6 +2553,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 comment.max: 2001 exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2547,6 +2566,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 rate.posts_per_day: exactly 10 is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2559,6 +2579,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 rate.posts_per_day: 11 exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2571,6 +2592,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 rate.comments_per_day: exactly 100 is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2583,6 +2605,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-001 rate.comments_per_day: 101 exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_post_limits_and_daily_rate"
    ],
    "status": "automated"
@@ -2607,6 +2630,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-003 edit.window: exactly 30 min is still allowed",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_edit_window"
    ],
    "status": "automated"
@@ -2619,6 +2643,7 @@
    "suite": "TS-01, TS-02",
    "title": "BR-COM-003 edit.window: 31 min exceeds the limit",
    "tests": [
+    "frontend/e2e/live/journeys.spec.ts › COM: ask the community and see the post (${lang})",
     "services/community-service/tests/test_community.py::test_edit_window"
    ],
    "status": "automated"
@@ -3191,6 +3216,8 @@
    "title": "BR-VOX-001 audio.max_seconds: exactly 60 is still allowed",
    "tests": [
     "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
+    "services/media-service/tests/test_media.py::test_webm_duration_and_codec",
     "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
    ],
    "status": "automated"
@@ -3204,6 +3231,8 @@
    "title": "BR-VOX-001 audio.max_seconds: 61 exceeds the limit",
    "tests": [
     "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
+    "services/media-service/tests/test_media.py::test_webm_duration_and_codec",
     "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
    ],
    "status": "automated"
@@ -3217,6 +3246,8 @@
    "title": "BR-VOX-001 audio.max_size: exactly 5 MB is still allowed",
    "tests": [
     "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
+    "services/media-service/tests/test_media.py::test_webm_duration_and_codec",
     "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
    ],
    "status": "automated"
@@ -3230,6 +3261,8 @@
    "title": "BR-VOX-001 audio.max_size: 6 MB exceeds the limit",
    "tests": [
     "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
+    "services/media-service/tests/test_media.py::test_webm_duration_and_codec",
     "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
    ],
    "status": "automated"
@@ -3243,6 +3276,8 @@
    "title": "BR-VOX-001 audio.formats: exactly 4 A is still allowed",
    "tests": [
     "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
+    "services/media-service/tests/test_media.py::test_webm_duration_and_codec",
     "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
    ],
    "status": "automated"
@@ -3256,6 +3291,8 @@
    "title": "BR-VOX-001 audio.formats: 5 A exceeds the limit",
    "tests": [
     "services/media-service/tests/test_media.py::test_audio_duration_limits",
+    "services/media-service/tests/test_media.py::test_codec_parameters_in_the_declared_type_are_accepted",
+    "services/media-service/tests/test_media.py::test_webm_duration_and_codec",
     "services/speech-language-service/tests/test_speech.py::test_intake_accepts_and_refuses"
    ],
    "status": "automated"
@@ -3500,8 +3537,10 @@
    "priority": "P2",
    "suite": "TS-07",
    "title": "Kafka topics partitioned by key so ordering holds per conversation, series or user",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "tests/chaos/test_failure_injection.py::test_partition_increase_rehearsal"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-PLT-011",
@@ -3510,8 +3549,12 @@
    "priority": "P1",
    "suite": "TS-08, TS-04",
    "title": "Kafka consumers are idempotent",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "tests/chaos/test_failure_injection.py::test_broker_restart_under_load_loses_and_duplicates_nothing",
+    "tests/chaos/test_failure_injection.py::test_consumer_crash_redelivery_is_absorbed",
+    "tests/chaos/test_failure_injection.py::test_replay_from_earliest_has_no_duplicate_effects"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-PLT-012",
@@ -3520,8 +3563,10 @@
    "priority": "P1",
    "suite": "TS-08, TS-04",
    "title": "Transient failures are retried with exponential backoff; exhausted messages go to a dead-letter topic",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "tests/chaos/test_failure_injection.py::test_poison_event_goes_to_the_dlt_and_the_partition_continues"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-PLT-013",
@@ -3531,7 +3576,10 @@
    "suite": "TS-08, TS-04",
    "title": "Inter-service calls use timeouts and circuit breakers",
    "tests": [
-    "libs/agn_common/tests/test_properties.py::test_breaker_never_lets_calls_through_while_open"
+    "libs/agn_common/tests/test_properties.py::test_breaker_never_lets_calls_through_while_open",
+    "tests/chaos/test_failure_injection.py::test_breaker_opens_after_five_failures_and_closes_after_recovery",
+    "tests/chaos/test_failure_injection.py::test_network_latency_deadlines_and_fallbacks_hold",
+    "tests/chaos/test_failure_injection.py::test_slow_media_diagnosis_returns_the_retry_message_within_its_deadline"
    ],
    "status": "automated"
   },
@@ -3543,7 +3591,10 @@
    "suite": "TS-08, TS-04",
    "title": "Graceful degradation: LLM down → retrieved sources only; TTS down → text; forecasting down → last published forecast",
    "tests": [
-    "services/assistant-service/tests/test_assistant.py::test_llm_unavailable_returns_sources"
+    "services/assistant-service/tests/test_assistant.py::test_llm_unavailable_returns_sources",
+    "tests/chaos/test_failure_injection.py::test_forecasting_down_serves_the_last_forecast",
+    "tests/chaos/test_failure_injection.py::test_llm_down_streams_a_fallback_with_sources",
+    "tests/chaos/test_failure_injection.py::test_tts_down_answers_in_text_and_audio_is_unavailable"
    ],
    "status": "automated"
   },
@@ -3554,8 +3605,11 @@
    "priority": "P1",
    "suite": "TS-08, TS-04",
    "title": "No lost events between database writes and Kafka (transactional outbox)",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "tests/chaos/test_failure_injection.py::test_crash_after_commit_publishes_after_restart",
+    "tests/chaos/test_failure_injection.py::test_relay_takeover_within_a_second"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-MKT-049",
@@ -3576,8 +3630,10 @@
    "priority": "P1",
    "suite": "TS-08, TS-04",
    "title": "Every service exposes liveness and readiness endpoints",
-   "tests": [],
-   "status": "measured"
+   "tests": [
+    "tests/chaos/test_failure_injection.py::test_database_down_only_that_service_is_not_ready"
+   ],
+   "status": "automated"
   },
   {
    "id": "TC-PLT-017",
@@ -3941,8 +3997,8 @@
   }
  ],
  "summary": {
-  "automated": 281,
-  "measured": 44
+  "automated": 286,
+  "measured": 39
  },
  "p1_missing": []
 }

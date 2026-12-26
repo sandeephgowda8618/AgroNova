@@ -136,3 +136,26 @@ def test_migration_linter_rules():  # AGN-DOC-21 §8
 
 def test_repository_contracts_are_compatible_with_themselves():
     assert R.compat("HEAD")[0] == []
+
+
+def test_platform_manifest_records_one_combination():  # AGN-DOC-21 §10.2
+    m = R.platform_manifest("2026.12.0", {"identity-service": "ghcr.io/x/identity-service@sha256:abc"})
+    assert set(m["components"]) == set(R.COMPONENTS)
+    assert m["components"]["identity-service"]["image"].endswith("sha256:abc")
+    assert m["components"]["frontend"]["tag"].startswith("frontend/v")
+    assert m["schema_heads"]["dealer-service"] and m["rest"] == "/api/v1"
+    assert any(x["id"] == "leaf-classifier" for x in m["models"])
+    assert R.check_manifest(m) == []
+
+
+def test_platform_version_is_calendar_based():  # AGN-DOC-21 §4
+    import pytest
+    for bad in ("1.0.0", "2026.13.0", "26.12.0"):
+        with pytest.raises(SystemExit):
+            R.platform_manifest(bad)
+
+
+def test_manifest_check_finds_a_consumer_left_behind():  # AGN-DOC-21 §10.2 (the identity.user.deleted case)
+    m = {"events": {"identity-service": {"produces": ["identity.user.deleted.v2"], "consumes": []},
+                    "profile-service": {"produces": [], "consumes": ["identity.user.deleted.v1"]}}}
+    assert R.check_manifest(m) == ["profile-service consumes identity.user.deleted.v1, which no component produces"]

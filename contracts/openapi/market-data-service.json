@@ -449,6 +449,77 @@
     "summary": "Commodities"
    }
   },
+  "/api/v1/commodities/{commodity}/production": {
+   "get": {
+    "operationId": "commodity_production_api_v1_commodities__commodity__production_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "commodity",
+      "required": true,
+      "schema": {
+       "title": "Commodity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 60,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "in": "query",
+      "name": "market",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 60,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Commodity Production"
+   }
+  },
   "/api/v1/forecasts": {
    "get": {
     "operationId": "forecasts_api_v1_forecasts_get",
@@ -579,6 +650,92 @@
      }
     },
     "summary": "Markets"
+   }
+  },
+  "/api/v1/markets/{market}/soil": {
+   "get": {
+    "operationId": "market_soil_api_v1_markets__market__soil_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "market",
+      "required": true,
+      "schema": {
+       "title": "Market",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Market Soil"
+   }
+  },
+  "/api/v1/markets/{market}/weather": {
+   "get": {
+    "operationId": "market_weather_api_v1_markets__market__weather_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "market",
+      "required": true,
+      "schema": {
+       "title": "Market",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "days",
+      "required": false,
+      "schema": {
+       "default": 90,
+       "maximum": 3650,
+       "minimum": 7,
+       "title": "Days",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Market Weather"
    }
   },
   "/api/v1/prices/compare": {

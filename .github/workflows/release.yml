@@ -1,0 +1,189 @@
+# AGN-DOC-21 §10.1 service release. Versions and changelogs come from Conventional Commits (tools/release.py, which
+# also releases every service that depends on a changed shared library); nothing is versioned by hand (§2).
+#
+# It starts only after ci has passed on a push to main, and builds exactly the commit ci checked (§10.4: all gates
+# green on the release commit).
+#
+#   push to main  ──► release-pr: keeps one pull request "chore(release): …" up to date with the next versions
+#   merge that PR ──► tag: tags <component>/vX.Y.Z and creates a GitHub Release from its CHANGELOG entry
+#                 └─► publish: per component, builds the image, attaches SBOM and SLSA provenance, signs it keyless
+#                     with cosign, scans it with Trivy and pushes it to GHCR (frontend: the built web client archive)
+name: release
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      components:
+        description: 'Republish components, as JSON (e.g. ["identity-service"]); empty = untagged ones'
+        required: false
+
+permissions: {contents: read}
+concurrency: {group: release, cancel-in-progress: false}
+
+jobs:
+  release-pr:
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      !startsWith(github.event.workflow_run.head_commit.message, 'chore(release)')
+    runs-on: ubuntu-latest
+    permissions: {contents: write, pull-requests: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, ref: "${{ github.event.workflow_run.head_sha || github.sha }}"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - id: plan
+        run: |
+          python tools/release.py prepare | tee /tmp/plan.txt
+          { echo 'summary<<EOF'; cat /tmp/plan.txt; echo EOF; } >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          base: main
+          branch: release/next
+          title: "chore(release): prepare component releases"
+          commit-message: "chore(release): prepare component releases"
+          body: |
+            Next versions from the Conventional Commits since each component's last tag (AGN-DOC-21 §4):
+
+            ```
+            ${{ steps.plan.outputs.summary }}
+            ```
+            Merging tags each component, creates its GitHub Release and publishes its image.
+          labels: release
+
+  tag:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_commit.message, 'chore(release)'))
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    outputs:
+      components: ${{ steps.pick.outputs.components }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, ref: "${{ github.event.workflow_run.head_sha || github.sha }}"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.components }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$WANTED" ]; then
+            echo "components=$WANTED" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python tools/release.py untagged > /tmp/untagged.json
+          for row in $(jq -c '.[]' /tmp/untagged.json); do
+            comp=$(jq -r .component <<<"$row"); tag=$(jq -r .tag <<<"$row")
+            python tools/release.py notes "$comp" > /tmp/notes.md
+            git tag -a "$tag" -m "$comp $(jq -r .version <<<"$row")"
+            git push origin "$tag"
+            gh release create "$tag" --title "$comp $(jq -r .version <<<"$row")" --notes-file /tmp/notes.md
+          done
+          echo "components=$(jq -c '[.[].component]' /tmp/untagged.json)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: tag
+    if: needs.tag.outputs.components != '[]' && needs.tag.outputs.components != ''
+    runs-on: ubuntu-latest
+    permissions: {contents: write, packages: write, id-token: write, attestations: write}
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJSON(needs.tag.outputs.components) }}
+    env:
+      COMPONENT: ${{ matrix.component }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.event.workflow_run.head_sha || github.sha }}"}
+      - id: v
+        run: |
+          echo "version=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import release; print(release.current_version('$COMPONENT'))")" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/agronova-$COMPONENT" >> "$GITHUB_OUTPUT"
+
+      # ---- frontend: the static web client, attached to its GitHub Release with provenance
+      - if: matrix.component == 'frontend'
+        uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - if: matrix.component == 'frontend'
+        working-directory: frontend
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          npm ci && npm run build
+          tar czf "../agronova-web-${{ steps.v.outputs.version }}.tar.gz" -C dist .
+          gh release upload "frontend/v${{ steps.v.outputs.version }}" "../agronova-web-${{ steps.v.outputs.version }}.tar.gz" --clobber
+      - if: matrix.component == 'frontend'
+        uses: actions/attest-build-provenance@v2
+        with: {subject-path: "agronova-web-*.tar.gz"}
+
+      # ---- services: image → SBOM + provenance → GHCR → cosign → Trivy (AGN-DOC-21 §10.1, AGN-DOC-20 §10)
+      - if: matrix.component != 'frontend'
+        id: apt
+        run: |
+          case "$COMPONENT" in
+            speech-language-service) echo "packages=ffmpeg" >> "$GITHUB_OUTPUT" ;;
+            knowledge-service) echo "packages=tesseract-ocr tesseract-ocr-hin tesseract-ocr-kan tesseract-ocr-tel tesseract-ocr-tam" >> "$GITHUB_OUTPUT" ;;
+            *) echo "packages=" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - if: matrix.component != 'frontend'
+        uses: docker/setup-buildx-action@v3
+      - if: matrix.component != 'frontend'
+        uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}"}
+      - if: matrix.component != 'frontend'
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/Dockerfile
+          build-args: |
+            SERVICE=${{ matrix.component }}
+            APT_PACKAGES=${{ steps.apt.outputs.packages }}
+          tags: |
+            ${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}
+            ${{ steps.v.outputs.image }}:${{ github.event.workflow_run.head_sha || github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+          push: true
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+      - if: matrix.component != 'frontend'
+        uses: sigstore/cosign-installer@v3
+      - if: matrix.component != 'frontend'
+        run: cosign sign --yes "${{ steps.v.outputs.image }}@${{ steps.build.outputs.digest }}"
+      - if: matrix.component != 'frontend'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ steps.v.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - if: matrix.component != 'frontend'
+        name: No critical or high vulnerabilities in the image (Trivy)
+        run: |
+          curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz | tar xz -C /tmp trivy
+          /tmp/trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --ignorefile security/trivyignore \
+            "${{ steps.v.outputs.image }}@${{ steps.build.outputs.digest }}"
+      - if: matrix.component != 'frontend'
+        name: Record the digest on the GitHub Release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          tag="$COMPONENT/v${{ steps.v.outputs.version }}"
+          # shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+          { gh release view "$tag" --json body -q .body
+            printf '\n\n### Image\n\n`%s@%s`\n\nVerify: `cosign verify %s@%s --certificate-identity-regexp %s --certificate-oidc-issuer https://token.actions.githubusercontent.com`\n' \
+              "${{ steps.v.outputs.image }}" "${{ steps.build.outputs.digest }}" "${{ steps.v.outputs.image }}" \
+              "${{ steps.build.outputs.digest }}" "${{ github.server_url }}/${{ github.repository }}/"
+          } > /tmp/body.md
+          gh release edit "$tag" --notes-file /tmp/body.md

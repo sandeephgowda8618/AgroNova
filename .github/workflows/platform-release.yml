@@ -1,0 +1,83 @@
+# AGN-DOC-21 §10.2 platform release: one tested combination of component versions, under a calendar version.
+#   1. every component's current version is tagged and published (the release workflow did that)
+#   2. the manifest records each image digest, schema heads, contracts produced and consumed, and model champions
+#   3. the compatibility check fails if any consumed event version is no longer produced
+#   4. the system test starts the stack from those exact images (core profile; the AI services need the model store,
+#      which a hosted runner does not have, and are covered by the nightly and live suites) and runs tools/smoke.py
+#   5. platform/vYYYY.MM.N is tagged and published with the manifest and the CHANGELOG.md entry
+name: platform-release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Platform version, YYYY.MM.N (e.g. 2026.12.0)
+        required: true
+
+permissions: {contents: read}
+concurrency: {group: platform-release, cancel-in-progress: false}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions: {contents: write, packages: read}
+    env:
+      VERSION: ${{ inputs.version }}
+      COMPOSE: docker compose -f infrastructure/compose/docker-compose.yml -f /tmp/release-images.yml --profile core
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pyyaml httpx
+      - name: The version is new and every component is released
+        run: |
+          [[ "$VERSION" =~ ^20[0-9]{2}\.(0[1-9]|1[0-2])\.[0-9]+$ ]] || { echo "version must be YYYY.MM.N"; exit 1; }
+          if git rev-parse -q --verify "refs/tags/platform/v$VERSION" >/dev/null; then echo "platform/v$VERSION exists"; exit 1; fi
+          untagged=$(python tools/release.py untagged)
+          [ "$untagged" = "[]" ] || { echo "not released yet: $untagged"; exit 1; }
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}"}
+      - name: Resolve the published image of every service
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          python3 - "$owner" <<'EOF' > /tmp/components.txt
+          import sys; sys.path.insert(0, "tools"); import release
+          for c in release.SERVICES:
+              print(c, release.current_version(c))
+          EOF
+          echo "{" > /tmp/images.json; echo "services:" > /tmp/release-images.yml; first=1
+          while read -r comp ver; do
+            ref="ghcr.io/$owner/agronova-$comp:$ver"
+            digest=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | tr -d '"')
+            [ -n "$digest" ] || { echo "no image for $ref"; exit 1; }
+            [ $first = 1 ] || echo "," >> /tmp/images.json; first=0
+            printf '"%s": "%s"' "$comp" "ghcr.io/$owner/agronova-$comp@$digest" >> /tmp/images.json
+            printf '  %s:\n    image: %s\n    pull_policy: always\n' "$comp" "ghcr.io/$owner/agronova-$comp@$digest" >> /tmp/release-images.yml
+          done < /tmp/components.txt
+          echo "}" >> /tmp/images.json
+          cat /tmp/release-images.yml
+      - name: Manifest and compatibility check
+        run: |
+          mkdir -p releases
+          python tools/release.py manifest --platform "$VERSION" --images /tmp/images.json --out "releases/platform-$VERSION.json"
+          python tools/release.py check-manifest "releases/platform-$VERSION.json"
+      - name: System test on the exact images
+        run: |
+          cp infrastructure/compose/.env.example infrastructure/compose/.env
+          echo "AGN_COLLECTOR_CONFIG=collector-dev.yaml" >> infrastructure/compose/.env
+          python tools/gen_secrets.py
+          $COMPOSE up -d --no-build --wait --wait-timeout 600
+          python tools/smoke.py --wait 300
+      - if: failure()
+        run: $COMPOSE logs --no-color --tail 200 > /tmp/compose.log; tail -400 /tmp/compose.log
+      - name: Tag and publish
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          awk -v v="$VERSION" '$0 ~ "^## \\[?"v {on=1; next} on && /^## / {exit} on' CHANGELOG.md > /tmp/notes.md
+          { echo; echo "Manifest: \`releases/platform-$VERSION.json\` (attached)."; } >> /tmp/notes.md
+          git tag -a "platform/v$VERSION" -m "AgroNova platform $VERSION"
+          git push origin "platform/v$VERSION"
+          gh release create "platform/v$VERSION" --title "AgroNova $VERSION" --notes-file /tmp/notes.md \
+            "releases/platform-$VERSION.json"

@@ -1,0 +1,3 @@
+# Custom label of the self-hosted runner that holds the model store (nightly.yml, job ai)
+self-hosted-runner:
+  labels: [agronova-models]

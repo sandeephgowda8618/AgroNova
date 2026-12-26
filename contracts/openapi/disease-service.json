@@ -498,6 +498,18 @@
        "title": "Language",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "part",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 200,
+       "minimum": 0,
+       "title": "Part",
+       "type": "integer"
+      }
      }
     ],
     "responses": {
