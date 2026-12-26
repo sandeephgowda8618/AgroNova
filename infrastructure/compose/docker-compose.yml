@@ -161,6 +161,9 @@ services:
     volumes: [../otel:/etc/otel:ro, "/var/lib/docker/containers:/var/lib/docker/containers:ro"]
     ports: ["4317:4317", "4318:4318"]
     mem_limit: 150m
+    cpus: 1.0  # RC-050: with its backends absent it once took 11 CPUs from the model services
+    # Without the observability profile set AGN_COLLECTOR_CONFIG=collector-dev.yaml (in .env): it discards traces
+    # instead of retrying exports to Tempo and Loki that are not running.
     # Runs with every profile: services always export to it (AGN-DOC-19 §8), so they never log export failures.
     # Without the observability profile, Tempo and Loki are absent and the collector drops what it cannot send.
     profiles: [core, ai, observability, all]

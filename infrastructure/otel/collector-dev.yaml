@@ -1,0 +1,16 @@
+# RC-050: development without the observability profile (Tempo, Loki and Prometheus stopped). Services still export
+# to the collector (AGN-DOC-19 §8), so they never log export failures, and it discards what it receives. With
+# collector.yaml and no backends, every export failed and was retried from a full queue: the collector, at its memory
+# cap, used 11 CPUs and knowledge search overran its deadline. Use: AGN_COLLECTOR_CONFIG=collector-dev.yaml.
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: 0.0.0.0:4317}
+      http: {endpoint: 0.0.0.0:4318}
+exporters:
+  nop: {}
+service:
+  pipelines:
+    traces: {receivers: [otlp], exporters: [nop]}
+    metrics: {receivers: [otlp], exporters: [nop]}
+    logs: {receivers: [otlp], exporters: [nop]}
