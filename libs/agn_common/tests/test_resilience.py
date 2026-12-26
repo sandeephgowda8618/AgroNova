@@ -169,7 +169,8 @@ async def test_callee_runs_with_the_callers_remaining_time(faulty):
     servicer, client = faulty
     await client().call("HasDealerReplied", REQ)  # call table deadline 0.5 s
     left = servicer.seen_remaining[-1]
-    assert left is not None and 0 < left <= 0.5
+    # grpc-timeout travels as a rounded value with units, so the callee can see a fraction of a millisecond more
+    assert left is not None and 0 < left <= 0.5 + 0.005
 
 
 def test_per_method_deadlines_from_the_call_table():
