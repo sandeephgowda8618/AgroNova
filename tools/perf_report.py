@@ -71,7 +71,9 @@ def block(rs: list[dict]) -> str:
         "Measured with `tests/load/bench.js` (k6) on one Mac, the whole stack in Docker (20 GB VM, CPU only): "
         f"{rs[-1]['questions'] if rs else 12} typed questions in English, Kannada and Hindi, asked one at a time, and "
         "two spoken questions. Times inside an answer are reported by the assistant in its final event; k6 times "
-        "the requests. Each column is one run, oldest first; ✅/❌ compare the p95 with the design target. "
+        "the requests. Each column is one run, oldest first; ✅/❌ compare the p95 with the design target. Times count "
+        "the questions that finished: one that timed out (a search over its 4 s deadline) is counted under failed, "
+        "so read the last row with the others. "
         "Raw results: `perf/results/`. Regenerate with `python tools/perf_report.py`.",
         "",
         table(rs),

@@ -1,0 +1,57 @@
+{
+  "label": "text-only",
+  "at": "2026-12-26T09:21:30.224Z",
+  "commit": "b62cdd08b02ff1e7d1592197f804fef84343244e",
+  "notes": "same code as reranker-tuned; Listen not pressed (AUDIO=0): the Ask pipeline without spoken answers competing for the CPU",
+  "questions": 12,
+  "voice_questions": 2,
+  "metrics": {
+    "ask_first_text_ms": {
+      "med": 11063.5,
+      "p90": 21488.7,
+      "p95": 30205.59999999999,
+      "max": 40000,
+      "min": 846,
+      "count": 12
+    },
+    "ask_total_ms": {
+      "med": 13806.5,
+      "p90": 40035.5,
+      "p95": 40042.4,
+      "max": 40049,
+      "min": 847,
+      "count": 12
+    },
+    "ask_search_ms": {
+      "med": 1566.5,
+      "p90": 3470.1000000000004,
+      "p95": 3612.7,
+      "max": 3671,
+      "min": 800,
+      "count": 12
+    },
+    "ask_generate_ms": {
+      "med": 12307,
+      "p90": 37325,
+      "p95": 37828.5,
+      "max": 38332,
+      "min": 6980,
+      "count": 11
+    },
+    "ask_request_ms": {
+      "med": 13846.0945,
+      "p90": 40092.7136,
+      "p95": 40186.8123,
+      "max": 40299.02,
+      "min": 870.606,
+      "count": 12
+    },
+    "audio_first_part_ms": null,
+    "voice_transcription_ms": null
+  },
+  "outcomes": {
+    "answered": 10,
+    "refused": 2,
+    "failed": 2
+  }
+}

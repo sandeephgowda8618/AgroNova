@@ -1,0 +1,64 @@
+{
+  "label": "reranker-tuned",
+  "at": "2026-12-26T09:12:57.594Z",
+  "commit": "b62cdd08b02ff1e7d1592197f804fef84343244e",
+  "notes": "as settled, plus rerank 12 candidates (was 20) at 320 tokens (was 512); rows naming the pest or disease asked about always reach the reranker",
+  "questions": 12,
+  "voice_questions": 2,
+  "metrics": {
+    "ask_first_text_ms": {
+      "med": 11631,
+      "p90": 33311.6,
+      "p95": 36113.299999999996,
+      "max": 38915,
+      "min": 1772,
+      "count": 10
+    },
+    "ask_total_ms": {
+      "med": 18884,
+      "p90": 33312.9,
+      "p95": 36115.95,
+      "max": 38919,
+      "min": 1774,
+      "count": 10
+    },
+    "ask_search_ms": {
+      "med": 2000,
+      "p90": 2881.3,
+      "p95": 3350.6499999999996,
+      "max": 3820,
+      "min": 1097,
+      "count": 10
+    },
+    "ask_generate_ms": {
+      "med": 17396,
+      "p90": 31107.2,
+      "p95": 33015.6,
+      "max": 34924,
+      "min": 8305,
+      "count": 9
+    },
+    "ask_request_ms": {
+      "med": 18949.232,
+      "p90": 33358.9072,
+      "p95": 36194.677599999995,
+      "max": 39030.448,
+      "min": 1812.363,
+      "count": 10
+    },
+    "audio_first_part_ms": {
+      "med": 35754.5,
+      "p90": 89739,
+      "p95": 98919.49999999999,
+      "max": 108100,
+      "min": 85,
+      "count": 6
+    },
+    "voice_transcription_ms": null
+  },
+  "outcomes": {
+    "answered": 6,
+    "refused": 4,
+    "failed": 4
+  }
+}
