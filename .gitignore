@@ -1,3 +1,4 @@
+.venv
 .venv/
 .venv-speech/
 .venv-train/
@@ -16,7 +17,10 @@ node_modules/
 .env.*
 !.env.example
 secrets/
+ml/models
 ml/models/
+# the model store lives outside iCloud Drive sync (".nosync"); ml/models links to it
+ml/models.nosync/
 ml/data/
 mlruns/
 .DS_Store
@@ -30,3 +34,6 @@ tests/load/fixtures/
 
 # guidance PDF in the root holds a live AIKosh API key: never committed (redacted text: docs/reference/AgroNova_Optimization_and_Dataset_Guidance.txt)
 /Optimization and Data Set guidence.pdf
+# local environments kept outside iCloud Drive sync
+.venv.nosync/
+.venv.icloud-old/

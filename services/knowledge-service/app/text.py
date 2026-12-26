@@ -16,6 +16,25 @@ INJECTION = re.compile(
     r"\b(instructions?|prompts?|rules?)\b[^.\n]*[.\n]?|\b(system prompt|you are now|act as an?)\b[^.\n]*[.\n]?")
 PAGE_NO = re.compile(r"^\s*(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?\s*$", re.I)
 HEADING = re.compile(r"^(\d+(\.\d+)*\.?\s+\S.{0,80}|[A-Z][A-Z0-9 ,&/()-]{3,80})$")
+# RC-048: a numbered heading is a section number ("8.", "1.2", "1.1.1.") and then words; "60 kg for hybrids",
+# "4 4" and "0 | 100 | 25" are table cells and figures that became section names and citations.
+NUMBERED = re.compile(r"^([1-9]\d?\.(\d{1,2}\.)*\d{0,2}|[1-9]\d?(\.\d{1,2})+)\s+[A-Z(]")  # "0.1 per cent" is a figure
+TABLE_CHARS = re.compile(r"[|=@%:;]")
+
+
+def is_heading(s: str) -> bool:
+    if not (s and HEADING.match(s) and len(s.split()) <= 12 and not s.endswith((".", ","))):
+        return False
+    if TABLE_CHARS.search(s):
+        return False
+    letters = sum(c.isalpha() for c in s)
+    if letters < 4 or sum(c.isdigit() for c in s) > letters / 2:
+        return False
+    if s[0].isdigit():
+        return bool(NUMBERED.match(s))
+    if sum(any(c.isdigit() for c in w) for w in s.split()) >= 2:  # "ADT 37, CORH 3, ASD 16": variety codes
+        return False
+    return any(len(w) >= 5 and w.isalpha() for w in s.split())  # "NWPZ", "AKDW NIAW": zone and variety codes
 
 
 @dataclass
@@ -44,13 +63,35 @@ def extract_pdf(data: bytes, language: str, min_chars: int = 50) -> list[str]:
     pages = []
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         for page in pdf.pages:
-            text = page.extract_text() or ""
-            for table in page.extract_tables() or []:  # tables flattened row by row
-                text += "\n" + "\n".join(" | ".join(c or "" for c in row) for row in table)
+            # RC-049: text outside the tables, then each table row on one line. Read with the page text, a table's
+            # columns ran together and one pest's dose read as the next pest's ("Thrips: carbofuran" became FAW's).
+            tables = page.find_tables()
+            boxes = [t.bbox for t in tables]
+            text = page.filter(lambda o, b=boxes: not _inside(o, b)).extract_text() or ""
+            for table in tables:
+                text += "\n" + "\n".join(table_lines(table.extract()))
             if len(text.strip()) < min_chars:
                 text = _ocr(page, language) or text
             pages.append(text)
     return pages
+
+
+def _inside(obj: dict, boxes: list) -> bool:
+    return any(x0 - 1 <= obj.get("x0", 0) and obj.get("x1", 0) <= x1 + 1 and top - 1 <= obj.get("top", 0)
+               and obj.get("bottom", 0) <= bottom + 1 for x0, top, x1, bottom in boxes)
+
+
+def table_lines(rows: list[list]) -> list[str]:
+    """One line per table row, cells joined by " | "; a cell's wrapped lines joined, and a row whose first cell is
+    empty (the PDF's continuation of the row above) merged into that row."""
+    cells = [[re.sub(r"\s+", " ", c or "").strip() for c in r] for r in rows]
+    merged: list[list[str]] = []
+    for r in (r for r in cells if any(r)):
+        if merged and not r[0] and len(r) == len(merged[-1]):
+            merged[-1] = [f"{a} {b}".strip() for a, b in zip(merged[-1], r, strict=True)]
+        else:
+            merged.append(r)
+    return [" | ".join(c for c in r if c) for r in merged]
 
 
 def _ocr(page, language: str) -> str | None:
@@ -70,8 +111,29 @@ def extract(data: bytes, content_type: str, language: str, min_chars: int = 50) 
 
 
 # ------------------------------------------------------------------ 2 clean
+# RC-048: some PDF pages (rotated tables in the IIWBR wheat guide) extract mirrored: "munaloS ;)uhtabrahK(",
+# ")SAD 12(" for "(21 DAS)". Common words read backwards mark such a line; it is reversed back.
+_FWD = frozenset("the and of for with is are from this that water wheat seed sowing days crop".split())
+_REV = frozenset(w[::-1] for w in _FWD)
+
+
+def _mirrored(line: str) -> int:
+    """>0 when the line reads backwards, <0 when forwards, 0 when it does not say."""
+    words = re.findall(r"[A-Za-z]+", line.lower())
+    rev = sum(w in _REV for w in words) + len(re.findall(r"\)[A-Za-z]+\(", line))
+    return rev - sum(w in _FWD for w in words)
+
+
+def unmirror(page: str) -> str:
+    lines = page.splitlines()
+    votes = [_mirrored(ln) for ln in lines]
+    page_backwards = sum(votes) > 0
+    return "\n".join(ln[::-1] if v > 0 or (v == 0 and page_backwards) else ln for ln, v in zip(lines, votes, strict=True))
+
+
 def clean(pages: list[str]) -> str:
     """Drop repeated headers/footers and page numbers, join hyphenation, NFC, strip injection strings."""
+    pages = [unmirror(p) for p in pages]
     counts: dict[str, int] = {}
     for p in pages:
         lines = [ln.strip() for ln in p.splitlines() if ln.strip()]
@@ -130,7 +192,7 @@ def sections(text: str, default_language: str) -> list[Section]:
 
     for ln in text.splitlines():
         s = ln.strip()
-        if s and HEADING.match(s) and len(s.split()) <= 12 and not s.endswith("."):
+        if is_heading(s):
             flush()
             depth = len(s.split()[0].rstrip(".").split(".")) if s[0].isdigit() else 1
             path[:] = path[:depth - 1] + [s]
@@ -145,14 +207,16 @@ def split(secs: list[Section], count_tokens: Callable[[str], int], target: int =
     """Sentence-packed chunks of ~target tokens with ~overlap tokens carried over; never above maximum."""
     chunks: list[Chunk] = []
     for sec in secs:
-        sentences = [s for s in re.split(r"(?<=[.!?।])\s+|\n+", sec.text) if s.strip()]
+        # a table row (cells joined by " | ") is one unit: split at its full stops, a dose leaves its pest (RC-049)
+        sentences = [s for ln in sec.text.splitlines() if ln.strip()
+                     for s in ([ln] if " | " in ln else re.split(r"(?<=[.!?।])\s+", ln)) if s.strip()]
         cur: list[tuple[str, int]] = []
         size = 0
         fresh = 0  # sentences in `cur` not yet emitted (the rest is overlap carried from the previous chunk)
 
         def emit(sec: Section = sec) -> None:
             nonlocal cur, size, fresh
-            body = " ".join(s for s, _ in cur).strip()
+            body = "\n".join(s for s, _ in cur).strip()  # lines kept: table rows stay apart (RC-049)
             if body:
                 n = count_tokens(body)
                 if n >= minimum or not chunks or chunks[-1].section != sec.path:

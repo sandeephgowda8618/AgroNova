@@ -267,7 +267,8 @@ services:
     profiles: [ai, all]
     volumes: ["../../ml/models:/models:ro", "../../secrets:/run/secrets/agn:ro"]
     environment: {SERVICE: llm-inference-service, PORT: "8106", AGN_SERVICE_NAME: llm-inference-service,
-                  AGN_GRPC_PORT: "9106", AGN_MODEL_STORE: /models,
+                  AGN_GRPC_PORT: "9106", AGN_MODEL_STORE: /models, AGN_MODEL_ID: qwen3.5-4b-q4km,  # RC-049
+                  AGN_FIRST_TOKEN_TIMEOUT_S: "15", AGN_TOTAL_TIMEOUT_S: "45",  # RC-049: the 4B reads ~1,500 prompt tokens in 3-8 s
                   AGN_LLAMA_URL: "http://llm-runtime:8080"}  # RC-037: llama-server in Docker (was the host, ADR-016)
     depends_on:
       llm-runtime: {condition: service_healthy}
@@ -279,13 +280,15 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
     restart: unless-stopped
     profiles: [ai, all]
-    volumes: ["../../ml/models/qwen3-1.7b-q4km/current:/m:ro"]
-    command: ["-m", "/m/Qwen3-1.7B-Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "2",
-              "-t", "6", "--jinja", "--alias", "qwen3-1.7b-q4km", "--metrics", "--cache-reuse", "256",
-              "--cache-ram", "512"]  # RC-044: the prompt cache defaults to 8 GiB and was OOM-killing this 3 GB container
-    mem_limit: 3g
-    memswap_limit: 3g  # RC-048: no swap for model memory (see the knowledge-service note)
-    mem_reservation: 2560m  # RC-048: kernel soft protection (memory.low) for its working set
+    # RC-049: Qwen3.5-4B replaces Qwen3-1.7B (on the 22-question comparison the 1.7B mixed passages and cited the
+    # wrong one; Qwen3.5-9B did not fit in memory). Smaller batches keep its prompt-processing buffers in 5 GB.
+    volumes: ["../../ml/models/qwen3.5-4b-q4km/current:/m:ro"]
+    command: ["-m", "/m/Qwen3.5-4B-Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "-np", "2",
+              "-b", "512", "-ub", "512", "-t", "6", "--jinja", "--alias", "qwen3.5-4b-q4km", "--metrics",
+              "--cache-reuse", "256", "--cache-ram", "512"]  # RC-044: the prompt cache defaults to 8 GiB
+    mem_limit: 5g
+    memswap_limit: 5g  # RC-048: no swap for model memory (see the knowledge-service note)
+    mem_reservation: 4096m  # RC-048: kernel soft protection (memory.low) for its working set
     cpuset: "0-5"  # RC-047 model group A: the LLM's own cores (threads = cores; at 5 the 5 s first token was missed)
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]

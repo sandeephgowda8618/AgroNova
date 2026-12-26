@@ -268,3 +268,36 @@ def test_original_question_searched_only_where_passages_exist_in_its_language(cl
         assert seen[-1] == ["early blight control", "ಮುಂಚಿನ ಅಂಗಮಾರಿ ನಿಯಂತ್ರಣ"]  # Kannada passages exist: both
     finally:
         k.embedder.embed = embed
+
+
+def test_table_cells_and_figures_are_not_headings():  # RC-048
+    from app.text import is_heading
+    for good in ("8. WATER MANAGEMENT", "1.1.1. Wet nursery Nursery area", "1.2 Main Field Management",
+                 "TRANSPLANTED RICE", "PLANT PROTECTION"):
+        assert is_heading(good), good
+    for bad in ("60 kg for short duration varieties and 20 kg for hybrids", "4 4", "0 | 100 | 25 | 100",
+                "4. Urea = 133 kg / ha", "14.68 | 12.0", "02 | )0594-3333(", "CORH 3, ADT 53, CO 51,",
+                "10 days which is very useful especially under", "660 ml/ha",
+                "ADT 37, CORH 3, ASD 16, TKM 9", "PARTICULARS ADT (R) 45 ASD 16 ASD 18",
+                "0.1 per cent using 200 litre of water be given at", "NWPZ", "AKDW NIAW"):
+        assert not is_heading(bad), bad
+
+
+def test_mirrored_pdf_lines_are_read_forwards():  # RC-048
+    from app.text import unmirror
+    page = "Crown root initiation )SAD 12( is the most critical stage for water\n.taehw fo dees eht taerT"
+    assert unmirror(page).splitlines() == ["Crown root initiation )SAD 12( is the most critical stage for water",
+                                           "Treat the seed of wheat."]
+    assert unmirror(".dees eht rof syad 01")  == "10 days for the seed."
+
+
+def test_table_rows_stay_whole_and_apart():  # RC-049
+    from app.text import Section, split, table_lines
+    rows = [["Thrips", "Apply carbofuran 3CG 33.3 kg/ha"], ["Fall armyworm (FAW),", "• Apply neem cake @ 250 kg/ha."],
+            ["", "• Treat seeds with thiamethoxam 30 FS @ 10 g/kg."]]
+    lines = table_lines(rows)
+    assert lines == ["Thrips | Apply carbofuran 3CG 33.3 kg/ha",
+                     "Fall armyworm (FAW), | • Apply neem cake @ 250 kg/ha. • Treat seeds with thiamethoxam 30 FS @ 10 g/kg."]
+    chunks = split([Section("CROP PROTECTION", "\n".join(lines), "en")], lambda t: len(t.split()), minimum=1)
+    body = chunks[0].text.splitlines()
+    assert body == lines  # each row on its own line, never cut at the full stop inside a cell

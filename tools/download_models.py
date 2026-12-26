@@ -56,19 +56,6 @@ def convert_none(src: Path, out: Path, spec: dict) -> None:
             shutil.copy2(p, dst)
 
 
-def convert_llama_requantize(src: Path, out: Path, spec: dict) -> None:
-    """RC-012: Qwen publishes Q8_0 only; Q4_K_M is produced with llama.cpp's own quantiser."""
-    q8 = next(src.glob("*Q8_0.gguf"))
-    tool = shutil.which("llama-quantize")
-    if not tool:
-        raise SystemExit("llama-quantize not found: brew install llama.cpp")
-    subprocess.run([tool, "--allow-requantize", str(q8), str(out / "Qwen3-1.7B-Q4_K_M.gguf"), "Q4_K_M"], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for extra in ("LICENSE", "README.md"):
-        if (src / extra).exists():
-            shutil.copy2(src / extra, out / extra)
-
-
 def _copy_tokenizer(src: Path, out: Path) -> None:
     for name in ("tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "sentencepiece.bpe.model",
                  "config.json"):
@@ -282,7 +269,7 @@ def fetch_files(spec: dict, src: Path) -> None:
 
 
 CONVERTERS = {"none": convert_none, "fastspeech2_hs": convert_fastspeech2_hs,
-              "llama_requantize": convert_llama_requantize, "onnx_int8": convert_onnx_int8,
+              "onnx_int8": convert_onnx_int8,
               "optimum_onnx_int8_reranker": convert_optimum_onnx_int8_reranker, "clip_leaf_gate": convert_clip_leaf_gate,
               "parler_codec_onnx": convert_parler_codec_onnx, "conformer_int8": convert_conformer_int8,
               "clip_gate_int8": convert_clip_gate_int8}
@@ -296,8 +283,11 @@ def _digest(values) -> str:
 
 def smoke(spec: dict, out: Path) -> str:
     kind = spec["id"]
-    if kind.startswith("qwen3"):
-        return f"gguf {(out / 'Qwen3-1.7B-Q4_K_M.gguf').stat().st_size}"
+    if kind.startswith("qwen3"):  # the GGUF must open as GGUF; its size is the recorded value
+        gguf = next(out.glob("*.gguf"))
+        if gguf.open("rb").read(4) != b"GGUF":
+            raise SystemExit(f"{gguf.name}: not a GGUF file")
+        return f"gguf {gguf.stat().st_size}"
     if kind in ("bge-m3", "bge-reranker-v2-m3"):
         import onnxruntime as ort
         from tokenizers import Tokenizer

@@ -2,7 +2,7 @@ from agn_common.config import ServiceSettings
 
 
 class AssistantSettings(ServiceSettings):
-    request_deadline_s: float = 15.0  # AI-backed requests (AGN-DOC-19 §4)
+    request_deadline_s: float = 40.0  # AI-backed requests (AGN-DOC-19 §4: 15 s); RC-049: rewrite, search and the 4B model
     service_name: str = "assistant-service"
     grpc_port: int | None = None
     knowledge_grpc_target: str = "knowledge-service:9105"

@@ -11,7 +11,7 @@ import yaml
 HERE = Path(__file__).parent
 CITE = re.compile(r"\[(\d+)\]")
 UNITS = (r"(ml|millilitres?|g|grams?|gm|kg|kilograms?|litres?|liters?|l|%|per ?cent|days?|times|weeks?|hours?|ppm"
-         r"|quintals?|tonnes?)")
+         r"|quintals?|tonnes?|das|dat|dap|dae)")  # RC-049: guides write "15-20 DAS" for "15-20 days after sowing"
 NUM_UNIT = re.compile(rf"(\d+(?:[.,]\d+)?)\s*{UNITS}(?!\w)", re.I)  # (?!\w): '%' has no word boundary after it
 REFERENTIAL = re.compile(r"\b(it|this|that|these|those|them|and for|what about|how about|same for)\b", re.I)
 PRICE = re.compile(r"\b(price|prices|rate|rates|mandi|market rate|selling at|bhav|bhaav)\b", re.I)
@@ -137,7 +137,8 @@ def complete_sentences(buffer: str) -> tuple[list[str], str]:
     while True:
         # the next sentence must have begun: a "[" after the full stop is this sentence's citation (". [1]"), still
         # arriving; splitting there cut the citation off and the sentence was refused as uncited (RC-048)
-        m = re.search(r"[.!?।](\s*\[\d+\])*\s+(?=[^\s\[])", rest)
+        # RC-049: and it begins with no small letter: "800 sq.m. of nursery" is one sentence, not two
+        m = re.search(r"[.!?।](\s*\[\d+\])*\s+(?=[^\s\[a-z])", rest)
         if not m:
             return done, rest
         done.append(rest[: m.end()].strip())
@@ -155,6 +156,29 @@ def strip_refs(sentence: str) -> str:
 def _norm_num(n: str) -> str:
     n = n.replace(",", ".")
     return n.rstrip("0").rstrip(".") if "." in n else n
+
+
+# RC-049: the 4B model adds causes the guides do not state ("irrigate after sowing to avoid water stagnation").
+REASON = re.compile(r"\s*,?\s+\b(because|since|due to|so that|in order to|to avoid|to prevent|to ensure|as this|as it)\b",
+                    re.I)
+
+
+_STOP = frozenset("the and for with what when which where does this that from have your should about into than then "
+                  "there their them they will would could also only just specific".split())
+
+
+def content_words(text: str) -> set[str]:
+    """Words that carry meaning (4+ letters, not function words) cut to 5 letters, a crude stem ("irrigate" and
+    "irrigation" both "irrig"), for comparing two texts' topics."""
+    return {w[:5] for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in _STOP}
+
+
+def drop_unstated_reason(sentence: str, passages: list[str]) -> str:
+    """Cut a reason clause the cited passages do not give a reason for; the instruction before it stays."""
+    m = REASON.search(sentence)
+    if not m or any(REASON.search(p) for p in passages) or m.start() < 12:
+        return sentence
+    return sentence[: m.start()].rstrip(" ,;") + "."
 
 
 def numbers_supported(sentence: str, passages: list[str]) -> bool:

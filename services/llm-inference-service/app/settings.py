@@ -7,7 +7,7 @@ class LlmSettings(ServiceSettings):
     # ADR-016: llama-server runs natively on the macOS host (Metal); containers reach it via host.docker.internal.
     llama_url: str = "http://localhost:8081"
     model_store: str = "ml/models"
-    model_id: str = "qwen3-1.7b-q4km"
+    model_id: str = "qwen3.5-4b-q4km"  # RC-049
     slots: int = 2  # AGN-DOC-13 §6: 2 parallel slots × 4,096-token context
     queue_depth: int = 8  # extra requests get RESOURCE_EXHAUSTED
     context_length: int = 4096

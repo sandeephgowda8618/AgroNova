@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STORE=${AGN_MODEL_STORE:-$ROOT/ml/models}
-MODEL=$STORE/qwen3-1.7b-q4km/current/Qwen3-1.7B-Q4_K_M.gguf
-[ -f "$MODEL" ] || { echo "model missing: run .venv/bin/python tools/download_models.py qwen3-1.7b-q4km" >&2; exit 1; }
+MODEL=$STORE/qwen3.5-4b-q4km/current/Qwen3.5-4B-Q4_K_M.gguf
+[ -f "$MODEL" ] || { echo "model missing: run .venv/bin/python tools/download_models.py qwen3.5-4b-q4km" >&2; exit 1; }
 exec llama-server -m "$MODEL" --host "${AGN_LLAMA_HOST:-127.0.0.1}" --port "${AGN_LLAMA_PORT:-8081}" \
-  -c 8192 -np 2 -ngl 99 --jinja --alias qwen3-1.7b-q4km --metrics "$@"
+  -c 8192 -np 2 -ngl 99 --jinja --alias qwen3.5-4b-q4km --metrics "$@"

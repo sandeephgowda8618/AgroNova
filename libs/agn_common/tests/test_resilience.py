@@ -176,7 +176,7 @@ def test_per_method_deadlines_from_the_call_table():
     rule = next(r for r in load_call_table() if r.caller == "assistant-service" and r.callee == "speech-language-service")
     assert (rule.deadline_for("Transcribe"), rule.deadline_for("Translate"), rule.deadline_for("Synthesize")) == (10, 3, 8)
     llm = next(r for r in load_call_table() if r.callee == "llm-inference-service")
-    assert llm.deadline_for("Generate") == 30  # AGN-DOC-05 §6.1: 30 s total
+    assert llm.deadline_for("Generate") == 45  # AGN-DOC-05 §6.1 30 s total; RC-049: 45 s for the 4B model
     media = next(r for r in load_call_table() if r.caller == "speech-language-service" and r.callee == "media-service")
     assert "PutObject" in media.non_idempotent
     knowledge = next(r for r in load_call_table() if r.caller == "assistant-service" and r.callee == "knowledge-service")

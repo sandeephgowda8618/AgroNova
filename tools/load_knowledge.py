@@ -95,12 +95,15 @@ def main() -> None:
     ap.add_argument("--base", default="http://localhost:8000/api/v1")
     ap.add_argument("--retire-test-documents", action="store_true",
                     help="retire the synthetic documents tools/seed_dev.py admits (publisher 'AgroNova test corpus')")
+    ap.add_argument("--reindex", action="store_true",
+                    help="retire and admit every document again, after a change to how documents are split")
     args = ap.parse_args()
     manifest = []
     with httpx.Client(base_url=args.base, timeout=120) as http:
         auth = {"Authorization": f"Bearer {token(http, ADMIN['identifier'], ADMIN['password'])}"}
-        existing = {d["title"]: d for d in http.get("/admin/knowledge/documents", headers=auth,
-                                                    params={"limit": 100}).json().get("items", [])}
+        docs = http.get("/admin/knowledge/documents", headers=auth, params={"limit": 100}).json().get("items", [])
+        # one entry per title, the live copy over retired ones (a title can have several retired copies)
+        existing = {d["title"]: d for d in sorted(docs, key=lambda d: d["status"].upper() != "RETIRED")}
         ids = []
         for d in DOCUMENTS:
             src = fetch(d["src"])
@@ -108,13 +111,14 @@ def main() -> None:
                              "source_sha256": hashlib.sha256(src.read_bytes()).hexdigest(), "licence": d["licence"]})
             current = existing.get(d["title"])
             if current and current["status"].upper() != "RETIRED":
-                if set(d.get("diseases", [])) <= set(current.get("disease_codes") or []):
+                if not args.reindex and set(d.get("diseases", [])) <= set(current.get("disease_codes") or []):
                     ids.append((d["title"], current["document_id"]))
                     continue
                 # disease tags are set at admission: the old copy is retired and the document admitted again
                 http.post(f"/admin/knowledge/documents/{current['document_id']}/retire", headers=auth,
-                          json={"reason": "re-admitted with corrected disease tags (RC-048)"}).raise_for_status()
-                print(f"[knowledge] retired {d['title']} (disease tags changed)", flush=True)
+                          json={"reason": "re-admitted: split again" if args.reindex else
+                                "re-admitted with corrected disease tags (RC-048)"}).raise_for_status()
+                print(f"[knowledge] retired {d['title']}", flush=True)
             media_id = upload(http, auth, cut(src, d["pages"]), "application/pdf", "knowledge_document")
             r = http.post("/admin/knowledge/documents", headers=auth, json={
                 "title": d["title"], "publisher": d["publisher"], "source_url": SOURCES[d["src"]], "language": "en",

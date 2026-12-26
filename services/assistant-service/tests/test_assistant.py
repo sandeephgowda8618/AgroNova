@@ -62,7 +62,7 @@ def test_grounded_english_answer_with_citations(client, keys, db):  # FR-AST-003
     assert kinds(ev)[0] == "meta" and kinds(ev)[-1] == "done"
     assert kinds(ev)[1:3] == ["token", "citation"] and "token" in kinds(ev)[3:]
     done = ev[-1][1]
-    assert done["model_version"] == "qwen3-1.7b-q4km@1.0.0" and done["outcome"] == "answered"
+    assert done["model_version"] == "qwen3.5-4b-q4km@1.0.0" and done["outcome"] == "answered"
     assert done["audio_url"].endswith("/audio")
     # protective note appended because chemical control was recommended (§7)
     tokens = [d["text"] for e, d in ev if e == "token"]
@@ -506,3 +506,96 @@ def test_sentences_cited_once_at_the_end_are_each_verified(client, keys, db):  #
     assert "kresoxim-methyl 44.3% SC at 1 ml per litre" in shown  # kept with the citation it inherited
     assert "zineb" not in shown  # inheriting a citation is not support: 9 g is not in the passage
     assert db.execute("SELECT outcome FROM turns").fetchone()[0] == "ANSWERED"
+
+
+def test_what_the_guides_do_not_cover_is_said_plainly(client, keys, db):  # RC-049
+    f = fake(client)
+    f.passages = [passage("Wheat crop requires minimum of 5 irrigations. I = Immediately after sowing. II = Crown root "
+                          "initiation: 15-20 DAS.", "Wheat guide", 0.9, crops=["wheat"])]
+    f.drafts = ["Irrigate wheat immediately after sowing [1]. The guides do not explain why this irrigation is needed."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="Why irrigate wheat just after sowing?")
+    shown = str(ev)
+    assert "Irrigate wheat immediately after sowing" in shown
+    assert "The guides do not explain why this irrigation is needed." in shown  # no citation needed: it claims nothing
+    f.drafts = ["The guides do not say how wheat responds to frost. Frost kills 40% of wheat."]
+    _, ev = ask(client, keys, user, sid, text="What does frost do to wheat?")
+    assert "40%" not in str(ev)  # an uncited claim after it is still refused
+
+
+def test_guide_abbreviations_for_days_count_as_units():  # RC-049
+    from app import rules
+    passage = ["II = Crown root initiation : 15-20 DAS III = Active tillering stage : 35-40 DAS"]
+    assert rules.numbers_supported("Irrigate at crown root initiation (15-20 days after sowing) [1].", passage)
+    assert not rules.numbers_supported("Irrigate 25 days after sowing [1].", passage)
+
+
+def test_a_reason_the_guide_does_not_give_is_cut():  # RC-049
+    from app import rules
+    guide = ["I = Immediately after sowing. Water stagnation should be avoided at the time of germination."]
+    assert rules.drop_unstated_reason("Irrigate wheat immediately after sowing to avoid water stagnation at "
+                                      "germination.", guide) == "Irrigate wheat immediately after sowing."
+    stated = ["Spray in the evening because bees are active in the morning."]
+    assert rules.drop_unstated_reason("Spray in the evening because bees are active.", stated) == \
+        "Spray in the evening because bees are active."
+
+
+def test_not_covered_is_kept_only_about_the_question(client, keys):  # RC-049
+    f = fake(client)
+    f.passages = [passage("Wheat crop requires minimum of 5 irrigations. I = Immediately after sowing.", "Wheat guide",
+                          0.9, crops=["wheat"])]
+    f.drafts = ["Irrigate wheat immediately after sowing [1]. The guides do not cover sugarcane irrigation schedules."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="When should I irrigate wheat?")
+    assert "Irrigate wheat immediately after sowing" in str(ev) and "sugarcane" not in str(ev)
+
+
+def test_a_question_naming_no_crop_follows_the_conversation(client, keys):  # RC-049
+    f = fake(client)
+    user, sid = start(client, keys)
+    ask(client, keys, user, sid, text="How do I control rust in maize?")
+    assert not f.called("rewrite")
+    ask(client, keys, user, sid, text="what dose should I use?")
+    assert f.called("rewrite")  # rewritten from the history
+
+
+def test_a_rewrite_that_loses_the_crop_gets_it_back(client, keys):  # RC-049
+    f = fake(client)
+    f.rewrites = ["What is the recommended dosage for controlling fall armyworm?"]
+    user, sid = start(client, keys)
+    ask(client, keys, user, sid, text="How do I control rust in maize?")
+    ask(client, keys, user, sid, text="and for fall armyworm?")
+    searched = [c[1] for c in f.called("search")]
+    assert searched[-1] == "What is the recommended dosage for controlling fall armyworm in maize?"
+
+
+def test_focus_keeps_a_table_row_with_its_pest():  # RC-049
+    from app.graph import focus_passage
+    rows = "\n".join(["A. PEST MANAGEMENT Shoot fly | Set up fish meal trap 12 nos./ha till the crop is 30 days old",
+                      "Thrips | Apply carbofuran 3CG 33.3 kg/ha",
+                      "Fall armyworm (FAW), Spodoptera frugiperda | • Apply neem cake @ 250 kg/ha. • Treat seeds with "
+                      "thiamethoxam 30 FS @ 10 g/kg.",
+                      "Aphids | Spray dimethoate 30EC 1.2 lit/ha"] * 3)
+    out = focus_passage(rows, "How do I control fall armyworm in maize?", 260)
+    assert "neem cake @ 250 kg/ha" in out and "thiamethoxam" in out
+    assert "carbofuran" not in out and "dimethoate" not in out  # neighbouring rows belong to other pests
+
+
+def test_an_uncited_sentence_is_cited_to_the_passage_that_supports_it(client, keys):  # RC-049
+    f = fake(client)
+    f.passages = [passage("Fall armyworm: apply neem cake @ 250 kg/ha during last ploughing.", "Maize guide", 0.8,
+                          crops=["maize"]),
+                  passage("Rust: spray kresoxim-methyl 44.3% SC @ 1 ml/l of water.", "Maize guide", 0.6,
+                          crops=["maize"])]
+    f.drafts = ["Apply neem cake @ 250 kg/ha during last ploughing. Apply neem cake @ 300 kg/ha before sowing."]
+    user, sid = start(client, keys)
+    _, ev = ask(client, keys, user, sid, text="How do I control fall armyworm in maize?")
+    shown = str(ev)
+    assert "neem cake @ 250 kg/ha during last ploughing" in shown and "300 kg" not in shown
+    assert [e[1]["index"] for e in ev if e[0] == "citation"] == [1]  # the neem passage, found by the checker
+
+
+def test_an_abbreviation_does_not_end_a_sentence():  # RC-049
+    from app import rules
+    done, rest = rules.complete_sentences("You need 800 sq.m. of nursery area for one hectare [2]. The next")
+    assert done == ["You need 800 sq.m. of nursery area for one hectare [2]."] and rest == "The next"

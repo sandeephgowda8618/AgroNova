@@ -1,0 +1,42 @@
+{
+  "model_id": "qwen3.5-4b-q4km",
+  "version": "1.0.0",
+  "source": {
+    "repo": "unsloth/Qwen3.5-4B-GGUF",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+    "files": [
+      "Qwen3.5-4B-Q4_K_M.gguf",
+      "README.md"
+    ],
+    "base_model": {
+      "repo": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "files": [
+        "LICENSE"
+      ]
+    }
+  },
+  "sha256": {
+    "Qwen3.5-4B-Q4_K_M.gguf": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "README.md": "28546f5fc4f22ee1b3f17b908957f17fcfa66174032136265bdb27f404bc1e6c",
+    "LICENSE": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+  },
+  "installed": {
+    "LICENSE": 11544,
+    "Qwen3.5-4B-Q4_K_M.gguf": 2740937888,
+    "README.md": 78906
+  },
+  "licence": "Apache-2.0",
+  "training_data_terms": "see model card",
+  "gated": false,
+  "format": "gguf",
+  "quantisation": "Q4_K_M",
+  "service": "llm-inference-service",
+  "smoke": "gguf 2740937888",
+  "selected_by": "RC-049: 22-question comparison on the knowledge base against qwen3-1.7b-q4km; qwen3.5-9b did not fit in memory",
+  "installed_sha256": {
+    "LICENSE": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+    "Qwen3.5-4B-Q4_K_M.gguf": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "README.md": "28546f5fc4f22ee1b3f17b908957f17fcfa66174032136265bdb27f404bc1e6c"
+  }
+}

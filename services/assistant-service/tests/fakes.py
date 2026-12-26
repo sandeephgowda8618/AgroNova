@@ -91,13 +91,13 @@ class FakeClients:
             last = messages[-1]["content"].rsplit("Farmer: ", 1)[-1].split("\n")[0]
             yield self.rewrites.pop(0) if self.rewrites else last
             return
-        self.calls.append(("generate", "7. Copy facts" in system, messages[-1]["content"]))
+        self.calls.append(("generate", "Copy facts from the passages closely" in system, messages[-1]["content"]))
         draft = self.drafts.pop(0) if self.drafts else "NO_ANSWER"
         if isinstance(draft, Exception):
             raise draft
         for i in range(0, len(draft), 7):  # stream in small pieces
             yield draft[i:i + 7]
-        self.llm_model_version = "qwen3-1.7b-q4km@1.0.0"
+        self.llm_model_version = "qwen3.5-4b-q4km@1.0.0"
 
     async def latest_price(self, commodity_id, market_code, district):
         self.calls.append(("price", commodity_id, market_code, district))

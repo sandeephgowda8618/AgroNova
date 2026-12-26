@@ -34,13 +34,13 @@ def settings(tmp_path, **kw):
 
 
 def manifest(tmp_path):
-    d = tmp_path / "qwen3-1.7b-q4km" / "90862c4"
+    d = tmp_path / "qwen3.5-4b-q4km" / "90862c4"
     d.mkdir(parents=True)
     (d / "model.gguf").write_bytes(b"GGUF")
-    (d / "MANIFEST.json").write_text(json.dumps({"model_id": "qwen3-1.7b-q4km", "version": "1.0.0", "quantisation": "Q4_K_M",
+    (d / "MANIFEST.json").write_text(json.dumps({"model_id": "qwen3.5-4b-q4km", "version": "1.0.0", "quantisation": "Q4_K_M",
                                                  "source": {"revision": "90862c4b9d27"},
                                                  "installed_sha256": record(d)}))
-    (tmp_path / "qwen3-1.7b-q4km" / "current").symlink_to("90862c4")
+    (tmp_path / "qwen3.5-4b-q4km" / "current").symlink_to("90862c4")
 
 
 async def collect(engine, **kw):
@@ -54,7 +54,7 @@ async def test_streams_tokens_then_completion_with_model_version(tmp_path):
     out = await collect(engine, max_tokens=64, temperature=0.1, stop=["\n\n"], seed=7)
     assert [t.text for t in out if isinstance(t, Token)] == ["Hel", "lo"]
     done = out[-1]
-    assert isinstance(done, Completion) and done.model_version == "qwen3-1.7b-q4km@1.0.0"
+    assert isinstance(done, Completion) and done.model_version == "qwen3.5-4b-q4km@1.0.0"
     assert (done.prompt_tokens, done.completion_tokens, done.finish_reason) == (7, 2, "stop")
     body = seen[0]
     assert body["stream"] and body["chat_template_kwargs"] == {"enable_thinking": False}
@@ -122,9 +122,9 @@ async def test_grpc_generate_and_call_table(tmp_path):
         chunks = [c async for c in client.stream("Generate", pb.GenerateRequest(
             messages=[pb.ChatMessage(role="user", content="hi")], max_tokens=16))]
         assert "".join(c.token.text for c in chunks if c.HasField("token")) == "Hello"
-        assert chunks[-1].completion.model_version == "qwen3-1.7b-q4km@1.0.0"
+        assert chunks[-1].completion.model_version == "qwen3.5-4b-q4km@1.0.0"
         info = await client.call("ModelInfo", pb.ModelInfoRequest())
-        assert (info.model_id, info.quantization, info.context_length) == ("qwen3-1.7b-q4km", "Q4_K_M", 4096)
+        assert (info.model_id, info.quantization, info.context_length) == ("qwen3.5-4b-q4km", "Q4_K_M", 4096)
         with pytest.raises(RuntimeError, match="not in the call table"):
             ServiceClient(ServiceIdentity("community-service", key, pubs), "llm-inference-service", f"127.0.0.1:{port}",
                           pbg.LlmInferenceStub)
@@ -137,6 +137,6 @@ def test_tampered_model_stops_startup(tmp_path):  # AGN-DOC-20 §10
     from agn_common.model_integrity import ModelIntegrityError
     from app.engine import load_model_info
     manifest(tmp_path)
-    (tmp_path / "qwen3-1.7b-q4km" / "90862c4" / "model.gguf").write_bytes(b"EVIL")
+    (tmp_path / "qwen3.5-4b-q4km" / "90862c4" / "model.gguf").write_bytes(b"EVIL")
     with pytest.raises(ModelIntegrityError, match="changed model.gguf"):
         load_model_info(settings(tmp_path))
