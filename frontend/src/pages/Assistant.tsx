@@ -135,7 +135,7 @@ export default function Assistant() {
   }
 
   return (
-    <div className="page grid gap-8 pt-6 lg:grid-cols-[240px_1fr] lg:pt-10">
+    <div className="page grid grid-cols-[minmax(0,1fr)] gap-8 pt-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:pt-10">
       <aside className="hidden lg:block" aria-label={t('assistant.history', 'Past conversations')}>
         <button className="btn-quiet w-full" onClick={newChat}><Icon name="plus" size={18} /> {t('assistant.new', 'New conversation')}</button>
         <h2 className="eyebrow mt-8 mb-3">{t('assistant.history', 'Past conversations')}</h2>

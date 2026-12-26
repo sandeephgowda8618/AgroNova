@@ -386,19 +386,53 @@ priority-1 case is automated.
 
 ## CI/CD, releases and versioning
 
+Every push runs `ci` as five stages. Each box in the GitHub Actions graph is its own job on a fresh runner, and
+each service is tested on its own: its own PostgreSQL (PostGIS + pgvector, the same image as Compose), its own
+Redis, and only the shared library plus that service's dependencies installed. Every test job writes a pass/fail
+table to the run summary.
+
 ```mermaid
 flowchart LR
-  PR["Pull request"] --> CI
-  PUSH["Push to main"] --> CI
-  subgraph CI["ci (every push and PR)"]
+  subgraph S1["1 · repository gates"]
     direction TB
-    C1["commit title · workflow lint"]
-    C2["generated files up to date · ruff · locks<br/>tests on PostGIS + pgvector · contract compatibility"]
-    C3["gitleaks · bandit · semgrep · pip-audit · Trivy"]
-    C4["web: oxlint · npm audit · coverage · Playwright + axe"]
-    C5["build every service image"]
+    G1["commit title"]
+    G2["workflow lint<br/>actionlint + shellcheck"]
+    G3["contracts and generated code<br/>schemas · events · routes · gRPC<br/>ruff · locks · traceability<br/>migration rules · API compatibility"]
+    G4["secrets and static security<br/>gitleaks · bandit · semgrep"]
+    G5["dependency audit<br/>pip-audit on the locks · Trivy · npm audit"]
   end
-  CI -- green on main --> RPR["release: release PR<br/>next versions + changelogs"]
+  subgraph S2["2 · isolated tests"]
+    direction TB
+    subgraph CORE["8 core services"]
+      direction TB
+      T1["identity · profile · media · market data<br/>community · dealer · messaging · notification"]
+    end
+    subgraph AI["6 AI services"]
+      direction TB
+      T2["assistant · knowledge · LLM inference<br/>speech + language · disease · forecasting"]
+    end
+    T3["shared library<br/>+ every migration round trip"]
+    T4["web client<br/>oxlint · types · unit + coverage"]
+  end
+  subgraph S3["3 · build and browser"]
+    direction TB
+    B1["14 service images<br/>(layer cache per service)"]
+    B2["browser journeys<br/>360 px + desktop · axe WCAG 2.1 AA"]
+  end
+  S4["4 · full stack smoke<br/>gateway · Kafka · PostgreSQL<br/>core services from source"]
+  S5["5 · required quality gates"]
+  G3 --> CORE & AI & T3 & T4
+  CORE & AI --> B1
+  T4 --> B2
+  CORE & T3 --> S4
+  S1 & B1 & B2 & S4 --> S5
+```
+
+After `ci` passes on main, releases follow:
+
+```mermaid
+flowchart LR
+  CI["ci green on main"] --> RPR["release: release PR<br/>next versions + changelogs"]
   RPR -- merged --> TAG["tag &lt;component&gt;/vX.Y.Z<br/>GitHub Release"]
   TAG --> PUB["publish: image → SBOM + provenance<br/>cosign keyless signature · Trivy → GHCR"]
   PUB --> PLAT["platform-release (manual)<br/>manifest · compatibility · system test<br/>platform/vYYYY.MM.N"]
@@ -408,7 +442,7 @@ flowchart LR
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`ci`](.github/workflows/ci.yml) | every pull request and push | commit title, actionlint, generated artefacts, lint, hash-locked dependencies, traceability, all tests, contract compatibility, security scans, web checks, image builds |
+| [`ci`](.github/workflows/ci.yml) | every pull request and push | the five stages above: 38 jobs, with one per service in stage 2 and one image build per service in stage 3 |
 | [`release`](.github/workflows/release.yml) | after `ci` passes on main | keeps a release PR with the next versions; when merged, tags each component, creates its GitHub Release and publishes a signed image with SBOM and provenance to GHCR |
 | [`platform-release`](.github/workflows/platform-release.yml) | manual, `YYYY.MM.N` | records every image digest, schema head, contract and model in a manifest, checks every consumed event is still produced, runs the stack from those exact images, tags `platform/vYYYY.MM.N` |
 | [`nightly`](.github/workflows/nightly.yml) | 02:00 IST | failure injection on the real broker; AI golden sets, live journeys and k6 on a self-hosted runner that holds the models |

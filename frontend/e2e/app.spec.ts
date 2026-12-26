@@ -41,6 +41,8 @@ test.describe('signed in', () => {
     await mockApi(page)
     await page.goto('/assistant')
     await page.getByRole('textbox').fill('When should I water tomatoes?')
+    // the composer stays on screen: no sideways scrolling at 360 px (USE-004)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.getByRole('button', { name: /^send$/i }).click()
     await expect(page.getByText(/early in the morning/)).toBeVisible()
     await expect(page.getByRole('link', { name: /source 1/i })).toBeVisible()

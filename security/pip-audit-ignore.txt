@@ -37,7 +37,8 @@ PYSEC-2026-1988   # Whisper EnglishNormalizer.normalize_numbers ReDoS: speech us
 CVE-2026-145808   # `transformers serve` model-pin bypass: the serve command is never run
 # torch 2.9.1 (speech runtime, pinned with Parler-TTS):
 PYSEC-2026-139    # pt2 archive loading: no torch.export archives are loaded
-PYSEC-2025-194    # torch.jit.script memory corruption with crafted local input: jit.script not used
+PYSEC-2025-194    # torch.jit.script memory corruption with crafted input: Parler's DAC codec scripts its own installed functions;
+                  # no untrusted code or input reaches jit.script
 PYSEC-2025-195    # torch.lstm_cell memory corruption with crafted local arguments: arguments come from the verified model
 PYSEC-2026-1856   # weights_only unpickler and a crafted .pth: fs2_worker loads FastSpeech2's model.pth this way, but only
 PYSEC-2026-2286   # after its SHA-256 matches the pinned manifest. Follow-up: torch >= 2.10 in the speech runtime, or

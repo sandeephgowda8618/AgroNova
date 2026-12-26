@@ -1,0 +1,59 @@
+name: Test one service in isolation
+description: >
+  Installs only what one service needs (the shared library, the service and its test extras), gives it its own
+  PostgreSQL 16 with PostGIS and pgvector when it has a database, and runs its tests. AGN-DOC-21 §5, AGN-DOC-22 §4.
+inputs:
+  service: {description: "Directory under services/", required: true}
+  database: {description: "'true' to start PostgreSQL for this service", default: "true"}
+  apt: {description: "Extra system packages", default: ""}
+  models: {description: "'true' to install the CPU model runtime this service's tests exercise", default: "false"}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: {python-version: "3.12", cache: pip}
+    - name: System packages
+      shell: bash
+      env: {EXTRA: "${{ inputs.apt }}", DB: "${{ inputs.database }}"}
+      run: |
+        packages="ffmpeg $EXTRA"
+        if [ "$DB" = "true" ]; then packages="$packages postgresql-client"; fi
+        sudo apt-get update -qq && sudo apt-get install -y -qq $packages > /dev/null
+    - if: inputs.database == 'true'
+      uses: docker/setup-buildx-action@v3
+    - if: inputs.database == 'true'
+      name: PostgreSQL 16 with PostGIS and pgvector (same image as Compose)
+      uses: docker/build-push-action@v6
+      with:
+        context: infrastructure/postgres
+        tags: agn-postgres:ci
+        load: true
+        cache-from: type=gha,scope=postgres
+        cache-to: type=gha,mode=max,scope=postgres
+    - if: inputs.database == 'true'
+      name: Start the database
+      shell: bash
+      run: |
+        docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 agn-postgres:ci
+        until pg_isready -q -h localhost -U postgres; do sleep 2; done
+    - name: Install the shared library and this service only
+      shell: bash
+      env: {SVC: "services/${{ inputs.service }}"}
+      run: |
+        pip install -q -r requirements-dev.txt   # paths in it are relative to the repository root
+        if grep -q '^test *=' "$SVC/pyproject.toml"; then pip install -q -e "$SVC[test]"; else pip install -q -e "$SVC"; fi
+    - if: inputs.models == 'true'
+      name: CPU model runtime (PyTorch from its CPU index, ONNX)
+      shell: bash
+      run: |
+        torch=$(grep -E '^torch==' services/${{ inputs.service }}/requirements-models.txt | cut -d= -f3)
+        pip install -q --index-url https://download.pytorch.org/whl/cpu "torch==${torch:-2.9.1}"
+        pip install -q onnx==1.24.0 "$(grep -E '^onnxruntime==' services/${{ inputs.service }}/requirements-models.txt)"
+    - name: Tests
+      shell: bash
+      working-directory: services/${{ inputs.service }}
+      run: pytest -p no:warnings --junitxml="$RUNNER_TEMP/junit.xml"
+    - if: always()
+      name: Summary
+      shell: bash
+      run: python3 tools/ci_summary.py "${{ inputs.service }}" "$RUNNER_TEMP/junit.xml" >> "$GITHUB_STEP_SUMMARY"
