@@ -255,6 +255,7 @@
   "diagnose.uploading": "Uploading photo…",
   "diagnose.wasRight": "Was this right?",
   "diagnose.whatToDo": "What to do",
+  "diagnose.yourResult": "Your result",
   "diagnose.whichCrop": "Which crop is it? (optional)",
   "errors.conflict": "This was changed somewhere else. Refresh and try again.",
   "errors.credentials": "That mobile number, email or password is not right.",

@@ -7,6 +7,7 @@ import { Icon } from '@/components/Icon'
 import { Badge, ErrorNote, Notice, PageHeader, Spinner } from '@/components/ui'
 import { api } from '@/lib/api'
 import { confidenceBand, humanClass, retakeTip, statusLabel } from '@/lib/diagnosis'
+import { focusWords, structureGuidance } from '@/lib/guidance'
 import { percent, relative } from '@/lib/format'
 import { mediaObjectUrl } from '@/lib/media'
 import { SpokenPlayer, type SpokenPart, type SpokenState } from '@/lib/spoken'
@@ -105,8 +106,24 @@ export default function DiagnosisDetail() {
                 <ol className="mt-5 space-y-4">
                   {d.guidance.passages.map((p, i) => (
                     <li key={i} className="rounded-card bg-mist p-5">
-                      <p className="prose-measure text-charcoal">{p.text}</p>
-                      <p className="mt-3 text-sm text-pewter">{[p.title, p.publisher].filter(Boolean).join(' · ')}</p>
+                      <div className="prose-measure space-y-4 text-charcoal">
+                        {structureGuidance(p.text, focusWords(d.top_class)).map((b, j) => (
+                          <div key={j} className={clsx(b.match && '-mx-3 rounded-xl bg-white px-3 py-3 shadow-sm')}>
+                            {b.heading && (
+                              <h3 className="font-semibold leading-snug">
+                                {b.heading}
+                                {b.match && <span className="ml-2 align-middle"><Badge tone="lime">{t('diagnose.yourResult', 'Your result')}</Badge></span>}
+                              </h3>
+                            )}
+                            {b.items.length === 1 && !b.heading ? <p>{b.items[0]}</p> : (
+                              <ul className={clsx('list-disc space-y-1.5 pl-5 marker:text-pewter', b.heading && 'mt-2')}>
+                                {b.items.map((x, k) => <li key={k}>{x}</li>)}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-4 border-t border-black/5 pt-3 text-sm text-pewter">{[p.title, p.section, p.publisher].filter(Boolean).join(' · ')}</p>
                     </li>
                   ))}
                 </ol>

@@ -263,6 +263,7 @@
   "diagnose.uploading": "फोटो अपलोड किया जा रहा है…",
   "diagnose.wasRight": "क्या यह सही था?",
   "diagnose.whatToDo": "क्या करना है",
+  "diagnose.yourResult": "आपका परिणाम",
   "diagnose.whichCrop": "यह कौन सी फसल है? (वैकल्पिक)",
   "errors.conflict": "इसे कहीं और बदल दिया गया है। ताज़ा करें और फिर से प्रयास करें।",
   "errors.credentials": "वह मोबाइल नंबर, ईमेल या पासवर्ड सही नहीं है।",
