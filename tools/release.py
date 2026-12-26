@@ -404,8 +404,8 @@ def prepare(date: str) -> list[str]:
     Releases are made by the release workflow once this lands on main (§10.1)."""
     done = []
     for comp, entry in release_plan().items():
-        if entry["next"] == entry["current"]:
-            continue
+        if entry["next"] in (entry["current"], current_version(comp)):
+            continue  # nothing to release, or prepared already and waiting for its tag
         set_version(comp, entry["next"])
         log = component_dir(comp) / "CHANGELOG.md"
         old = log.read_text().split("\n", 2)[2] if log.exists() else ""

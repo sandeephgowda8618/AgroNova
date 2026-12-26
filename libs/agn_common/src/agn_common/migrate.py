@@ -37,7 +37,7 @@ def drop_all_sql() -> str:
 DO $$ DECLARE r record; BEGIN
   FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'alembic_version'
            AND tablename NOT IN (SELECT inhrelid::regclass::text FROM pg_inherits)
-           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = format('public.%I', tablename)::regclass
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = to_regclass(format('public.%I', tablename))
                            AND d.deptype = 'e') LOOP  -- keep extension tables such as PostGIS spatial_ref_sys
     EXECUTE format('DROP TABLE IF EXISTS %I CASCADE', r.tablename);
   END LOOP;

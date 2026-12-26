@@ -195,7 +195,7 @@ export default function Assistant() {
                 <label htmlFor="question" className="sr-only">{t('assistant.inputLabel', 'Your question')}</label>
                 <input id="question" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} autoComplete="off"
                   placeholder={t('assistant.placeholder', 'Ask about crops, pests, prices…')}
-                  className="min-h-12 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-pewter" />
+                  className="min-h-12 min-w-0 flex-1 bg-transparent text-[1.05rem] outline-none placeholder:text-pewter" />
               </>
             )}
             {recorder.state === 'recording' && (

@@ -99,11 +99,17 @@ jobs:
           --exclude-rule python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
           services libs tools frontend/src
       - name: Python dependencies (pip-audit)
+        # audit what the images install: each service's hash-locked requirements and the speech model runtime (RC-051);
+        # resolving the services afresh would audit versions that never ship
         run: |
-          for d in services/*/; do pip install -q -e "$d" || exit 1; done
-          pip install -q -r services/speech-language-service/requirements-models.txt
           mapfile -t ignored < <(grep -oE '^PYSEC-[0-9-]+|^GHSA-[a-z0-9-]+|^CVE-[0-9-]+' security/pip-audit-ignore.txt | sed 's/^/--ignore-vuln=/')
-          pip-audit --skip-editable "${ignored[@]}"
+          status=0
+          for f in services/*/requirements.lock services/speech-language-service/requirements-models.txt ml/requirements.txt; do
+            echo "::group::$f"
+            pip-audit -r "$f" --disable-pip --no-deps "${ignored[@]}" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       - name: Configuration and lock files (Trivy)
         run: |
           curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz | tar xz -C /tmp trivy

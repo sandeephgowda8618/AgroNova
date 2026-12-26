@@ -159,3 +159,10 @@ def test_manifest_check_finds_a_consumer_left_behind():  # AGN-DOC-21 §10.2 (th
     m = {"events": {"identity-service": {"produces": ["identity.user.deleted.v2"], "consumes": []},
                     "profile-service": {"produces": [], "consumes": ["identity.user.deleted.v1"]}}}
     assert R.check_manifest(m) == ["profile-service consumes identity.user.deleted.v1, which no component produces"]
+
+
+def test_prepare_leaves_a_prepared_release_alone(monkeypatch):  # AGN-DOC-21 §10.1: the release PR is idempotent
+    monkeypatch.setattr(R, "release_plan", lambda: {c: {"current": None, "next": R.current_version(c), "bump": "initial",
+                                                         "commits": []} for c in R.COMPONENTS})
+    monkeypatch.setattr(R, "set_version", lambda *a: (_ for _ in ()).throw(AssertionError("must not bump")))
+    assert R.prepare("2026-12-26") == []
