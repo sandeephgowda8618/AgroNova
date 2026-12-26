@@ -83,6 +83,10 @@ for (const lang of ['en', 'kn'] as const) {
       await expect(page).toHaveURL(/\/community\/[0-9a-f-]{36}/)
       await expect(page.getByText(title)).toBeVisible()
       await looksRight(page, lang)
+      // remove it again (BR-COM-003), so test posts never pile up in the feed farmers see
+      page.once('dialog', (d) => void d.accept())
+      await page.getByRole('button', { name: exact(tr(lang, 'common.delete', 'Delete')) }).click()
+      await expect(page).toHaveURL(/\/community$/)
     })
 
     test(`DLR: find the Kolar dealer on the map and list (${lang})`, async ({ page }) => {

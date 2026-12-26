@@ -36,16 +36,19 @@ export function PostCard({ post }: { post: Post }) {
 }
 
 export default function Community() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const cropName = useCropName()
   const profile = useProfile()
   const [sort, setSort] = useState<Sort>('new')
   const [crop, setCrop] = useState<string | null>(null)
+  // UC-COM-04: the feed shows posts in the farmer's language by default; "All languages" shows the rest
+  const [allLanguages, setAllLanguages] = useState(false)
+  const language = allLanguages ? undefined : i18n.language.slice(0, 2)
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
   const feed = useInfiniteQuery({
-    queryKey: ['posts', sort, crop],
-    queryFn: ({ pageParam }) => api.get<Page<Post>>('posts', { sort, crop, limit: 20, cursor: pageParam }),
+    queryKey: ['posts', sort, crop, language],
+    queryFn: ({ pageParam }) => api.get<Page<Post>>('posts', { sort, crop, language, limit: 20, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: !search,
@@ -76,6 +79,9 @@ export default function Community() {
             <Segmented label={t('community.sort', 'Sort')} value={sort} onChange={setSort} options={[
               { value: 'new', label: t('community.new', 'Newest') }, { value: 'top', label: t('community.top', 'Top') },
               { value: 'unanswered', label: t('community.unanswered', 'Unanswered') }]} />
+            <button className="chip" aria-pressed={allLanguages} onClick={() => setAllLanguages(!allLanguages)}>
+              {t('community.allLanguages', 'All languages')}
+            </button>
             {(profile.data?.crop_codes.length ?? 0) > 0 && (
               <div role="group" aria-label={t('community.filterCrop', 'Filter by crop')} className="flex flex-wrap gap-2">
                 {profile.data!.crop_codes.map((c) => (
