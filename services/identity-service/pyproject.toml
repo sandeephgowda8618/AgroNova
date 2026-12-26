@@ -1,6 +1,6 @@
 [project]
 name = "agn-identity-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-02 identity-service: accounts, credentials, tokens, roles, verification, audit (M0)."
 requires-python = ">=3.12"
 dependencies = ["agn-common", "argon2-cffi>=23.1", "cryptography>=43"]

@@ -1,6 +1,6 @@
 [project]
 name = "agn-disease-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-08 disease-service: leaf photo quality, leaf gate, classifier, calibrated decision, guidance, feedback, model promotion (M2)."
 requires-python = ">=3.12"
 dependencies = ["agn-common", "numpy>=2.0", "onnxruntime>=1.20", "tokenizers>=0.20", "opencv-python-headless>=4.10", "pillow>=10"]

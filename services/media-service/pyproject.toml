@@ -1,6 +1,6 @@
 [project]
 name = "agn-media-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-15 media-service: upload sessions, validation, re-encoding, MinIO storage, signed URLs (M0, M2, M6)."
 requires-python = ">=3.12"
 dependencies = ["agn-common", "Pillow>=11", "minio>=7.2", "mutagen>=1.47"]

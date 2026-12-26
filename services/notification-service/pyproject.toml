@@ -1,6 +1,6 @@
 [project]
 name = "agn-notification-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-14 notification-service: notification centre, preferences, de-duplication and collapse (M6)."
 requires-python = ">=3.12"
 dependencies = ["agn-common"]

@@ -1,6 +1,6 @@
 [project]
 name = "agn-speech-language-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-07 speech-language-service: audio intake, language ID, speech-to-text, translation with glossary, text-to-speech (M4)."
 requires-python = ">=3.12"
 dependencies = ["agn-common", "numpy>=2.0", "pyyaml>=6", "num2words>=0.5.13", "faster-whisper>=1.1"]

@@ -1,6 +1,6 @@
 [project]
 name = "agn-messaging-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-13 messaging-service: conversations, real-time delivery, receipts, groups, blocks, voice notes (M6)."
 requires-python = ">=3.12"
 dependencies = ["agn-common"]

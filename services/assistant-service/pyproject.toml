@@ -1,6 +1,6 @@
 [project]
 name = "agn-assistant-service"
-version = "0.1.0"
+version = "1.0.0"
 description = "SVC-04 assistant-service: LangGraph RAG assistant with citation, support, numeric and safety checks (M1)."
 requires-python = ">=3.12"
 dependencies = ["agn-common", "langgraph>=1", "pyyaml"]
